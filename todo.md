@@ -43,19 +43,19 @@ Dokumen ini membagi seluruh tugas pengembangan berdasarkan 3 peran pengguna (**O
   - [x] Daftar transaksi terbaru hari ini
   - [x] Sidebar/navigasi adaptif (Desktop, Tablet, HP) memuat menu Tahap 1 dan menu fitur paket lanjutan (Diskon, Stok, Shift, Toko Online, Member) berikon gembok SVG
   - [x] Popup SweetAlert2 "Fitur terkunci" saat menu bergembok ditekan (menampilkan paket terendah yang mendukung + tombol Lihat Paket & Nanti saja)
-- [ ] **Kelola Menu & Kategori**
-  - [ ] Tambah, ubah, dan hapus kategori menu (validasi nama kategori per outlet)
-  - [ ] Tambah, ubah, dan hapus menu (nama, harga integer Rupiah, kategori, status aktif/nonaktif)
-  - [ ] Pastikan perubahan harga/hapus menu tidak merusak data transaksi lama
+- [x] **Kelola Menu & Kategori**
+  - [x] Tambah, ubah, dan hapus kategori menu (validasi nama kategori per outlet)
+  - [x] Tambah, ubah, dan hapus menu (nama, harga integer Rupiah, kategori, status aktif/nonaktif)
+  - [x] Pastikan perubahan harga/hapus menu tidak merusak data transaksi lama
 - [x] **Kelola Akun Kasir**
   - [x] Tambah akun kasir baru (nama, email wajib unik global, password, dan PIN 6 digit untuk persiapan Android)
   - [x] Aktifkan / nonaktifkan akun kasir
   - [x] Reset password dan/atau reset PIN 6 digit kasir langsung oleh Owner
-- [ ] **Pengaturan Outlet**
-  - [ ] Ubah profil outlet (nama outlet kepala struk, alamat outlet, zona waktu tampilan, teks footer struk)
-  - [ ] Unggah dan ganti gambar QRIS statis outlet
-  - [ ] Tambah, ubah, aktifkan, dan hapus banyak rekening transfer bank atau e-wallet (nama bank/e-wallet, nomor rekening, nama pemilik)
-  - [ ] Tata letak cetak struk thermal 58 mm via browser
+- [x] **Pengaturan Outlet**
+  - [x] Ubah profil outlet (nama outlet kepala struk, alamat outlet, zona waktu tampilan, teks footer struk)
+  - [x] Unggah dan ganti gambar QRIS statis outlet
+  - [x] Tambah, ubah, aktifkan, dan hapus banyak rekening transfer bank atau e-wallet (nama bank/e-wallet, nomor rekening, nama pemilik)
+  - [x] Tata letak cetak struk thermal 58 mm via browser
 - [ ] **Riwayat Transaksi & Pembatalan (Void)**
   - [ ] Daftar seluruh transaksi outlet dengan filter Hari Ini, Kemarin, dan Bulan Ini + cari nomor invoice
   - [ ] Lihat detail transaksi, cetak ulang struk 58 mm, atau bagikan ke WhatsApp

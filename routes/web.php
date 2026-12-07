@@ -5,6 +5,8 @@ use App\Http\Controllers\Auth\PasswordResetController;
 use App\Http\Controllers\Auth\RegisterController;
 use App\Http\Controllers\CashierAccountController;
 use App\Http\Controllers\DashboardController;
+use App\Http\Controllers\MenuManagementController;
+use App\Http\Controllers\OutletSettingController;
 use App\Http\Controllers\PosController;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Route;
@@ -49,22 +51,31 @@ Route::middleware('auth')->group(function () {
     Route::middleware('role:owner')->group(function () {
         Route::get('/dashboard', [DashboardController::class, 'index'])->name('dashboard');
 
+        // Kelola Akun Kasir
         Route::get('/kasir-akun', [CashierAccountController::class, 'index'])->name('cashiers.index');
         Route::post('/kasir-akun', [CashierAccountController::class, 'store'])->name('cashiers.store');
         Route::patch('/kasir-akun/{cashier}/status', [CashierAccountController::class, 'toggleStatus'])->name('cashiers.toggle');
         Route::patch('/kasir-akun/{cashier}/reset-kredensial', [CashierAccountController::class, 'resetCredentials'])->name('cashiers.reset');
 
-        Route::get('/menu', fn () => Inertia::render('ComingStage', [
-            'title' => 'Menu & Kategori',
-            'subtitle' => 'Pengelolaan kategori dan daftar menu akan diaktifkan pada Tahap C.',
-            'stageLabel' => 'Tahap C · Menu & Pengaturan',
-        ]))->name('menus.index');
+        // Kelola Menu & Kategori
+        Route::get('/menu', [MenuManagementController::class, 'index'])->name('menus.index');
+        Route::post('/kategori', [MenuManagementController::class, 'storeCategory'])->name('categories.store');
+        Route::patch('/kategori/{category}', [MenuManagementController::class, 'updateCategory'])->name('categories.update');
+        Route::delete('/kategori/{category}', [MenuManagementController::class, 'destroyCategory'])->name('categories.destroy');
+        Route::post('/menu', [MenuManagementController::class, 'storeMenu'])->name('menus.store');
+        Route::patch('/menu/{menu}', [MenuManagementController::class, 'updateMenu'])->name('menus.update');
+        Route::patch('/menu/{menu}/status', [MenuManagementController::class, 'toggleMenu'])->name('menus.toggle');
+        Route::delete('/menu/{menu}', [MenuManagementController::class, 'destroyMenu'])->name('menus.destroy');
 
-        Route::get('/pengaturan', fn () => Inertia::render('ComingStage', [
-            'title' => 'Pengaturan Outlet',
-            'subtitle' => 'Profil outlet, QRIS statis, dan rekening transfer akan diaktifkan pada Tahap C.',
-            'stageLabel' => 'Tahap C · Menu & Pengaturan',
-        ]))->name('settings.index');
+        // Pengaturan Outlet
+        Route::get('/pengaturan', [OutletSettingController::class, 'index'])->name('settings.index');
+        Route::patch('/pengaturan/profil', [OutletSettingController::class, 'updateProfile'])->name('settings.profile.update');
+        Route::post('/pengaturan/qris', [OutletSettingController::class, 'uploadQris'])->name('settings.qris.upload');
+        Route::delete('/pengaturan/qris', [OutletSettingController::class, 'destroyQris'])->name('settings.qris.destroy');
+        Route::post('/pengaturan/rekening', [OutletSettingController::class, 'storePaymentAccount'])->name('settings.accounts.store');
+        Route::patch('/pengaturan/rekening/{account}', [OutletSettingController::class, 'updatePaymentAccount'])->name('settings.accounts.update');
+        Route::patch('/pengaturan/rekening/{account}/status', [OutletSettingController::class, 'togglePaymentAccount'])->name('settings.accounts.toggle');
+        Route::delete('/pengaturan/rekening/{account}', [OutletSettingController::class, 'destroyPaymentAccount'])->name('settings.accounts.destroy');
 
         Route::get('/laporan', fn () => Inertia::render('ComingStage', [
             'title' => 'Laporan Harian',
