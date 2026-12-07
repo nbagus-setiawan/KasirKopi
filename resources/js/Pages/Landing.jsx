@@ -324,9 +324,27 @@ const PACKAGES = [
         theme: 'coffee',
         users: '1 Pemilik + Akun Kasir',
         prices: {
-            monthly: { main: 'Rp150.000', unit: '/bln', sub: 'Bulan pertama Rp135.000 (diskon 10%)' },
-            semiannual: { main: 'Rp810.000', unit: '/6 bln', sub: 'Setara Rp135.000/bln (hemat 10%)' },
-            annual: { main: 'Rp1.440.000', unit: '/thn', sub: 'Setara Rp120.000/bln (hemat 20%)' },
+            monthly: {
+                original: 'Rp150.000',
+                saveBadge: 'Diskon 10%',
+                main: 'Rp135.000',
+                unit: '/bln pertama',
+                sub: 'Bulan berikutnya harga normal Rp150.000/bln',
+            },
+            semiannual: {
+                original: 'Rp900.000',
+                saveBadge: 'Hemat Rp90.000',
+                main: 'Rp810.000',
+                unit: '/6 bln',
+                sub: 'Setara Rp135.000/bln · perpanjangan normal Rp900.000',
+            },
+            annual: {
+                original: 'Rp1.800.000',
+                saveBadge: 'Hemat Rp360.000',
+                main: 'Rp1.440.000',
+                unit: '/12 bln',
+                sub: 'Setara Rp120.000/bln · perpanjangan normal Rp1.800.000',
+            },
         },
         cta: 'Pilih Paket Starter',
         features: [
@@ -346,9 +364,27 @@ const PACKAGES = [
         theme: 'espresso',
         users: '1 Pemilik + hingga 10 Kasir',
         prices: {
-            monthly: { main: 'Rp250.000', unit: '/bln', sub: 'Bulan pertama Rp212.500 (diskon 15%)' },
-            semiannual: { main: 'Rp1.350.000', unit: '/6 bln', sub: 'Setara Rp225.000/bln (hemat 10%)' },
-            annual: { main: 'Rp2.400.000', unit: '/thn', sub: 'Setara Rp200.000/bln (hemat 20%)' },
+            monthly: {
+                original: 'Rp250.000',
+                saveBadge: 'Diskon 15%',
+                main: 'Rp212.500',
+                unit: '/bln pertama',
+                sub: 'Bulan berikutnya harga normal Rp250.000/bln',
+            },
+            semiannual: {
+                original: 'Rp1.500.000',
+                saveBadge: 'Hemat Rp150.000',
+                main: 'Rp1.350.000',
+                unit: '/6 bln',
+                sub: 'Setara Rp225.000/bln · perpanjangan normal Rp1.500.000',
+            },
+            annual: {
+                original: 'Rp3.000.000',
+                saveBadge: 'Hemat Rp600.000',
+                main: 'Rp2.400.000',
+                unit: '/12 bln',
+                sub: 'Setara Rp200.000/bln · perpanjangan normal Rp3.000.000',
+            },
         },
         cta: 'Pilih Paket Bisnis',
         features: [
@@ -1123,13 +1159,36 @@ export default function Landing() {
                                                 {pkg.tagline}
                                             </p>
 
-                                            <div className="mt-5 flex items-baseline gap-1">
+                                            <div className="mt-5 min-h-[26px]">
+                                                {priceInfo.original ? (
+                                                    <div className="flex flex-wrap items-center gap-2">
+                                                        <span className="text-[14.5px] font-semibold line-through tabular-nums text-white/60">
+                                                            {priceInfo.original}
+                                                        </span>
+                                                        <span
+                                                            className={`rounded-full px-2.5 py-0.5 text-[11px] font-bold ${
+                                                                isCoffee
+                                                                    ? 'bg-[#FCE2C4]/25 text-[#FFF2E2]'
+                                                                    : 'bg-[#E5B47E]/25 text-[#F8D6AC]'
+                                                            }`}
+                                                        >
+                                                            {priceInfo.saveBadge}
+                                                        </span>
+                                                    </div>
+                                                ) : (
+                                                    <span className="text-[12.5px] font-bold text-[#8B5A2B]">
+                                                        Harga tetap tanpa biaya langganan
+                                                    </span>
+                                                )}
+                                            </div>
+
+                                            <div className="mt-1.5 flex items-baseline gap-1.5">
                                                 <span className="text-[36px] leading-none font-extrabold tracking-tight tabular-nums">
                                                     {priceInfo.main}
                                                 </span>
                                                 {priceInfo.unit && (
                                                     <span
-                                                        className={`text-[14px] font-semibold ${
+                                                        className={`text-[13.5px] font-semibold ${
                                                             isCoffee || isEspresso ? 'text-white/80' : 'text-[#7C6553]'
                                                         }`}
                                                     >
