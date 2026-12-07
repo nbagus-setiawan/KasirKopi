@@ -3,85 +3,78 @@ import { Head, Link, usePage } from '@inertiajs/react';
 import {
     ArrowRight,
     ArrowUpRight,
+    BarChart3,
     Check,
     ChevronDown,
+    Coffee,
     CreditCard,
+    Landmark,
+    Lock,
     Menu as MenuIcon,
+    MessageCircle,
     Minus,
+    MonitorSmartphone,
+    Package,
+    Percent,
     Plus,
+    Printer,
     QrCode,
     ReceiptText,
-    RotateCcw,
+    ShieldCheck,
+    Smartphone,
+    Sparkles,
+    Store,
+    TrendingUp,
+    Users,
     Wallet,
     X,
+    Zap,
 } from 'lucide-react';
 import BrandLogo from '../Components/BrandLogo';
 import { formatRupiah } from '../utils/format';
 
 const DEMO_MENUS = [
-    { id: 'aren', name: 'Es Kopi Susu Gula Aren', price: 18000 },
-    { id: 'americano', name: 'Americano Dingin', price: 15000 },
-    { id: 'matcha', name: 'Matcha Latte', price: 22000 },
-    { id: 'croissant', name: 'Croissant Butter', price: 20000 },
+    { id: 'aren', name: 'Es Kopi Susu Gula Aren', cat: 'Kopi Susu', price: 18000 },
+    { id: 'americano', name: 'Americano Dingin', cat: 'Kopi Hitam', price: 15000 },
+    { id: 'matcha', name: 'Matcha Latte', cat: 'Non-Kopi', price: 22000 },
+    { id: 'croissant', name: 'Croissant Butter', cat: 'Pastry', price: 20000 },
+    { id: 'v60', name: 'Manual Brew V60', cat: 'Single Origin', price: 25000 },
+    { id: 'caramel', name: 'Caramel Macchiato', cat: 'Kopi Susu', price: 24000 },
 ];
 
-const EDITORIAL_PILLARS = [
-    {
-        num: '01',
-        title: 'Dana langsung masuk ke rekening kafe Anda',
-        body: 'Unggah gambar QRIS statis milik outlet dan daftarkan rekening bank atau e-wallet pilihan sendiri. Kasir tinggal mengonfirmasi setelah notifikasi masuk — tanpa potongan per transaksi.',
-    },
-    {
-        num: '02',
-        title: 'Kerja bar terasa ringan di jam ramai',
-        body: 'Antarmuka layar sentuh yang lapang untuk memilih menu, menandai Dine In atau Take Away, menulis catatan per gelas, dan menghitung kembalian otomatis di bawah 30 detik.',
-    },
-    {
-        num: '03',
-        title: 'Kendali penuh tetap di tangan pemilik',
-        body: 'Karyawan kasir memiliki akun terpisah tanpa akses mengubah harga menu, melihat laporan omzet penuh, ataupun membatalkan transaksi secara sepihak.',
-    },
+const HERO_HOURS = [
+    { hour: '09', val: 28 },
+    { hour: '11', val: 56 },
+    { hour: '13', val: 74 },
+    { hour: '15', val: 92 },
+    { hour: '17', val: 84 },
+    { hour: '19', val: 100 },
+    { hour: '21', val: 62 },
 ];
 
-const FEATURE_INDEX = [
-    {
-        label: 'Katalog & Harga Aman',
-        title: 'Menu, kategori, dan stok opsional',
-        detail: 'Ubah harga menu kapan saja tanpa memengaruhi riwayat laporan lama. Aktifkan pantauan stok hanya pada produk yang memang ingin Anda awasi.',
-    },
-    {
-        label: 'Rekap Harian Jelas',
-        title: 'Omzet, porsi bayar, dan 5 menu terlaris',
-        detail: 'Lihat komposisi Tunai, QRIS, dan Transfer setiap hari tanpa perlu menghitung ulang bon kertas di akhir shift.',
-    },
-    {
-        label: 'Siap Berkembang',
-        title: 'Shift kasir, toko online, member, hingga KDS',
-        detail: 'Semua fitur lanjutan sudah tertata rapi di dalam aplikasi dan langsung terbuka begitu kedai Anda naik paket.',
-    },
-    {
-        label: 'Web & Android',
-        title: 'Pakai lewat browser hari ini, siap Android berikutnya',
-        detail: 'Buka langsung di tablet, HP, atau komputer. Terhubung ke pengembangan aplikasi Android dengan kunci PIN 6 digit dan pencatatan tetap jalan saat sinyal terganggu.',
-    },
+const SHOWCASE_TABS = [
+    { key: 'pos', label: 'Layar Kasir', icon: MonitorSmartphone },
+    { key: 'payment', label: 'QRIS & Transfer', icon: QrCode },
+    { key: 'receipt', label: 'Struk 58 mm & WA', icon: Printer },
+    { key: 'report', label: 'Laporan Pemilik', icon: BarChart3 },
 ];
 
 const PACKAGES = [
     {
         key: 'pemula',
         name: 'Pemula',
-        tagline: 'Untuk kedai yang ingin segera beralih dari catatan kertas ke kasir digital yang rapi.',
+        tagline: 'Gratis selamanya untuk kedai kopi baru yang ingin pencatatan langsung rapi.',
         featured: false,
         users: '1 Pemilik Outlet',
         prices: {
-            monthly: { main: 'Rp0', sub: 'Gratis selamanya · tanpa batas waktu' },
+            monthly: { main: 'Rp0', sub: 'Gratis selamanya · tanpa masa percobaan' },
             semiannual: { main: 'Rp0', sub: 'Gratis selamanya · tanpa biaya tersembunyi' },
-            annual: { main: 'Rp0', sub: 'Gratis selamanya · tanpa kartu kredit' },
+            annual: { main: 'Rp0', sub: 'Gratis selamanya · tanpa kartu pembayaran' },
         },
-        cta: 'Mulai Gratis',
+        cta: 'Daftar Gratis',
         features: [
             'Layar kasir lengkap (Dine In & Take Away)',
-            'Tunai, QRIS statis, & Transfer rekening sendiri',
+            'Pembayaran Tunai, QRIS statis, & Transfer',
             'Cetak struk thermal 58 mm & kirim WhatsApp',
             'Riwayat transaksi penuh & void khusus pemilik',
             'Kelola menu & kategori tanpa batas',
@@ -91,44 +84,44 @@ const PACKAGES = [
     {
         key: 'starter',
         name: 'Starter',
-        tagline: 'Pilihan utama kedai aktif dengan kasir karyawan, diskon pelanggan, dan rekap harian.',
+        tagline: 'Pilihan utama kedai aktif dengan akun kasir, diskon, stok, dan laporan harian.',
         featured: true,
-        badge: 'Paling Diminati',
+        badge: 'Paling Populer',
         users: '1 Pemilik + Akun Kasir',
         prices: {
-            monthly: { main: 'Rp150.000', unit: '/bln', sub: 'Bulan pertama Rp135.000 (hemat 10%)' },
+            monthly: { main: 'Rp150.000', unit: '/bln', sub: 'Bulan pertama Rp135.000 (diskon 10%)' },
             semiannual: { main: 'Rp810.000', unit: '/6 bln', sub: 'Setara Rp135.000/bln (hemat 10%)' },
             annual: { main: 'Rp1.440.000', unit: '/thn', sub: 'Setara Rp120.000/bln (hemat 20%)' },
         },
-        cta: 'Pilih Paket Starter',
+        cta: 'Mulai dengan Starter',
         features: [
-            'Seluruh fitur Paket Pemula',
+            'Seluruh fitur di Paket Pemula',
             'Diskon transaksi (nominal atau persen)',
             'Logo outlet & teks ucapan di struk 58 mm',
             'Laporan harian & ekspor data (CSV, XML, XLSX)',
-            'Stok produk opsional dengan pengingat menipis',
+            'Stok produk opsional + pengingat stok menipis',
             'Shift kasir, impor menu, toko online & chat admin',
         ],
     },
     {
         key: 'bisnis',
         name: 'Bisnis',
-        tagline: 'Untuk kafe bervolume tinggi dengan tim besar, laporan profit, dan pelanggan setia.',
+        tagline: 'Untuk kafe ramai dengan tim lebih besar, analisa profit (HPP), dan member.',
         featured: false,
         users: '1 Pemilik + hingga 10 Kasir',
         prices: {
-            monthly: { main: 'Rp250.000', unit: '/bln', sub: 'Bulan pertama Rp212.500 (hemat 15%)' },
+            monthly: { main: 'Rp250.000', unit: '/bln', sub: 'Bulan pertama Rp212.500 (diskon 15%)' },
             semiannual: { main: 'Rp1.350.000', unit: '/6 bln', sub: 'Setara Rp225.000/bln (hemat 10%)' },
             annual: { main: 'Rp2.400.000', unit: '/thn', sub: 'Setara Rp200.000/bln (hemat 20%)' },
         },
         cta: 'Pilih Paket Bisnis',
         features: [
-            'Seluruh fitur Paket Starter',
-            'Laporan mingguan, bulanan, & kinerja per kasir',
-            'Harga modal produk (HPP) & laporan profit bersih',
+            'Seluruh fitur di Paket Starter',
+            'Laporan mingguan, bulanan, & per kasir',
+            'Harga modal produk (HPP) & laporan profit',
             'Member pelanggan, poin belanja, & voucher promo',
             'Kitchen Display System (KDS) untuk bar & dapur',
-            'Chat prioritas langsung dengan tim admin',
+            'Dukungan chat prioritas dengan tim admin',
         ],
     },
 ];
@@ -137,7 +130,7 @@ const COMPARISON_ROWS = [
     { feature: 'Layar kasir, catatan per item, Dine In / Take Away', pemula: true, starter: true, bisnis: true },
     { feature: 'Pembayaran Tunai, QRIS statis, & Transfer', pemula: true, starter: true, bisnis: true },
     { feature: 'Cetak struk 58 mm & bagikan lewat WhatsApp', pemula: true, starter: true, bisnis: true },
-    { feature: 'Riwayat transaksi penuh & pembatalan (void) pemilik', pemula: true, starter: true, bisnis: true },
+    { feature: 'Riwayat transaksi penuh & void khusus pemilik', pemula: true, starter: true, bisnis: true },
     { feature: 'Diskon transaksi & logo di kepala struk', pemula: false, starter: true, bisnis: true },
     { feature: 'Stok produk opsional & pengingat menipis', pemula: false, starter: true, bisnis: true },
     { feature: 'Laporan harian, shift kasir, & impor/ekspor data', pemula: false, starter: true, bisnis: true },
@@ -149,23 +142,23 @@ const COMPARISON_ROWS = [
 const FAQS = [
     {
         q: 'Apakah Paket Pemula benar-benar gratis selamanya?',
-        a: 'Ya. Paket Pemula dapat digunakan gratis selamanya tanpa batas masa percobaan dan tanpa kartu pembayaran. Anda bebas berpindah ke Starter atau Bisnis kapan saja saat kedai membutuhkan fitur tambahan.',
+        a: 'Ya. Paket Pemula gratis selamanya tanpa batas masa percobaan dan tanpa kartu pembayaran. Anda bisa langsung memakai layar kasir, menerima pembayaran tunai, QRIS statis, transfer, serta mencetak struk 58 mm.',
     },
     {
-        q: 'Apakah dana pembayaran QRIS dan transfer ditahan oleh KasirKopi?',
-        a: 'Tidak sama sekali. Anda mengunggah gambar QRIS statis outlet dan memasukkan rekening bank atau e-wallet milik kafe sendiri. Dana langsung masuk ke rekening Anda dengan potongan 0% dari KasirKopi.',
+        q: 'Apakah dana pembayaran QRIS dan transfer masuk ke KasirKopi dulu?',
+        a: 'Tidak. Anda mengunggah gambar QRIS statis milik outlet sendiri dan mengisi rekening bank atau e-wallet milik kafe. Dana pelanggan langsung masuk ke rekening Anda dengan potongan 0% dari KasirKopi.',
     },
     {
-        q: 'Apakah kasir baru butuh waktu lama untuk belajar?',
-        a: 'Tidak. Tampilan layar kasir disusun sederhana dengan tombol sentuh besar dalam Bahasa Indonesia yang jernih. Kasir baru biasanya sudah lancar mencatat pesanan dan menerima pembayaran dalam hitungan menit.',
+        q: 'Perangkat apa saja yang bisa dipakai untuk menjalankan KasirKopi?',
+        a: 'Versi web bisa langsung dijalankan lewat browser di tablet, HP, maupun laptop/PC. Pada fase berikutnya, hadir aplikasi Android KasirKopi dengan kunci PIN 6 digit, cetak printer thermal Bluetooth, dan pencatatan tetap jalan saat sinyal terganggu.',
     },
     {
-        q: 'Apakah saya wajib mengisi jumlah stok untuk semua minuman?',
-        a: 'Tidak wajib. Fitur stok bersifat opsional — Anda bisa menonaktifkannya atau mengaktifkannya hanya untuk produk tertentu seperti roti, kue, atau minuman botolan.',
+        q: 'Apakah fitur stok wajib diisi jika kedai tidak menghitung stok?',
+        a: 'Tidak wajib. Fitur stok bersifat opsional — Anda bebas membiarkannya nonaktif atau menyalakannya hanya untuk produk tertentu seperti pastry dan minuman botolan.',
     },
     {
-        q: 'Bagaimana keamanan jika kedai memakai karyawan kasir bergantian?',
-        a: 'Setiap kasir masuk memakai email dan password sendiri dengan hak akses terbatas. Hanya pemilik yang dapat mengubah menu, melihat laporan lengkap, dan membatalkan transaksi. Percobaan password salah 5 kali otomatis mengunci akun selama 5 menit.',
+        q: 'Bagaimana keamanan jika dipakai karyawan kasir bergantian?',
+        a: 'Pemilik dan kasir memiliki akun terpisah. Kasir hanya dapat mengakses layar kasir serta riwayat transaksinya sendiri — tidak bisa mengubah harga menu, melihat laporan omzet penuh, maupun membatalkan transaksi. Salah password 5 kali otomatis mengunci akun selama 5 menit.',
     },
 ];
 
@@ -175,18 +168,17 @@ export default function Landing() {
     const appHref = user?.role === 'owner' ? '/dashboard' : '/kasir';
 
     const [mobileMenuOpen, setMobileMenuOpen] = useState(false);
+    const [activeTab, setActiveTab] = useState('pos');
     const [billingCycle, setBillingCycle] = useState('monthly');
     const [showComparison, setShowComparison] = useState(false);
     const [openFaq, setOpenFaq] = useState(0);
 
-    // Mini simulasi POS + pratinjau struk 58 mm yang bersih di dalam kartu Bento
+    // State interaktif pada tab Layar Kasir
     const [demoOrderType, setDemoOrderType] = useState('dine_in');
-    const [demoPayment, setDemoPayment] = useState('qris');
+    const [demoDiscount, setDemoDiscount] = useState(false);
     const [demoCart, setDemoCart] = useState({ aren: 2, croissant: 1 });
-    const [demoPaid, setDemoPaid] = useState(false);
 
     const adjustDemoQty = (id, delta) => {
-        setDemoPaid(false);
         setDemoCart((prev) => {
             const next = (prev[id] || 0) + delta;
             if (next <= 0) {
@@ -194,7 +186,7 @@ export default function Landing() {
                 delete updated[id];
                 return updated;
             }
-            return { ...prev, [id]: Math.min(15, next) };
+            return { ...prev, [id]: Math.min(20, next) };
         });
     };
 
@@ -203,43 +195,41 @@ export default function Landing() {
         qty: demoCart[m.id],
         subtotal: m.price * demoCart[m.id],
     }));
-    const demoTotal = demoItems.reduce((sum, i) => sum + i.subtotal, 0);
-    const paymentLabel = demoPayment === 'cash' ? 'Tunai' : demoPayment === 'qris' ? 'QRIS' : 'Transfer';
+    const demoSubtotal = demoItems.reduce((sum, item) => sum + item.subtotal, 0);
+    const demoDiscountAmount = demoDiscount ? Math.round(demoSubtotal * 0.1) : 0;
+    const demoGrandTotal = Math.max(0, demoSubtotal - demoDiscountAmount);
 
     return (
-        <div className="min-h-dvh bg-[#F8F4EE] text-[#1E120A]">
-            <Head title="KasirKopi — Aplikasi Kasir Khusus Kafe & Kedai Kopi" />
+        <div className="min-h-dvh bg-white text-[#18181B]">
+            <Head title="KasirKopi — Aplikasi Kasir Modern Khusus Kafe & Kedai Kopi" />
 
-            {/* Navigasi Atas Editorial */}
-            <header className="sticky top-0 z-40 border-b border-[#E6DDD1]/80 bg-[#F8F4EE]/90 backdrop-blur-md">
-                <div className="mx-auto flex h-[74px] max-w-[1220px] items-center justify-between gap-4 px-5 sm:px-8">
+            {/* Navbar Kaca Bersih */}
+            <header className="sticky top-0 z-40 border-b border-stone-200/80 bg-white/85 backdrop-blur-xl">
+                <div className="mx-auto flex h-[68px] max-w-[1220px] items-center justify-between gap-4 px-4 sm:px-6 lg:px-8">
                     <Link href="/" className="inline-flex items-center focus:outline-none">
-                        <BrandLogo size={27} textClassName="text-[19px]" />
+                        <BrandLogo size={26} textClassName="text-[18.5px]" />
                     </Link>
 
-                    <nav
-                        className="hidden items-center gap-8 text-[13.5px] font-medium text-[#5A4535] md:flex"
-                        aria-label="Navigasi Utama"
-                    >
-                        <a href="#filosofi" className="transition hover:text-[#1E120A]">
-                            Kenapa KasirKopi
+                    <nav className="hidden items-center gap-7 text-[14px] font-medium text-stone-600 md:flex" aria-label="Navigasi Utama">
+                        <a href="#produk" className="transition hover:text-stone-950">
+                            Produk
                         </a>
-                        <a href="#pengalaman" className="transition hover:text-[#1E120A]">
-                            Alur Kasir
+                        <a href="#keunggulan" className="transition hover:text-stone-950">
+                            Keunggulan
                         </a>
-                        <a href="#paket" className="transition hover:text-[#1E120A]">
+                        <a href="#paket" className="transition hover:text-stone-950">
                             Harga Paket
                         </a>
-                        <a href="#faq" className="transition hover:text-[#1E120A]">
+                        <a href="#faq" className="transition hover:text-stone-950">
                             Tanya Jawab
                         </a>
                     </nav>
 
-                    <div className="hidden items-center gap-3 md:flex">
+                    <div className="hidden items-center gap-2.5 md:flex">
                         {user ? (
                             <Link
                                 href={appHref}
-                                className="inline-flex h-[42px] items-center gap-2 rounded-full bg-[#24150C] px-5 text-[13.5px] font-semibold text-[#FAF6F0] transition hover:bg-[#3A2416]"
+                                className="inline-flex h-[40px] items-center gap-1.5 rounded-lg bg-[#7C4D25] px-4 text-[13.5px] font-semibold text-white shadow-[inset_0_1px_0_rgba(255,255,255,0.2),0_1px_3px_rgba(124,77,37,0.3)] transition hover:bg-[#693F1C]"
                             >
                                 <span>{user.role === 'owner' ? 'Buka Dashboard' : 'Buka Layar Kasir'}</span>
                                 <ArrowUpRight className="h-4 w-4" aria-hidden="true" />
@@ -248,15 +238,15 @@ export default function Landing() {
                             <>
                                 <Link
                                     href="/masuk"
-                                    className="px-3 py-2 text-[13.5px] font-semibold text-[#3C281B] transition hover:text-[#8B5A2B]"
+                                    className="inline-flex h-[40px] items-center rounded-lg px-3.5 text-[13.5px] font-semibold text-stone-700 transition hover:bg-stone-100 hover:text-stone-950"
                                 >
                                     Masuk
                                 </Link>
                                 <Link
                                     href="/daftar"
-                                    className="inline-flex h-[42px] items-center gap-1.5 rounded-full bg-[#24150C] px-5 text-[13.5px] font-semibold text-[#FAF6F0] transition hover:bg-[#3A2416]"
+                                    className="inline-flex h-[40px] items-center gap-1.5 rounded-lg bg-[#7C4D25] px-4 text-[13.5px] font-semibold text-white shadow-[inset_0_1px_0_rgba(255,255,255,0.2),0_1px_3px_rgba(124,77,37,0.3)] transition hover:bg-[#693F1C]"
                                 >
-                                    <span>Mulai Gratis</span>
+                                    <span>Coba Gratis</span>
                                     <ArrowRight className="h-4 w-4" aria-hidden="true" />
                                 </Link>
                             </>
@@ -267,33 +257,33 @@ export default function Landing() {
                         type="button"
                         onClick={() => setMobileMenuOpen((prev) => !prev)}
                         aria-label={mobileMenuOpen ? 'Tutup menu' : 'Buka menu'}
-                        className="compact-control flex h-10 w-10 items-center justify-center rounded-full border border-[#DFD2C3] bg-white text-[#3C281B] md:hidden"
+                        className="compact-control flex h-10 w-10 items-center justify-center rounded-lg border border-stone-200 bg-white text-stone-700 md:hidden"
                     >
                         {mobileMenuOpen ? <X className="h-5 w-5" aria-hidden="true" /> : <MenuIcon className="h-5 w-5" aria-hidden="true" />}
                     </button>
                 </div>
 
                 {mobileMenuOpen && (
-                    <div className="border-t border-[#E6DDD1] bg-[#FAF7F2] px-5 py-5 md:hidden">
-                        <div className="flex flex-col space-y-1 text-[15px] font-medium text-[#3C281B]">
-                            <a href="#filosofi" onClick={() => setMobileMenuOpen(false)} className="rounded-lg px-2 py-2.5 hover:bg-[#EFE7DC]">
-                                Kenapa KasirKopi
+                    <div className="border-t border-stone-200 bg-white px-4 py-4 md:hidden">
+                        <div className="flex flex-col space-y-1 text-[14.5px] font-medium text-stone-700">
+                            <a href="#produk" onClick={() => setMobileMenuOpen(false)} className="rounded-lg px-3 py-2.5 hover:bg-stone-100">
+                                Produk
                             </a>
-                            <a href="#pengalaman" onClick={() => setMobileMenuOpen(false)} className="rounded-lg px-2 py-2.5 hover:bg-[#EFE7DC]">
-                                Alur Kasir
+                            <a href="#keunggulan" onClick={() => setMobileMenuOpen(false)} className="rounded-lg px-3 py-2.5 hover:bg-stone-100">
+                                Keunggulan
                             </a>
-                            <a href="#paket" onClick={() => setMobileMenuOpen(false)} className="rounded-lg px-2 py-2.5 hover:bg-[#EFE7DC]">
+                            <a href="#paket" onClick={() => setMobileMenuOpen(false)} className="rounded-lg px-3 py-2.5 hover:bg-stone-100">
                                 Harga Paket
                             </a>
-                            <a href="#faq" onClick={() => setMobileMenuOpen(false)} className="rounded-lg px-2 py-2.5 hover:bg-[#EFE7DC]">
+                            <a href="#faq" onClick={() => setMobileMenuOpen(false)} className="rounded-lg px-3 py-2.5 hover:bg-stone-100">
                                 Tanya Jawab
                             </a>
                         </div>
-                        <div className="mt-4 grid grid-cols-2 gap-2.5 border-t border-[#E6DDD1] pt-4">
+                        <div className="mt-4 grid grid-cols-2 gap-2.5 border-t border-stone-100 pt-4">
                             {user ? (
                                 <Link
                                     href={appHref}
-                                    className="col-span-2 flex h-[44px] items-center justify-center gap-2 rounded-full bg-[#24150C] text-[14px] font-semibold text-white"
+                                    className="col-span-2 flex h-[44px] items-center justify-center gap-1.5 rounded-lg bg-[#7C4D25] text-[14px] font-semibold text-white"
                                 >
                                     <span>{user.role === 'owner' ? 'Buka Dashboard' : 'Buka Layar Kasir'}</span>
                                     <ArrowUpRight className="h-4 w-4" aria-hidden="true" />
@@ -302,15 +292,15 @@ export default function Landing() {
                                 <>
                                     <Link
                                         href="/masuk"
-                                        className="flex h-[44px] items-center justify-center rounded-full border border-[#D9C9B7] bg-white text-[14px] font-semibold text-[#24150C]"
+                                        className="flex h-[44px] items-center justify-center rounded-lg border border-stone-300 bg-white text-[14px] font-semibold text-stone-800"
                                     >
                                         Masuk
                                     </Link>
                                     <Link
                                         href="/daftar"
-                                        className="flex h-[44px] items-center justify-center rounded-full bg-[#24150C] text-[14px] font-semibold text-white"
+                                        className="flex h-[44px] items-center justify-center rounded-lg bg-[#7C4D25] text-[14px] font-semibold text-white"
                                     >
-                                        Mulai Gratis
+                                        Coba Gratis
                                     </Link>
                                 </>
                             )}
@@ -320,104 +310,194 @@ export default function Landing() {
             </header>
 
             <main>
-                {/* HERO EDITORIAL — Atmosfer Kedai Kopi Nyata */}
-                <section className="mx-auto max-w-[1220px] px-5 pt-10 pb-16 sm:px-8 sm:pt-14 sm:pb-24 lg:pt-16">
-                    <div className="grid grid-cols-1 items-center gap-10 lg:grid-cols-12 lg:gap-12">
-                        {/* Kiri: Tipografi Editorial Besar */}
-                        <div className="lg:col-span-6">
-                            <div className="flex items-center gap-3">
-                                <span className="h-px w-8 bg-[#8B5A2B]" aria-hidden="true" />
-                                <span className="text-[11.5px] font-bold tracking-[0.14em] text-[#8B5A2B] uppercase">
-                                    Kasir Khusus Kedai Kopi Indonesia
-                                </span>
+                {/* HERO MODERN DENGAN CAHAYA HANGAT + GRID ARSITEKTURAL + PANGGUNG PRODUK BERLAPIS */}
+                <section className="relative overflow-hidden border-b border-stone-200/80">
+                    {/* Latar cahaya hangat modern + grid tipis yang memudar halus */}
+                    <div
+                        aria-hidden="true"
+                        className="pointer-events-none absolute inset-0 bg-[radial-gradient(ellipse_80%_55%_at_50%_-10%,rgba(196,141,87,0.18),rgba(255,255,255,0)_70%)]"
+                    />
+                    <div
+                        aria-hidden="true"
+                        className="pointer-events-none absolute inset-0 bg-[linear-gradient(to_right,rgba(28,25,23,0.035)_1px,transparent_1px),linear-gradient(to_bottom,rgba(28,25,23,0.035)_1px,transparent_1px)] bg-[size:48px_48px] [mask-image:radial-gradient(ellipse_75%_60%_at_50%_15%,#000_40%,transparent_100%)]"
+                    />
+
+                    <div className="relative mx-auto max-w-[1220px] px-4 pt-12 pb-16 sm:px-6 sm:pt-16 sm:pb-20 lg:px-8 lg:pt-20">
+                        {/* Kepala Hero Terpusat & Tajam */}
+                        <div className="mx-auto max-w-[780px] text-center">
+                            <div className="inline-flex items-center gap-2 rounded-full border border-[#E5D5C3] bg-white/90 px-3.5 py-1.5 text-[12px] font-semibold text-[#6F451E] shadow-xs">
+                                <span className="h-2 w-2 rounded-full bg-[#16A34A]" />
+                                <span>POS Web &amp; Android · Khusus Kedai Kopi Indonesia</span>
                             </div>
 
-                            <h1 className="mt-5 font-display text-[42px] leading-[1.06] font-semibold tracking-[-0.025em] text-[#1E120A] sm:text-[56px] lg:text-[62px]">
-                                Cepat di meja bar,{' '}
-                                <span className="italic text-[#8B5A2B]">tenang</span> di laporan harian.
+                            <h1 className="mt-5 text-[36px] leading-[1.08] font-extrabold tracking-[-0.035em] text-stone-950 sm:text-[52px] lg:text-[60px]">
+                                Kasir kafe modern yang{' '}
+                                <span className="bg-gradient-to-r from-[#7C4D25] via-[#A0622D] to-[#C27D3E] bg-clip-text text-transparent">
+                                    cepat di meja bar
+                                </span>
+                                , rapi di laporan harian.
                             </h1>
 
-                            <p className="mt-6 max-w-[500px] text-[15.5px] leading-[1.7] text-[#5B4737] sm:text-[16.5px]">
-                                Terima pesanan pelanggan, catat pembayaran Tunai, QRIS statis, dan Transfer langsung ke rekening kafe Anda sendiri, lalu cetak struk 58 mm atau kirim lewat WhatsApp — tanpa potongan transaksi.
+                            <p className="mx-auto mt-5 max-w-[620px] text-[15.5px] leading-[1.68] text-stone-600 sm:text-[17px]">
+                                Catat pesanan pelanggan di bawah 30 detik, terima Tunai, QRIS statis, dan Transfer langsung ke rekening kafe Anda dengan potongan 0%, lalu cetak struk 58 mm atau bagikan lewat WhatsApp.
                             </p>
 
-                            <div className="mt-8 flex flex-wrap items-center gap-4">
+                            <div className="mt-8 flex flex-col items-center justify-center gap-3 sm:flex-row">
                                 <Link
                                     href={user ? appHref : '/daftar'}
-                                    className="inline-flex h-[50px] items-center justify-center gap-2.5 rounded-full bg-[#24150C] px-7 text-[14.5px] font-semibold text-[#FAF6F0] transition hover:bg-[#3A2416]"
+                                    className="inline-flex h-[48px] w-full items-center justify-center gap-2 rounded-xl bg-[#7C4D25] px-6 text-[14.5px] font-semibold text-white shadow-[inset_0_1px_0_rgba(255,255,255,0.2),0_10px_24px_-6px_rgba(124,77,37,0.45)] transition hover:bg-[#683E1B] sm:w-auto"
                                 >
-                                    <span>{user ? 'Lanjut ke Aplikasi' : 'Coba Gratis Selamanya'}</span>
+                                    <span>{user ? 'Lanjut ke Aplikasi' : 'Mulai Gratis — Paket Pemula'}</span>
                                     <ArrowRight className="h-4 w-4" aria-hidden="true" />
                                 </Link>
                                 <a
-                                    href="#paket"
-                                    className="inline-flex h-[50px] items-center gap-1.5 px-2 text-[14.5px] font-semibold text-[#6F451E] underline decoration-[#C9AA8A] decoration-2 underline-offset-8 transition hover:text-[#24150C] hover:decoration-[#24150C]"
+                                    href="#produk"
+                                    className="inline-flex h-[48px] w-full items-center justify-center gap-2 rounded-xl border border-stone-300 bg-white px-6 text-[14.5px] font-semibold text-stone-800 shadow-xs transition hover:border-stone-400 hover:bg-stone-50 sm:w-auto"
                                 >
-                                    <span>Lihat rincian paket</span>
+                                    <span>Lihat Demo Interaktif</span>
                                 </a>
                             </div>
 
-                            {/* Garis Fakta Editorial Ringkas */}
-                            <div className="mt-12 grid grid-cols-3 gap-5 border-t border-[#E4D9CA] pt-7">
-                                <div>
-                                    <div className="font-display text-[26px] leading-none font-semibold tabular-nums text-[#1E120A] sm:text-[30px]">
-                                        &lt; 30 dtk
-                                    </div>
-                                    <div className="mt-1.5 text-[12px] leading-snug text-[#735D4B]">
-                                        Target selesai per transaksi
-                                    </div>
-                                </div>
-                                <div>
-                                    <div className="font-display text-[26px] leading-none font-semibold tabular-nums text-[#1E120A] sm:text-[30px]">
-                                        0%
-                                    </div>
-                                    <div className="mt-1.5 text-[12px] leading-snug text-[#735D4B]">
-                                        Potongan QRIS &amp; transfer
-                                    </div>
-                                </div>
-                                <div>
-                                    <div className="font-display text-[26px] leading-none font-semibold tabular-nums text-[#1E120A] sm:text-[30px]">
-                                        58 mm
-                                    </div>
-                                    <div className="mt-1.5 text-[12px] leading-snug text-[#735D4B]">
-                                        Cetak thermal &amp; WhatsApp
-                                    </div>
-                                </div>
+                            <div className="mt-6 flex flex-wrap items-center justify-center gap-x-6 gap-y-2 text-[12.5px] font-medium text-stone-500">
+                                <span className="inline-flex items-center gap-1.5">
+                                    <Check className="h-4 w-4 text-[#16A34A]" aria-hidden="true" />
+                                    Gratis selamanya di Paket Pemula
+                                </span>
+                                <span className="inline-flex items-center gap-1.5">
+                                    <Check className="h-4 w-4 text-[#16A34A]" aria-hidden="true" />
+                                    0% potongan QRIS &amp; transfer
+                                </span>
+                                <span className="inline-flex items-center gap-1.5">
+                                    <Check className="h-4 w-4 text-[#16A34A]" aria-hidden="true" />
+                                    Siap cetak thermal 58 mm
+                                </span>
                             </div>
                         </div>
 
-                        {/* Kanan: Fotografi Editorial Barista & POS + Kartu Transaksi Mengambang */}
-                        <div className="lg:col-span-6">
-                            <div className="relative">
-                                <div className="overflow-hidden rounded-[28px] bg-[#E8DDD0] shadow-[0_30px_70px_rgba(36,21,12,0.14)]">
+                        {/* PANGGUNG VISUAL BERLAPIS: Antarmuka KasirKopi + Foto Suasana Kedai */}
+                        <div className="mt-12 rounded-2xl border border-stone-200/90 bg-gradient-to-b from-[#FAF7F3] to-[#F3EDE6]/70 p-2.5 shadow-[0_30px_80px_-20px_rgba(28,25,23,0.16)] sm:p-4">
+                            <div className="grid grid-cols-1 gap-3.5 lg:grid-cols-12">
+                                {/* Sisi Kiri (7 col): Pratinjau Aplikasi KasirKopi yang Tajam */}
+                                <div className="flex flex-col overflow-hidden rounded-xl border border-stone-200/90 bg-white shadow-sm lg:col-span-7">
+                                    {/* Bar Jendela Aplikasi */}
+                                    <div className="flex items-center justify-between border-b border-stone-100 bg-stone-50/80 px-4 py-2.5">
+                                        <div className="flex items-center gap-2">
+                                            <span className="h-2.5 w-2.5 rounded-full bg-stone-300" />
+                                            <span className="h-2.5 w-2.5 rounded-full bg-stone-300" />
+                                            <span className="h-2.5 w-2.5 rounded-full bg-stone-300" />
+                                            <span className="ml-2 text-[11.5px] font-semibold text-stone-500">
+                                                KasirKopi · Kafe Putak (WIB)
+                                            </span>
+                                        </div>
+                                        <span className="inline-flex items-center gap-1.5 rounded-md bg-emerald-50 px-2 py-0.5 text-[11px] font-semibold text-emerald-700">
+                                            <span className="h-1.5 w-1.5 rounded-full bg-emerald-500" />
+                                            Kasir Aktif
+                                        </span>
+                                    </div>
+
+                                    <div className="flex flex-1 flex-col justify-between p-5">
+                                        {/* Angka Ringkasan Hari Ini */}
+                                        <div className="grid grid-cols-3 gap-3">
+                                            <div className="rounded-xl border border-stone-200/80 bg-[#FCFBF9] p-3.5">
+                                                <div className="text-[11px] font-semibold text-stone-500">Omzet Hari Ini</div>
+                                                <div className="mt-1 text-[18px] font-extrabold tracking-tight tabular-nums text-stone-950 sm:text-[21px]">
+                                                    Rp2.480.000
+                                                </div>
+                                                <div className="mt-1 inline-flex items-center gap-1 text-[11px] font-semibold text-emerald-700">
+                                                    <TrendingUp className="h-3 w-3" aria-hidden="true" />
+                                                    <span>64 transaksi</span>
+                                                </div>
+                                            </div>
+                                            <div className="rounded-xl border border-stone-200/80 bg-[#FCFBF9] p-3.5">
+                                                <div className="text-[11px] font-semibold text-stone-500">QRIS &amp; Transfer</div>
+                                                <div className="mt-1 text-[18px] font-extrabold tracking-tight tabular-nums text-[#7C4D25] sm:text-[21px]">
+                                                    Rp1.390.000
+                                                </div>
+                                                <div className="mt-1 text-[11px] font-medium text-stone-500">56% non-tunai</div>
+                                            </div>
+                                            <div className="rounded-xl border border-stone-200/80 bg-[#FCFBF9] p-3.5">
+                                                <div className="text-[11px] font-semibold text-stone-500">Rata-rata Proses</div>
+                                                <div className="mt-1 text-[18px] font-extrabold tracking-tight tabular-nums text-stone-950 sm:text-[21px]">
+                                                    18 detik
+                                                </div>
+                                                <div className="mt-1 text-[11px] font-medium text-stone-500">Struk 58 mm siap</div>
+                                            </div>
+                                        </div>
+
+                                        {/* Grafik Jam Ramai */}
+                                        <div className="mt-4 rounded-xl border border-stone-200/80 bg-white p-4">
+                                            <div className="flex items-center justify-between">
+                                                <span className="text-[12px] font-bold text-stone-800">Ritme Transaksi per Jam</span>
+                                                <span className="text-[11px] font-medium text-stone-500">Puncak 19:00 WIB</span>
+                                            </div>
+                                            <div className="mt-3.5 flex h-[96px] items-end gap-2">
+                                                {HERO_HOURS.map((bar) => (
+                                                    <div key={bar.hour} className="flex flex-1 flex-col items-center gap-1.5">
+                                                        <div className="flex h-[74px] w-full items-end rounded-md bg-stone-100 p-0.5">
+                                                            <div
+                                                                style={{ height: `${bar.val}%` }}
+                                                                className={`w-full rounded-[4px] transition-all ${
+                                                                    bar.val >= 90
+                                                                        ? 'bg-gradient-to-t from-[#7C4D25] to-[#B6763E]'
+                                                                        : 'bg-[#D6B89A]'
+                                                                }`}
+                                                            />
+                                                        </div>
+                                                        <span className="text-[10.5px] font-semibold tabular-nums text-stone-500">
+                                                            {bar.hour}:00
+                                                        </span>
+                                                    </div>
+                                                ))}
+                                            </div>
+                                        </div>
+
+                                        {/* 2 Transaksi Terakhir */}
+                                        <div className="mt-4 divide-y divide-stone-100 rounded-xl border border-stone-200/80 px-3.5">
+                                            <div className="flex items-center justify-between py-2.5 text-[12.5px]">
+                                                <div className="flex min-w-0 items-center gap-2.5">
+                                                    <span className="rounded-md bg-[#F6EDE3] px-2 py-0.5 text-[11px] font-bold text-[#7C4D25]">
+                                                        QRIS
+                                                    </span>
+                                                    <span className="truncate font-semibold text-stone-800">
+                                                        2× Es Kopi Susu Gula Aren · Dine In
+                                                    </span>
+                                                </div>
+                                                <span className="shrink-0 font-bold tabular-nums text-stone-950">Rp36.000</span>
+                                            </div>
+                                            <div className="flex items-center justify-between py-2.5 text-[12.5px]">
+                                                <div className="flex min-w-0 items-center gap-2.5">
+                                                    <span className="rounded-md bg-stone-100 px-2 py-0.5 text-[11px] font-bold text-stone-700">
+                                                        Tunai
+                                                    </span>
+                                                    <span className="truncate font-semibold text-stone-800">
+                                                        1× Matcha Latte, 1× Croissant · Take Away
+                                                    </span>
+                                                </div>
+                                                <span className="shrink-0 font-bold tabular-nums text-stone-950">Rp42.000</span>
+                                            </div>
+                                        </div>
+                                    </div>
+                                </div>
+
+                                {/* Sisi Kanan (5 col): Fotografi Kedai Kopi Presisi */}
+                                <div className="relative overflow-hidden rounded-xl border border-stone-200/90 bg-stone-900 lg:col-span-5">
                                     <img
                                         src="/images/landing/hero-barista-pos.jpg"
-                                        alt="Barista kedai kopi menuang latte art di samping meja kasir tablet dan printer struk thermal"
-                                        className="aspect-[4/3] w-full object-cover"
+                                        alt="Barista kafe Indonesia menyajikan kopi di meja bar bersama tablet kasir dan printer thermal"
+                                        className="h-full min-h-[280px] w-full object-cover"
                                     />
-                                </div>
-
-                                {/* Kartu Transaksi Mengambang Halus */}
-                                <div className="mt-4 rounded-2xl border border-[#E6DACB] bg-white/95 p-4 shadow-[0_18px_40px_rgba(36,21,12,0.12)] backdrop-blur-md sm:absolute sm:right-5 sm:-bottom-6 sm:mt-0 sm:w-[320px]">
-                                    <div className="flex items-center justify-between text-[11px] font-semibold text-[#8A7360]">
-                                        <span className="tabular-nums">INV-20261208-0042</span>
-                                        <span className="inline-flex items-center gap-1.5 text-[#15803D]">
-                                            <span className="h-1.5 w-1.5 rounded-full bg-[#16A34A]" />
-                                            Lunas · QRIS
-                                        </span>
-                                    </div>
-                                    <div className="mt-2 flex items-end justify-between gap-3">
-                                        <div className="min-w-0">
-                                            <div className="truncate text-[14px] font-bold text-[#1E120A]">
-                                                2× Es Kopi Susu Gula Aren
-                                            </div>
-                                            <div className="mt-0.5 text-[12px] text-[#7D6654]">
-                                                Dine In · Less sugar · Struk tercetak
-                                            </div>
+                                    <div
+                                        aria-hidden="true"
+                                        className="absolute inset-0 bg-gradient-to-t from-stone-950/80 via-stone-950/15 to-transparent"
+                                    />
+                                    <div className="absolute inset-x-0 bottom-0 p-5 text-white">
+                                        <div className="inline-flex items-center gap-1.5 rounded-md bg-white/15 px-2.5 py-1 text-[11px] font-semibold backdrop-blur-md">
+                                            <Coffee className="h-3.5 w-3.5 text-[#F1C492]" aria-hidden="true" />
+                                            <span>Dibangun untuk operasional kafe harian</span>
                                         </div>
-                                        <div className="shrink-0 text-[16px] font-extrabold tabular-nums text-[#7A4B22]">
-                                            Rp36.000
-                                        </div>
+                                        <p className="mt-2.5 text-[15px] leading-snug font-bold">
+                                            Satu perangkat di meja bar cukup untuk melayani Dine In, Take Away, hingga cetak struk 58 mm.
+                                        </p>
                                     </div>
                                 </div>
                             </div>
@@ -425,329 +505,581 @@ export default function Landing() {
                     </div>
                 </section>
 
-                {/* FILOSOFI / KENAPA KASIRKOPI — Garis Pemisah Editorial Tanpa Kotak Berulang */}
-                <section id="filosofi" className="border-y border-[#E5DACB] bg-[#F1E9DE] py-16 sm:py-24">
-                    <div className="mx-auto max-w-[1220px] px-5 sm:px-8">
-                        <div className="grid grid-cols-1 gap-8 lg:grid-cols-12 lg:items-end">
-                            <div className="lg:col-span-7">
-                                <span className="text-[11.5px] font-bold tracking-[0.14em] text-[#8B5A2B] uppercase">
-                                    Dibuat Untuk Realita Kafe
+                {/* SHOWCASE PRODUK INTERAKTIF — 4 TAB NYATA */}
+                <section id="produk" className="border-b border-stone-200/80 bg-[#FAF9F7] py-16 sm:py-24">
+                    <div className="mx-auto max-w-[1220px] px-4 sm:px-6 lg:px-8">
+                        <div className="flex flex-col justify-between gap-5 lg:flex-row lg:items-end">
+                            <div className="max-w-[480px]">
+                                <span className="text-[12px] font-bold tracking-[0.08em] text-[#8B5A2B] uppercase">
+                                    Eksplorasi Aplikasi
                                 </span>
-                                <h2 className="mt-3 font-display text-[32px] leading-[1.14] font-semibold tracking-[-0.02em] text-[#1E120A] sm:text-[42px]">
-                                    Bukan aplikasi kasir generik yang penuh menu rumit.
+                                <h2 className="mt-2 text-[28px] leading-[1.15] font-extrabold tracking-[-0.025em] text-stone-950 sm:text-[34px]">
+                                    Lihat langsung alur kerja KasirKopi sebelum mendaftar.
                                 </h2>
                             </div>
-                            <p className="text-[15px] leading-[1.7] text-[#5B4737] lg:col-span-5">
-                                Pemilik kedai kopi hanya butuh tiga hal setiap hari: antrean bar bergerak cepat, uang masuk cocok dengan mutasi, dan angka omzet terlihat jelas kapan saja.
-                            </p>
-                        </div>
 
-                        <div className="mt-14 grid grid-cols-1 divide-y divide-[#DDD0BF] border-t border-[#DDD0BF] md:grid-cols-3 md:divide-x md:divide-y-0">
-                            {EDITORIAL_PILLARS.map((pillar) => (
-                                <div key={pillar.num} className="py-8 md:px-8 md:py-10 md:first:pl-0 md:last:pr-0">
-                                    <span className="font-display text-[22px] italic text-[#9C6735]">
-                                        {pillar.num}
-                                    </span>
-                                    <h3 className="mt-4 text-[19px] leading-snug font-bold text-[#1E120A]">
-                                        {pillar.title}
-                                    </h3>
-                                    <p className="mt-3 text-[14.5px] leading-[1.7] text-[#5D4939]">
-                                        {pillar.body}
-                                    </p>
-                                </div>
-                            ))}
-                        </div>
-                    </div>
-                </section>
-
-                {/* BENTO EDITORIAL — Fotografi Nyata + Simulasi Interaktif Elegan */}
-                <section id="pengalaman" className="mx-auto max-w-[1220px] px-5 py-16 sm:px-8 sm:py-24">
-                    <div className="max-w-[640px]">
-                        <span className="text-[11.5px] font-bold tracking-[0.14em] text-[#8B5A2B] uppercase">
-                            Pengalaman Nyata di Kedai
-                        </span>
-                        <h2 className="mt-3 font-display text-[32px] leading-[1.14] font-semibold tracking-[-0.02em] text-[#1E120A] sm:text-[42px]">
-                            Rasakan ritme kerja dari pesanan pertama hingga tutup kedai.
-                        </h2>
-                    </div>
-
-                    {/* Baris Bento 1: Foto Struk 58mm (7 col) + Tablet Mini POS Interaktif (5 col) */}
-                    <div className="mt-12 grid grid-cols-1 gap-6 lg:grid-cols-12">
-                        {/* Kartu Fotografi Struk & Kopi */}
-                        <div className="group flex flex-col overflow-hidden rounded-[26px] border border-[#E6DACB] bg-white lg:col-span-7">
-                            <div className="relative flex-1 overflow-hidden bg-[#EAE0D5]">
-                                <img
-                                    src="/images/landing/receipt-thermal-craft.jpg"
-                                    alt="Es kopi susu gula aren, croissant, dan printer thermal 58 mm mencetak struk pembayaran"
-                                    className="h-full min-h-[280px] w-full object-cover transition duration-500 group-hover:scale-[1.02]"
-                                />
-                            </div>
-                            <div className="flex flex-col justify-between gap-4 p-6 sm:flex-row sm:items-end sm:p-8">
-                                <div className="max-w-[420px]">
-                                    <span className="text-[11px] font-bold tracking-[0.12em] text-[#8B5A2B] uppercase">
-                                        Struk Thermal 58 mm &amp; WhatsApp
-                                    </span>
-                                    <h3 className="mt-1.5 font-display text-[24px] leading-snug font-semibold text-[#1E120A]">
-                                        Transaksi tersimpan aman sebelum struk keluar.
-                                    </h3>
-                                    <p className="mt-2 text-[14px] leading-relaxed text-[#624E3E]">
-                                        Cetak rapi ke kertas thermal 58 mm atau bagikan langsung ke WhatsApp pelanggan — lengkap dengan logo outlet dan kalimat penutup kedai Anda.
-                                    </p>
-                                </div>
-                                <Link
-                                    href={user ? appHref : '/daftar'}
-                                    className="inline-flex shrink-0 items-center gap-1.5 text-[13.5px] font-semibold text-[#7A4B22] hover:text-[#24150C]"
-                                >
-                                    <span>Coba sekarang</span>
-                                    <ArrowUpRight className="h-4 w-4" aria-hidden="true" />
-                                </Link>
+                            {/* Tab Pemilih Modul */}
+                            <div
+                                role="tablist"
+                                aria-label="Modul tampilan KasirKopi"
+                                className="flex shrink-0 flex-wrap gap-1 rounded-xl border border-stone-200 bg-white p-1.5 shadow-xs lg:flex-nowrap"
+                            >
+                                {SHOWCASE_TABS.map((tab) => {
+                                    const Icon = tab.icon;
+                                    const active = activeTab === tab.key;
+                                    return (
+                                        <button
+                                            key={tab.key}
+                                            type="button"
+                                            role="tab"
+                                            aria-selected={active}
+                                            onClick={() => setActiveTab(tab.key)}
+                                            className={`compact-control inline-flex items-center gap-1.5 rounded-lg px-3 py-2 text-[12.5px] font-semibold whitespace-nowrap transition ${
+                                                active
+                                                    ? 'bg-[#7C4D25] text-white shadow-xs'
+                                                    : 'text-stone-600 hover:bg-stone-100 hover:text-stone-950'
+                                            }`}
+                                        >
+                                            <Icon className="h-3.5 w-3.5" aria-hidden="true" />
+                                            <span>{tab.label}</span>
+                                        </button>
+                                    );
+                                })}
                             </div>
                         </div>
 
-                        {/* Kartu Bingkai Tablet Kasir Interaktif */}
-                        <div className="flex flex-col justify-between rounded-[26px] bg-[#24150C] p-6 text-[#FAF6F0] sm:p-7 lg:col-span-5">
-                            <div>
-                                <div className="flex items-center justify-between">
-                                    <div>
-                                        <span className="text-[11px] font-semibold tracking-[0.12em] text-[#D7A36B] uppercase">
-                                            Coba Langsung
+                        {/* Panggung Konten Tab */}
+                        <div className="mt-8 overflow-hidden rounded-2xl border border-stone-200/90 bg-white shadow-[0_20px_50px_-20px_rgba(28,25,23,0.12)]">
+                            {activeTab === 'pos' && (
+                                <div className="grid grid-cols-1 divide-y divide-stone-200 lg:grid-cols-12 lg:divide-x lg:divide-y-0">
+                                    {/* Katalog Menu Interaktif */}
+                                    <div className="p-5 sm:p-7 lg:col-span-7">
+                                        <div className="flex flex-wrap items-center justify-between gap-3">
+                                            <div>
+                                                <h3 className="text-[16px] font-bold text-stone-950">Coba Ketuk Menu di Layar Kasir</h3>
+                                                <p className="text-[13px] text-stone-500">
+                                                    Tambah atau kurangi item secara instan tanpa jeda muat ulang.
+                                                </p>
+                                            </div>
+                                            <div className="inline-flex rounded-lg border border-stone-200 bg-stone-50 p-0.5 text-[12px] font-semibold">
+                                                <button
+                                                    type="button"
+                                                    onClick={() => setDemoOrderType('dine_in')}
+                                                    className={`compact-control rounded-md px-3 py-1.5 transition ${
+                                                        demoOrderType === 'dine_in'
+                                                            ? 'bg-white text-stone-950 shadow-xs'
+                                                            : 'text-stone-500'
+                                                    }`}
+                                                >
+                                                    Dine In
+                                                </button>
+                                                <button
+                                                    type="button"
+                                                    onClick={() => setDemoOrderType('take_away')}
+                                                    className={`compact-control rounded-md px-3 py-1.5 transition ${
+                                                        demoOrderType === 'take_away'
+                                                            ? 'bg-white text-stone-950 shadow-xs'
+                                                            : 'text-stone-500'
+                                                    }`}
+                                                >
+                                                    Take Away
+                                                </button>
+                                            </div>
+                                        </div>
+
+                                        <div className="mt-5 grid grid-cols-1 gap-2.5 sm:grid-cols-2 md:grid-cols-3">
+                                            {DEMO_MENUS.map((menu) => {
+                                                const qty = demoCart[menu.id] || 0;
+                                                return (
+                                                    <button
+                                                        key={menu.id}
+                                                        type="button"
+                                                        onClick={() => adjustDemoQty(menu.id, 1)}
+                                                        className={`flex flex-col justify-between rounded-xl border p-3.5 text-left transition ${
+                                                            qty > 0
+                                                                ? 'border-[#8B5A2B] bg-[#FCF8F3] ring-1 ring-[#8B5A2B]/20'
+                                                                : 'border-stone-200 bg-white hover:border-stone-300 hover:bg-stone-50/60'
+                                                        }`}
+                                                    >
+                                                        <div>
+                                                            <div className="flex items-center justify-between gap-2">
+                                                                <span className="text-[11px] font-semibold text-stone-500">
+                                                                    {menu.cat}
+                                                                </span>
+                                                                {qty > 0 && (
+                                                                    <span className="rounded-md bg-[#7C4D25] px-1.5 py-0.5 text-[10.5px] font-bold tabular-nums text-white">
+                                                                        {qty}×
+                                                                    </span>
+                                                                )}
+                                                            </div>
+                                                            <div className="mt-1.5 text-[13.5px] font-bold leading-snug text-stone-900">
+                                                                {menu.name}
+                                                            </div>
+                                                        </div>
+                                                        <div className="mt-3 text-[13.5px] font-extrabold tabular-nums text-[#7C4D25]">
+                                                            {formatRupiah(menu.price)}
+                                                        </div>
+                                                    </button>
+                                                );
+                                            })}
+                                        </div>
+                                    </div>
+
+                                    {/* Keranjang Instan */}
+                                    <div className="flex flex-col justify-between bg-[#FCFBF9] p-5 sm:p-7 lg:col-span-5">
+                                        <div>
+                                            <div className="flex items-center justify-between border-b border-stone-200 pb-3">
+                                                <span className="text-[14px] font-bold text-stone-950">Keranjang Pesanan</span>
+                                                <span className="rounded-md bg-[#F4EAE0] px-2.5 py-0.5 text-[11.5px] font-semibold text-[#7C4D25]">
+                                                    {demoOrderType === 'dine_in' ? 'Dine In' : 'Take Away'}
+                                                </span>
+                                            </div>
+
+                                            {demoItems.length === 0 ? (
+                                                <p className="py-10 text-center text-[13px] text-stone-500">
+                                                    Ketuk menu di sebelah kiri untuk melihat respons keranjang instan.
+                                                </p>
+                                            ) : (
+                                                <div className="mt-3 divide-y divide-stone-100">
+                                                    {demoItems.map((item) => (
+                                                        <div key={item.id} className="flex items-center justify-between gap-3 py-2.5">
+                                                            <div className="min-w-0 flex-1">
+                                                                <div className="truncate text-[13.5px] font-semibold text-stone-900">
+                                                                    {item.name}
+                                                                </div>
+                                                                <div className="text-[12px] font-medium tabular-nums text-stone-500">
+                                                                    {formatRupiah(item.subtotal)}
+                                                                </div>
+                                                            </div>
+                                                            <div className="flex shrink-0 items-center gap-1.5">
+                                                                <button
+                                                                    type="button"
+                                                                    onClick={() => adjustDemoQty(item.id, -1)}
+                                                                    aria-label={`Kurangi ${item.name}`}
+                                                                    className="compact-control flex h-7 w-7 items-center justify-center rounded-lg border border-stone-300 bg-white text-stone-700 hover:bg-stone-100"
+                                                                >
+                                                                    <Minus className="h-3.5 w-3.5" aria-hidden="true" />
+                                                                </button>
+                                                                <span className="w-5 text-center text-[13px] font-bold tabular-nums text-stone-900">
+                                                                    {item.qty}
+                                                                </span>
+                                                                <button
+                                                                    type="button"
+                                                                    onClick={() => adjustDemoQty(item.id, 1)}
+                                                                    aria-label={`Tambah ${item.name}`}
+                                                                    className="compact-control flex h-7 w-7 items-center justify-center rounded-lg bg-[#7C4D25] text-white hover:bg-[#693F1C]"
+                                                                >
+                                                                    <Plus className="h-3.5 w-3.5" aria-hidden="true" />
+                                                                </button>
+                                                            </div>
+                                                        </div>
+                                                    ))}
+                                                </div>
+                                            )}
+                                        </div>
+
+                                        <div className="mt-5 border-t border-stone-200 pt-4">
+                                            <label className="mb-3 flex cursor-pointer items-center justify-between rounded-lg border border-stone-200 bg-white px-3 py-2 text-[12.5px]">
+                                                <span className="inline-flex items-center gap-2 font-semibold text-stone-700">
+                                                    <Percent className="h-3.5 w-3.5 text-[#8B5A2B]" aria-hidden="true" />
+                                                    Simulasi Diskon 10% (Starter)
+                                                </span>
+                                                <input
+                                                    type="checkbox"
+                                                    checked={demoDiscount}
+                                                    onChange={(e) => setDemoDiscount(e.target.checked)}
+                                                    className="h-4 w-4 rounded accent-[#7C4D25]"
+                                                />
+                                            </label>
+
+                                            {demoDiscountAmount > 0 && (
+                                                <div className="mb-1.5 flex justify-between text-[12.5px] font-medium text-emerald-700 tabular-nums">
+                                                    <span>Diskon 10%</span>
+                                                    <span>-{formatRupiah(demoDiscountAmount)}</span>
+                                                </div>
+                                            )}
+
+                                            <div className="flex items-center justify-between">
+                                                <span className="text-[13.5px] font-semibold text-stone-600">Total Bayar</span>
+                                                <span className="text-[20px] font-extrabold tabular-nums text-stone-950">
+                                                    {formatRupiah(demoGrandTotal)}
+                                                </span>
+                                            </div>
+
+                                            <button
+                                                type="button"
+                                                onClick={() => setActiveTab('receipt')}
+                                                className="mt-3.5 flex h-[42px] w-full items-center justify-center gap-2 rounded-xl bg-[#7C4D25] text-[13.5px] font-semibold text-white transition hover:bg-[#683E1B]"
+                                            >
+                                                <ReceiptText className="h-4 w-4" aria-hidden="true" />
+                                                <span>Lihat Hasil Struk 58 mm</span>
+                                            </button>
+                                        </div>
+                                    </div>
+                                </div>
+                            )}
+
+                            {activeTab === 'payment' && (
+                                <div className="grid grid-cols-1 gap-6 p-6 sm:p-8 lg:grid-cols-12">
+                                    <div className="flex flex-col justify-center lg:col-span-5">
+                                        <span className="text-[11.5px] font-bold tracking-wider text-[#8B5A2B] uppercase">
+                                            0% Potongan Transaksi
                                         </span>
-                                        <h3 className="mt-1 font-display text-[22px] font-semibold text-white">
-                                            Simulasi Kasir Cepat
+                                        <h3 className="mt-2 text-[22px] font-extrabold tracking-tight text-stone-950">
+                                            Dana pelanggan langsung masuk ke rekening kafe Anda.
                                         </h3>
+                                        <p className="mt-3 text-[14.5px] leading-relaxed text-stone-600">
+                                            KasirKopi tidak menahan dana dan tidak memotong biaya per transaksi. Anda cukup mengunggah gambar QRIS statis outlet dan mendaftarkan rekening bank atau e-wallet milik kafe sendiri.
+                                        </p>
+                                        <ul className="mt-5 space-y-2.5 text-[13.5px] font-medium text-stone-700">
+                                            <li className="flex items-center gap-2.5">
+                                                <Check className="h-4 w-4 text-[#16A34A]" aria-hidden="true" />
+                                                <span>Tunai dengan pilihan uang cepat &amp; kembalian otomatis</span>
+                                            </li>
+                                            <li className="flex items-center gap-2.5">
+                                                <Check className="h-4 w-4 text-[#16A34A]" aria-hidden="true" />
+                                                <span>QRIS statis outlet tampil jelas di layar kasir</span>
+                                            </li>
+                                            <li className="flex items-center gap-2.5">
+                                                <Check className="h-4 w-4 text-[#16A34A]" aria-hidden="true" />
+                                                <span>Bebas tambah banyak rekening (BCA, BRI, SeaBank, DANA, GoPay)</span>
+                                            </li>
+                                        </ul>
                                     </div>
-                                    <div className="inline-flex rounded-full bg-white/10 p-1 text-[11px] font-semibold">
-                                        <button
-                                            type="button"
-                                            onClick={() => {
-                                                setDemoOrderType('dine_in');
-                                                setDemoPaid(false);
-                                            }}
-                                            className={`compact-control rounded-full px-2.5 py-1 transition ${
-                                                demoOrderType === 'dine_in' ? 'bg-[#FAF6F0] text-[#24150C]' : 'text-[#D8C6B4]'
-                                            }`}
-                                        >
-                                            Dine In
-                                        </button>
-                                        <button
-                                            type="button"
-                                            onClick={() => {
-                                                setDemoOrderType('take_away');
-                                                setDemoPaid(false);
-                                            }}
-                                            className={`compact-control rounded-full px-2.5 py-1 transition ${
-                                                demoOrderType === 'take_away' ? 'bg-[#FAF6F0] text-[#24150C]' : 'text-[#D8C6B4]'
-                                            }`}
-                                        >
-                                            Take Away
-                                        </button>
+
+                                    <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 lg:col-span-7">
+                                        <div className="flex flex-col items-center justify-between rounded-xl border border-stone-200 bg-[#FCFBF9] p-5 text-center">
+                                            <div className="w-full text-left text-[12px] font-bold text-stone-500 uppercase">
+                                                QRIS Statis Outlet
+                                            </div>
+                                            <div className="my-4 flex h-36 w-36 items-center justify-center rounded-xl border border-stone-200 bg-white p-3 shadow-xs">
+                                                <QrCode className="h-24 w-24 text-stone-900" strokeWidth={1.5} aria-hidden="true" />
+                                            </div>
+                                            <div className="text-[13.5px] font-bold text-stone-900">Kafe Putak · NMID Terdaftar</div>
+                                            <div className="mt-1 text-[12px] text-stone-500">
+                                                Konfirmasi manual setelah notifikasi masuk
+                                            </div>
+                                        </div>
+
+                                        <div className="flex flex-col justify-between rounded-xl border border-stone-200 bg-[#FCFBF9] p-5">
+                                            <div className="text-[12px] font-bold text-stone-500 uppercase">
+                                                Tujuan Transfer Aktif
+                                            </div>
+                                            <div className="my-4 space-y-2.5">
+                                                {[
+                                                    { bank: 'BCA', no: '8291 0442 19', holder: 'a.n. Andi Pratama' },
+                                                    { bank: 'SeaBank', no: '9012 8834 0012', holder: 'a.n. Kafe Putak' },
+                                                    { bank: 'DANA', no: '0812 9900 4412', holder: 'a.n. Andi Pratama' },
+                                                ].map((acc) => (
+                                                    <div
+                                                        key={acc.bank}
+                                                        className="flex items-center justify-between rounded-lg border border-stone-200 bg-white px-3.5 py-2.5"
+                                                    >
+                                                        <div>
+                                                            <div className="text-[12px] font-extrabold text-[#7C4D25]">{acc.bank}</div>
+                                                            <div className="text-[13px] font-bold tabular-nums text-stone-900">{acc.no}</div>
+                                                        </div>
+                                                        <span className="text-[11px] font-medium text-stone-500">{acc.holder}</span>
+                                                    </div>
+                                                ))}
+                                            </div>
+                                            <div className="text-[12px] text-stone-500">
+                                                Kasir memilih rekening tujuan dan menyalin nomor dalam satu ketukan.
+                                            </div>
+                                        </div>
                                     </div>
                                 </div>
+                            )}
 
-                                {/* Layar Dalam Tablet */}
-                                <div className="mt-5 rounded-2xl bg-[#FAF7F2] p-4 text-[#1E120A]">
-                                    {demoPaid ? (
-                                        <div className="py-2 text-center">
-                                            <div className="mx-auto flex h-10 w-10 items-center justify-center rounded-full bg-[#DCFCE7] text-[#15803D]">
-                                                <Check className="h-5 w-5" aria-hidden="true" />
+                            {activeTab === 'receipt' && (
+                                <div className="grid grid-cols-1 items-center gap-8 p-6 sm:p-8 lg:grid-cols-12">
+                                    <div className="flex justify-center lg:col-span-5">
+                                        {/* Pratinjau Struk Thermal 58 mm yang Realistis */}
+                                        <div className="w-full max-w-[260px] rounded-xl border border-stone-200 bg-white p-5 font-mono text-[11.5px] text-stone-900 shadow-[0_14px_35px_rgba(28,25,23,0.1)]">
+                                            <div className="text-center">
+                                                <div className="mx-auto mb-1.5 flex h-9 w-9 items-center justify-center rounded-lg bg-[#F5ECE2] text-[#7C4D25]">
+                                                    <Coffee className="h-5 w-5" aria-hidden="true" />
+                                                </div>
+                                                <div className="text-[13px] font-extrabold tracking-wide">KAFE PUTAK</div>
+                                                <div className="text-[10.5px] text-stone-500">Jl. Melati No. 18, Bandung</div>
                                             </div>
-                                            <div className="mt-2.5 text-[15px] font-bold text-[#1E120A]">
-                                                Pembayaran Tercatat
+                                            <div className="my-3 border-t border-dashed border-stone-300" />
+                                            <div className="flex justify-between text-[10.5px] text-stone-600">
+                                                <span>INV-20261208-0042</span>
+                                                <span>14:22 WIB</span>
                                             </div>
-                                            <p className="mt-0.5 text-[12px] text-[#735D4B]">
-                                                Struk 58 mm siap dicetak atau dibagikan
-                                            </p>
-
-                                            <div className="mx-auto mt-4 max-w-[230px] rounded-xl border border-dashed border-[#D6C5B2] bg-white px-4 py-3 text-left font-mono text-[11.5px] text-[#2B1B11]">
-                                                <div className="text-center font-bold">KAFE PUTAK</div>
-                                                <div className="my-2 border-t border-dashed border-[#D6C5B2]" />
-                                                {demoItems.map((item) => (
-                                                    <div key={item.id} className="flex justify-between gap-2 py-0.5">
+                                            <div className="flex justify-between text-[10.5px] text-stone-600">
+                                                <span>Kasir: Rina</span>
+                                                <span>{demoOrderType === 'dine_in' ? 'Dine In' : 'Take Away'}</span>
+                                            </div>
+                                            <div className="my-3 border-t border-dashed border-stone-300" />
+                                            <div className="space-y-1.5">
+                                                {(demoItems.length > 0 ? demoItems : DEMO_MENUS.slice(0, 2).map((m) => ({ ...m, qty: 1, subtotal: m.price }))).map((item) => (
+                                                    <div key={item.id} className="flex justify-between gap-2">
                                                         <span className="truncate">
                                                             {item.qty}× {item.name}
                                                         </span>
                                                         <span className="shrink-0 tabular-nums">{formatRupiah(item.subtotal)}</span>
                                                     </div>
                                                 ))}
-                                                <div className="my-2 border-t border-dashed border-[#D6C5B2]" />
-                                                <div className="flex justify-between font-bold">
-                                                    <span>TOTAL ({paymentLabel})</span>
-                                                    <span className="tabular-nums">{formatRupiah(demoTotal)}</span>
-                                                </div>
                                             </div>
-
-                                            <button
-                                                type="button"
-                                                onClick={() => setDemoPaid(false)}
-                                                className="mt-4 inline-flex items-center gap-1.5 text-[12.5px] font-semibold text-[#7A4B22] hover:underline"
-                                            >
-                                                <RotateCcw className="h-3.5 w-3.5" aria-hidden="true" />
-                                                <span>Coba pesanan lain</span>
-                                            </button>
+                                            <div className="my-3 border-t border-dashed border-stone-300" />
+                                            <div className="flex justify-between text-[12.5px] font-bold">
+                                                <span>TOTAL</span>
+                                                <span className="tabular-nums">
+                                                    {formatRupiah(demoGrandTotal > 0 ? demoGrandTotal : 33000)}
+                                                </span>
+                                            </div>
+                                            <div className="mt-1 flex justify-between text-[10.5px] text-stone-600">
+                                                <span>Metode Bayar</span>
+                                                <span>QRIS · Lunas</span>
+                                            </div>
+                                            <div className="my-3 border-t border-dashed border-stone-300" />
+                                            <div className="text-center text-[10.5px] text-stone-500">
+                                                Terima kasih sudah mampir!
+                                            </div>
                                         </div>
-                                    ) : (
-                                        <>
-                                            <div className="space-y-2">
-                                                {DEMO_MENUS.map((menu) => {
-                                                    const qty = demoCart[menu.id] || 0;
-                                                    return (
-                                                        <div
-                                                            key={menu.id}
-                                                            className="flex items-center justify-between gap-2 rounded-xl border border-[#EAE0D5] bg-white px-3 py-2.5"
-                                                        >
-                                                            <div className="min-w-0">
-                                                                <div className="truncate text-[13px] font-semibold text-[#1E120A]">
-                                                                    {menu.name}
-                                                                </div>
-                                                                <div className="text-[12px] font-bold tabular-nums text-[#8B5A2B]">
-                                                                    {formatRupiah(menu.price)}
-                                                                </div>
-                                                            </div>
-                                                            <div className="flex shrink-0 items-center gap-1.5">
-                                                                <button
-                                                                    type="button"
-                                                                    onClick={() => adjustDemoQty(menu.id, -1)}
-                                                                    disabled={qty === 0}
-                                                                    aria-label={`Kurangi ${menu.name}`}
-                                                                    className="compact-control flex h-7 w-7 items-center justify-center rounded-full border border-[#E2D4C4] bg-[#FAF6F1] text-[#4F3929] disabled:opacity-35"
-                                                                >
-                                                                    <Minus className="h-3.5 w-3.5" aria-hidden="true" />
-                                                                </button>
-                                                                <span className="w-5 text-center text-[13px] font-bold tabular-nums text-[#1E120A]">
-                                                                    {qty}
-                                                                </span>
-                                                                <button
-                                                                    type="button"
-                                                                    onClick={() => adjustDemoQty(menu.id, 1)}
-                                                                    aria-label={`Tambah ${menu.name}`}
-                                                                    className="compact-control flex h-7 w-7 items-center justify-center rounded-full bg-[#24150C] text-white hover:bg-[#3A2416]"
-                                                                >
-                                                                    <Plus className="h-3.5 w-3.5" aria-hidden="true" />
-                                                                </button>
-                                                            </div>
-                                                        </div>
-                                                    );
-                                                })}
-                                            </div>
+                                    </div>
 
-                                            <div className="mt-3.5 grid grid-cols-3 gap-1.5">
-                                                {[
-                                                    { key: 'cash', label: 'Tunai', icon: Wallet },
-                                                    { key: 'qris', label: 'QRIS', icon: QrCode },
-                                                    { key: 'transfer', label: 'Transfer', icon: CreditCard },
-                                                ].map((m) => {
-                                                    const Icon = m.icon;
-                                                    return (
-                                                        <button
-                                                            key={m.key}
-                                                            type="button"
-                                                            onClick={() => setDemoPayment(m.key)}
-                                                            className={`compact-control flex items-center justify-center gap-1.5 rounded-lg border py-2 text-[11.5px] font-semibold transition ${
-                                                                demoPayment === m.key
-                                                                    ? 'border-[#8B5A2B] bg-[#F4EAE0] text-[#653D1B]'
-                                                                    : 'border-[#E6DACB] bg-white text-[#6A5545]'
-                                                            }`}
-                                                        >
-                                                            <Icon className="h-3.5 w-3.5" aria-hidden="true" />
-                                                            <span>{m.label}</span>
-                                                        </button>
-                                                    );
-                                                })}
-                                            </div>
+                                    <div className="lg:col-span-7">
+                                        <span className="text-[11.5px] font-bold tracking-wider text-[#8B5A2B] uppercase">
+                                            Siap Cetak &amp; Kirim Digital
+                                        </span>
+                                        <h3 className="mt-2 text-[22px] font-extrabold tracking-tight text-stone-950">
+                                            Tata letak 58 mm presisi, atau kirim langsung lewat WhatsApp.
+                                        </h3>
+                                        <p className="mt-3 text-[14.5px] leading-relaxed text-stone-600">
+                                            Transaksi selalu dipastikan tersimpan lebih dulu sebelum struk muncul. Jika printer thermal sedang habis kertas atau pelanggan tidak ingin kertas struk, bagikan rincian transaksi lewat WhatsApp dalam satu ketukan.
+                                        </p>
 
-                                            <div className="mt-4 flex items-center justify-between border-t border-[#EAE0D5] pt-3.5">
-                                                <div>
-                                                    <div className="text-[11px] font-medium text-[#7D6654]">
-                                                        Total ({demoOrderType === 'dine_in' ? 'Dine In' : 'Take Away'})
-                                                    </div>
-                                                    <div className="text-[18px] font-extrabold tabular-nums text-[#1E120A]">
-                                                        {formatRupiah(demoTotal)}
-                                                    </div>
+                                        <div className="mt-6 grid grid-cols-1 gap-3 sm:grid-cols-2">
+                                            <div className="rounded-xl border border-stone-200 bg-[#FCFBF9] p-4">
+                                                <Printer className="h-5 w-5 text-[#7C4D25]" aria-hidden="true" />
+                                                <div className="mt-2.5 text-[14px] font-bold text-stone-900">Cetak Thermal 58 mm</div>
+                                                <p className="mt-1 text-[12.5px] text-stone-600">
+                                                    Otomatis menyesuaikan lebar kertas thermal 58 mm dari browser, dan Bluetooth ESC/POS di aplikasi Android.
+                                                </p>
+                                            </div>
+                                            <div className="rounded-xl border border-stone-200 bg-[#FCFBF9] p-4">
+                                                <MessageCircle className="h-5 w-5 text-[#15803D]" aria-hidden="true" />
+                                                <div className="mt-2.5 text-[14px] font-bold text-stone-900">Bagikan via WhatsApp</div>
+                                                <p className="mt-1 text-[12.5px] text-stone-600">
+                                                    Format pesan rapi berisi nama kedai, nomor invoice, daftar menu, total, serta ucapan penutup outlet.
+                                                </p>
+                                            </div>
+                                        </div>
+                                    </div>
+                                </div>
+                            )}
+
+                            {activeTab === 'report' && (
+                                <div className="grid grid-cols-1 gap-6 p-6 sm:p-8 lg:grid-cols-12">
+                                    <div className="flex flex-col justify-center lg:col-span-5">
+                                        <span className="text-[11.5px] font-bold tracking-wider text-[#8B5A2B] uppercase">
+                                            Laporan Harian &amp; Keamanan
+                                        </span>
+                                        <h3 className="mt-2 text-[22px] font-extrabold tracking-tight text-stone-950">
+                                            Tutup kedai tanpa pusing menghitung ulang nota.
+                                        </h3>
+                                        <p className="mt-3 text-[14.5px] leading-relaxed text-stone-600">
+                                            Pemilik langsung melihat total omzet bersih, pemisahan Tunai vs QRIS vs Transfer, 5 menu terlaris, serta daftar transaksi yang dibatalkan (void) dengan alasan tercatat.
+                                        </p>
+                                        <div className="mt-5 rounded-xl border border-amber-200/80 bg-amber-50/70 p-3.5 text-[13px] font-medium text-amber-950">
+                                            Perubahan harga menu di masa depan tidak pernah mengubah angka laporan transaksi lama karena harga saat jual disalin otomatis.
+                                        </div>
+                                    </div>
+
+                                    <div className="rounded-xl border border-stone-200 bg-[#FCFBF9] p-5 lg:col-span-7">
+                                        <div className="flex items-center justify-between border-b border-stone-200 pb-3">
+                                            <div>
+                                                <div className="text-[12px] font-semibold text-stone-500">Rekap Harian · Hari Ini</div>
+                                                <div className="text-[22px] font-extrabold tabular-nums text-stone-950">
+                                                    Rp2.480.000
                                                 </div>
-                                                <button
-                                                    type="button"
-                                                    disabled={demoTotal === 0}
-                                                    onClick={() => setDemoPaid(true)}
-                                                    className="inline-flex h-[40px] items-center gap-1.5 rounded-full bg-[#8B5A2B] px-4 text-[13px] font-semibold text-white transition hover:bg-[#70461E] disabled:opacity-40"
-                                                >
-                                                    <ReceiptText className="h-3.5 w-3.5" aria-hidden="true" />
-                                                    <span>Simulasi Bayar</span>
-                                                </button>
                                             </div>
-                                        </>
-                                    )}
+                                            <span className="rounded-lg bg-emerald-50 px-2.5 py-1 text-[12px] font-bold text-emerald-700 tabular-nums">
+                                                64 selesai · 0 batal
+                                            </span>
+                                        </div>
+
+                                        <div className="mt-4">
+                                            <div className="flex h-2.5 overflow-hidden rounded-full bg-stone-200">
+                                                <div style={{ width: '44%' }} className="bg-[#7C4D25]" />
+                                                <div style={{ width: '41%' }} className="bg-[#C2854B]" />
+                                                <div style={{ width: '15%' }} className="bg-stone-500" />
+                                            </div>
+                                            <div className="mt-2.5 grid grid-cols-3 gap-2 text-[12px] tabular-nums">
+                                                <div>
+                                                    <span className="text-stone-500">Tunai (44%)</span>
+                                                    <div className="font-bold text-stone-900">Rp1.090.000</div>
+                                                </div>
+                                                <div>
+                                                    <span className="text-stone-500">QRIS (41%)</span>
+                                                    <div className="font-bold text-stone-900">Rp1.018.000</div>
+                                                </div>
+                                                <div>
+                                                    <span className="text-stone-500">Transfer (15%)</span>
+                                                    <div className="font-bold text-stone-900">Rp372.000</div>
+                                                </div>
+                                            </div>
+                                        </div>
+
+                                        <div className="mt-5 border-t border-stone-200 pt-4">
+                                            <div className="mb-2.5 text-[12px] font-bold text-stone-500 uppercase">
+                                                Menu Terlaris Hari Ini
+                                            </div>
+                                            <div className="space-y-2 text-[13px]">
+                                                {[
+                                                    { name: 'Es Kopi Susu Gula Aren', qty: '34 cup', rev: 'Rp612.000' },
+                                                    { name: 'Americano Dingin', qty: '21 cup', rev: 'Rp315.000' },
+                                                    { name: 'Croissant Butter', qty: '16 pcs', rev: 'Rp320.000' },
+                                                ].map((row, idx) => (
+                                                    <div
+                                                        key={row.name}
+                                                        className="flex items-center justify-between rounded-lg border border-stone-200/80 bg-white px-3 py-2"
+                                                    >
+                                                        <div className="flex items-center gap-2.5">
+                                                            <span className="flex h-5 w-5 items-center justify-center rounded-md bg-[#F4EAE0] text-[11px] font-bold text-[#7C4D25]">
+                                                                {idx + 1}
+                                                            </span>
+                                                            <span className="font-semibold text-stone-900">{row.name}</span>
+                                                        </div>
+                                                        <div className="flex items-center gap-3 tabular-nums">
+                                                            <span className="text-[12px] text-stone-500">{row.qty}</span>
+                                                            <span className="font-bold text-stone-900">{row.rev}</span>
+                                                        </div>
+                                                    </div>
+                                                ))}
+                                            </div>
+                                        </div>
+                                    </div>
+                                </div>
+                            )}
+                        </div>
+                    </div>
+                </section>
+
+                {/* KEUNGGULAN DENGAN FOTOGRAFI KAFE NYATA */}
+                <section id="keunggulan" className="border-b border-stone-200/80 bg-white py-16 sm:py-24">
+                    <div className="mx-auto max-w-[1220px] space-y-16 px-4 sm:px-6 lg:space-y-24 lg:px-8">
+                        {/* Baris 1 */}
+                        <div className="grid grid-cols-1 items-center gap-10 lg:grid-cols-12 lg:gap-14">
+                            <div className="lg:col-span-6">
+                                <div className="overflow-hidden rounded-2xl border border-stone-200/90 bg-stone-100 shadow-[0_20px_50px_-20px_rgba(28,25,23,0.16)]">
+                                    <img
+                                        src="/images/landing/receipt-thermal-craft.jpg"
+                                        alt="Es kopi susu gula aren, croissant, dan printer thermal 58 mm di meja kayu kedai kopi"
+                                        className="aspect-[4/3] w-full object-cover"
+                                    />
+                                </div>
+                            </div>
+                            <div className="lg:col-span-6">
+                                <span className="inline-flex items-center gap-1.5 rounded-md bg-[#F6EDE3] px-2.5 py-1 text-[11.5px] font-bold text-[#7C4D25]">
+                                    <Zap className="h-3.5 w-3.5" aria-hidden="true" />
+                                    Kecepatan Meja Bar
+                                </span>
+                                <h2 className="mt-3 text-[28px] leading-[1.16] font-extrabold tracking-[-0.025em] text-stone-950 sm:text-[34px]">
+                                    Dirancang agar kasir baru langsung mahir tanpa pelatihan panjang.
+                                </h2>
+                                <p className="mt-3.5 text-[15px] leading-relaxed text-stone-600">
+                                    Saat jam makan siang atau akhir pekan, setiap detik berarti. Antarmuka layar sentuh yang lapang menjaga antrean tetap bergerak tanpa salah pencatatan.
+                                </p>
+
+                                <div className="mt-6 grid grid-cols-1 gap-4 sm:grid-cols-2">
+                                    <div className="rounded-xl border border-stone-200/80 bg-[#FAF9F7] p-4">
+                                        <div className="text-[14px] font-bold text-stone-900">Catatan per Gelas</div>
+                                        <p className="mt-1 text-[13px] text-stone-600">
+                                            Tulis permintaan pelanggan seperti less sugar, es terpisah, atau extra shot per item.
+                                        </p>
+                                    </div>
+                                    <div className="rounded-xl border border-stone-200/80 bg-[#FAF9F7] p-4">
+                                        <div className="text-[14px] font-bold text-stone-900">Stok Opsional Fleksibel</div>
+                                        <p className="mt-1 text-[13px] text-stone-600">
+                                            Aktifkan pantauan stok hanya pada produk tertentu; pengingat muncul otomatis saat menipis.
+                                        </p>
+                                    </div>
+                                </div>
+                            </div>
+                        </div>
+
+                        {/* Baris 2 */}
+                        <div className="grid grid-cols-1 items-center gap-10 lg:grid-cols-12 lg:gap-14">
+                            <div className="order-2 lg:order-1 lg:col-span-6">
+                                <span className="inline-flex items-center gap-1.5 rounded-md bg-[#F6EDE3] px-2.5 py-1 text-[11.5px] font-bold text-[#7C4D25]">
+                                    <ShieldCheck className="h-3.5 w-3.5" aria-hidden="true" />
+                                    Kendali &amp; Skalabilitas
+                                </span>
+                                <h2 className="mt-3 text-[28px] leading-[1.16] font-extrabold tracking-[-0.025em] text-stone-950 sm:text-[34px]">
+                                    Aman saat didelegasikan ke kasir, siap tumbuh ke tahap berikutnya.
+                                </h2>
+                                <p className="mt-3.5 text-[15px] leading-relaxed text-stone-600">
+                                    Anda tidak perlu selalu berada di balik meja kasir untuk memastikan operasional berjalan jujur dan rapi. Semua peran, pembatalan, dan fitur paket tertata jelas.
+                                </p>
+
+                                <div className="mt-6 space-y-3">
+                                    {[
+                                        {
+                                            icon: Users,
+                                            title: 'Peran Pemilik & Kasir Terpisah',
+                                            desc: 'Kasir hanya mencatat transaksi; ubah menu, pengaturan, dan void khusus pemilik.',
+                                        },
+                                        {
+                                            icon: Smartphone,
+                                            title: 'Web Hari Ini, Android Tahan Sinyal Berikutnya',
+                                            desc: 'Mulai lewat browser sekarang dan siap terhubung ke aplikasi Android dengan PIN 6 digit.',
+                                        },
+                                        {
+                                            icon: Store,
+                                            title: 'Siap Toko Online, Member & KDS',
+                                            desc: 'Semua modul pertumbuhan sudah tersedia rapi sesuai kebutuhan paket kedai Anda.',
+                                        },
+                                    ].map((row) => {
+                                        const Icon = row.icon;
+                                        return (
+                                            <div key={row.title} className="flex items-start gap-3.5">
+                                                <div className="flex h-9 w-9 shrink-0 items-center justify-center rounded-lg border border-stone-200 bg-[#FAF9F7] text-[#7C4D25]">
+                                                    <Icon className="h-4 w-4" aria-hidden="true" />
+                                                </div>
+                                                <div>
+                                                    <div className="text-[14px] font-bold text-stone-900">{row.title}</div>
+                                                    <div className="mt-0.5 text-[13px] text-stone-600">{row.desc}</div>
+                                                </div>
+                                            </div>
+                                        );
+                                    })}
                                 </div>
                             </div>
 
-                            <p className="mt-4 text-[12px] leading-relaxed text-[#C7B3A0]">
-                                Ketuk tombol tambah atau kurangi, pilih metode bayar, lalu tekan <strong className="font-semibold text-[#FAF6F0]">Simulasi Bayar</strong> untuk melihat pratinjau struk thermal 58 mm.
-                            </p>
-                        </div>
-                    </div>
-
-                    {/* Baris Bento 2: Daftar Fitur Editorial (5 col) + Foto Pemilik Kafe Memantau Omzet (7 col) */}
-                    <div className="mt-6 grid grid-cols-1 gap-6 lg:grid-cols-12">
-                        <div className="flex flex-col justify-between rounded-[26px] border border-[#E6DACB] bg-white p-6 sm:p-8 lg:col-span-5">
-                            <div className="divide-y divide-[#EFE7DD]">
-                                {FEATURE_INDEX.map((item) => (
-                                    <div key={item.title} className="py-4 first:pt-0 last:pb-0">
-                                        <span className="text-[11px] font-bold tracking-[0.1em] text-[#9A6836] uppercase">
-                                            {item.label}
-                                        </span>
-                                        <h3 className="mt-1 text-[16px] font-bold text-[#1E120A]">{item.title}</h3>
-                                        <p className="mt-1 text-[13.5px] leading-relaxed text-[#624E3E]">{item.detail}</p>
-                                    </div>
-                                ))}
-                            </div>
-                        </div>
-
-                        <div className="group relative overflow-hidden rounded-[26px] border border-[#E6DACB] bg-[#24150C] lg:col-span-7">
-                            <img
-                                src="/images/landing/owner-tablet-cafe.jpg"
-                                alt="Pemilik kafe memantau laporan harian kedai kopi melalui tablet sambil menikmati kopi"
-                                className="h-full min-h-[340px] w-full object-cover transition duration-500 group-hover:scale-[1.02]"
-                            />
-                            <div
-                                aria-hidden="true"
-                                className="absolute inset-0 bg-gradient-to-t from-[#1E120A]/85 via-[#1E120A]/25 to-transparent"
-                            />
-                            <div className="absolute inset-x-0 bottom-0 p-6 text-white sm:p-8">
-                                <span className="text-[11px] font-semibold tracking-[0.14em] text-[#E6BC8E] uppercase">
-                                    Ketenangan Pemilik Kafe
-                                </span>
-                                <h3 className="mt-1.5 max-w-[460px] font-display text-[24px] leading-snug font-semibold sm:text-[28px]">
-                                    Pantau omzet hari ini, porsi metode bayar, dan menu terlaris dari mana saja.
-                                </h3>
-                                <div className="mt-4 flex flex-wrap items-center gap-x-6 gap-y-2 border-t border-white/20 pt-4 text-[12.5px] text-[#EDE2D6] tabular-nums">
-                                    <span>Tunai, QRIS, &amp; Transfer terpisah rapi</span>
-                                    <span aria-hidden="true" className="hidden text-white/35 sm:inline">
-                                        &middot;
-                                    </span>
-                                    <span>Pembatalan (void) hanya dengan password pemilik</span>
+                            <div className="order-1 lg:order-2 lg:col-span-6">
+                                <div className="overflow-hidden rounded-2xl border border-stone-200/90 bg-stone-100 shadow-[0_20px_50px_-20px_rgba(28,25,23,0.16)]">
+                                    <img
+                                        src="/images/landing/owner-tablet-cafe.jpg"
+                                        alt="Pemilik kedai kopi memantau laporan harian kafe melalui tablet"
+                                        className="aspect-[16/10] w-full object-cover"
+                                    />
                                 </div>
                             </div>
                         </div>
                     </div>
                 </section>
 
-                {/* HARGA PAKET — Menu Harga Editorial (Bagian 8 PRD) */}
-                <section id="paket" className="border-t border-[#E5DACB] bg-[#F1E9DE] py-16 sm:py-24">
-                    <div className="mx-auto max-w-[1220px] px-5 sm:px-8">
+                {/* HARGA PAKET — Modern, Bersih, Berkontras Tajam (Sesuai Bagian 8 PRD) */}
+                <section id="paket" className="border-b border-stone-200/80 bg-[#FAF9F7] py-16 sm:py-24">
+                    <div className="mx-auto max-w-[1220px] px-4 sm:px-6 lg:px-8">
                         <div className="flex flex-col items-start justify-between gap-6 lg:flex-row lg:items-end">
                             <div className="max-w-[580px]">
-                                <span className="text-[11.5px] font-bold tracking-[0.14em] text-[#8B5A2B] uppercase">
-                                    Paket Langganan
+                                <span className="text-[12px] font-bold tracking-[0.08em] text-[#8B5A2B] uppercase">
+                                    Harga Paket Transparan
                                 </span>
-                                <h2 className="mt-3 font-display text-[32px] leading-[1.12] font-semibold tracking-[-0.02em] text-[#1E120A] sm:text-[44px]">
-                                    Mulai gratis, naik paket saat kedai semakin ramai.
+                                <h2 className="mt-2 text-[28px] leading-[1.15] font-extrabold tracking-[-0.025em] text-stone-950 sm:text-[38px]">
+                                    Mulai gratis selamanya, upgrade hanya saat dibutuhkan.
                                 </h2>
-                                <p className="mt-3 text-[15px] text-[#5B4737]">
-                                    Bebas dipakai di web maupun aplikasi Android tanpa batasan jumlah transaksi harian.
+                                <p className="mt-2.5 text-[15px] text-stone-600">
+                                    Bebas dipakai lewat web maupun aplikasi Android tanpa batasan jumlah transaksi.
                                 </p>
                             </div>
 
-                            {/* Switch Periode Pembayaran */}
-                            <div className="inline-flex rounded-full border border-[#DCD0C0] bg-[#FAF7F2] p-1 text-[13px] font-semibold">
+                            <div className="inline-flex rounded-xl border border-stone-200 bg-white p-1 text-[13px] font-semibold shadow-xs">
                                 {[
                                     { key: 'monthly', label: 'Bulanan' },
                                     { key: 'semiannual', label: '6 Bulan (-10%)' },
@@ -757,10 +1089,10 @@ export default function Landing() {
                                         key={opt.key}
                                         type="button"
                                         onClick={() => setBillingCycle(opt.key)}
-                                        className={`compact-control rounded-full px-4 py-2 transition ${
+                                        className={`compact-control rounded-lg px-3.5 py-2 transition ${
                                             billingCycle === opt.key
-                                                ? 'bg-[#24150C] text-[#FAF6F0]'
-                                                : 'text-[#5A4535] hover:text-[#1E120A]'
+                                                ? 'bg-stone-900 text-white'
+                                                : 'text-stone-600 hover:text-stone-950'
                                         }`}
                                     >
                                         {opt.label}
@@ -769,87 +1101,58 @@ export default function Landing() {
                             </div>
                         </div>
 
-                        {/* 3 Kartu Paket */}
-                        <div className="mt-12 grid grid-cols-1 gap-6 lg:grid-cols-3">
+                        <div className="mt-10 grid grid-cols-1 gap-6 lg:grid-cols-3">
                             {PACKAGES.map((pkg) => {
                                 const priceInfo = pkg.prices[billingCycle];
-                                const dark = pkg.featured;
-
                                 return (
                                     <div
                                         key={pkg.key}
-                                        className={`flex flex-col justify-between rounded-[26px] p-7 sm:p-8 ${
-                                            dark
-                                                ? 'bg-[#24150C] text-[#FAF6F0] shadow-[0_24px_60px_rgba(36,21,12,0.22)]'
-                                                : 'border border-[#E4D8C9] bg-[#FAF7F2] text-[#1E120A]'
+                                        className={`relative flex flex-col justify-between overflow-hidden rounded-2xl bg-white p-6 sm:p-7 ${
+                                            pkg.featured
+                                                ? 'border-2 border-[#7C4D25] shadow-[0_24px_55px_-20px_rgba(124,77,37,0.25)]'
+                                                : 'border border-stone-200/90 shadow-xs'
                                         }`}
                                     >
+                                        {pkg.featured && (
+                                            <div
+                                                aria-hidden="true"
+                                                className="absolute inset-x-0 top-0 h-1 bg-gradient-to-r from-[#7C4D25] via-[#B8763C] to-[#7C4D25]"
+                                            />
+                                        )}
+
                                         <div>
                                             <div className="flex items-center justify-between gap-2">
-                                                <h3 className="font-display text-[26px] font-semibold">
-                                                    {pkg.name}
-                                                </h3>
+                                                <h3 className="text-[20px] font-extrabold text-stone-950">{pkg.name}</h3>
                                                 {pkg.badge && (
-                                                    <span className="rounded-full bg-[#D7A36B]/20 px-3 py-1 text-[11px] font-bold tracking-wide text-[#E8BC8C]">
+                                                    <span className="rounded-md bg-[#F6EDE3] px-2.5 py-1 text-[11px] font-bold text-[#7C4D25]">
                                                         {pkg.badge}
                                                     </span>
                                                 )}
                                             </div>
-                                            <p
-                                                className={`mt-2 text-[13.5px] leading-relaxed ${
-                                                    dark ? 'text-[#D6C5B4]' : 'text-[#624E3E]'
-                                                }`}
-                                            >
-                                                {pkg.tagline}
-                                            </p>
+                                            <p className="mt-2 text-[13.5px] leading-relaxed text-stone-600">{pkg.tagline}</p>
 
-                                            <div
-                                                className={`mt-6 border-y py-6 ${
-                                                    dark ? 'border-white/15' : 'border-[#E6DACB]'
-                                                }`}
-                                            >
+                                            <div className="mt-5 border-y border-stone-100 py-5">
                                                 <div className="flex items-baseline gap-1">
-                                                    <span className="font-display text-[38px] leading-none font-semibold tracking-tight tabular-nums">
+                                                    <span className="text-[34px] leading-none font-extrabold tracking-tight tabular-nums text-stone-950">
                                                         {priceInfo.main}
                                                     </span>
                                                     {priceInfo.unit && (
-                                                        <span
-                                                            className={`text-[14px] font-medium ${
-                                                                dark ? 'text-[#CBB8A6]' : 'text-[#7A6453]'
-                                                            }`}
-                                                        >
+                                                        <span className="text-[13.5px] font-medium text-stone-500">
                                                             {priceInfo.unit}
                                                         </span>
                                                     )}
                                                 </div>
-                                                <p
-                                                    className={`mt-2 text-[12.5px] font-medium ${
-                                                        dark ? 'text-[#E8BC8C]' : 'text-[#8B5A2B]'
-                                                    }`}
-                                                >
+                                                <p className="mt-1.5 text-[12.5px] font-semibold text-[#8B5A2B]">
                                                     {priceInfo.sub}
                                                 </p>
-                                                <p
-                                                    className={`mt-1 text-[12px] font-semibold ${
-                                                        dark ? 'text-[#D6C5B4]' : 'text-[#5A4535]'
-                                                    }`}
-                                                >
-                                                    {pkg.users}
-                                                </p>
+                                                <p className="mt-1 text-[12px] font-medium text-stone-500">{pkg.users}</p>
                                             </div>
 
-                                            <ul className="mt-6 space-y-3 text-[13.5px]">
+                                            <ul className="mt-5 space-y-2.5 text-[13.5px] text-stone-700">
                                                 {pkg.features.map((feat) => (
                                                     <li key={feat} className="flex items-start gap-2.5">
-                                                        <Check
-                                                            className={`mt-0.5 h-4 w-4 shrink-0 ${
-                                                                dark ? 'text-[#E8BC8C]' : 'text-[#8B5A2B]'
-                                                            }`}
-                                                            aria-hidden="true"
-                                                        />
-                                                        <span className={dark ? 'text-[#F0E6DC]' : 'text-[#423023]'}>
-                                                            {feat}
-                                                        </span>
+                                                        <Check className="mt-0.5 h-4 w-4 shrink-0 text-[#7C4D25]" aria-hidden="true" />
+                                                        <span>{feat}</span>
                                                     </li>
                                                 ))}
                                             </ul>
@@ -857,10 +1160,10 @@ export default function Landing() {
 
                                         <Link
                                             href={user ? appHref : '/daftar'}
-                                            className={`mt-8 flex h-[46px] w-full items-center justify-center rounded-full text-[14px] font-semibold transition ${
-                                                dark
-                                                    ? 'bg-[#D7A36B] text-[#1E120A] hover:bg-[#E2B481]'
-                                                    : 'bg-[#24150C] text-[#FAF6F0] hover:bg-[#3A2416]'
+                                            className={`mt-7 flex h-[44px] w-full items-center justify-center rounded-xl text-[14px] font-semibold transition ${
+                                                pkg.featured
+                                                    ? 'bg-[#7C4D25] text-white shadow-[0_8px_20px_-6px_rgba(124,77,37,0.45)] hover:bg-[#683E1B]'
+                                                    : 'border border-stone-300 bg-white text-stone-900 hover:bg-stone-50'
                                             }`}
                                         >
                                             {pkg.cta}
@@ -870,20 +1173,17 @@ export default function Landing() {
                             })}
                         </div>
 
-                        {/* Perbandingan Lengkap (Buka-Tutup) */}
-                        <div className="mt-10 text-center">
+                        <div className="mt-8 text-center">
                             <button
                                 type="button"
                                 onClick={() => setShowComparison((prev) => !prev)}
-                                className="inline-flex items-center gap-2 rounded-full border border-[#D7C7B5] bg-[#FAF7F2] px-5 py-2.5 text-[13.5px] font-semibold text-[#3C281B] transition hover:bg-white"
+                                className="inline-flex items-center gap-2 rounded-lg border border-stone-300 bg-white px-4 py-2.5 text-[13.5px] font-semibold text-stone-700 shadow-xs transition hover:bg-stone-50"
                             >
                                 <span>
-                                    {showComparison ? 'Tutup Perbandingan Fitur' : 'Lihat Perbandingan Fitur Lengkap'}
+                                    {showComparison ? 'Sembunyikan Perbandingan Fitur' : 'Lihat Perbandingan Fitur Lengkap'}
                                 </span>
                                 <ChevronDown
-                                    className={`h-4 w-4 transition-transform duration-150 ${
-                                        showComparison ? 'rotate-180' : ''
-                                    }`}
+                                    className={`h-4 w-4 transition-transform duration-150 ${showComparison ? 'rotate-180' : ''}`}
                                     aria-hidden="true"
                                 />
                             </button>
@@ -892,32 +1192,32 @@ export default function Landing() {
                         {showComparison && (
                             <div
                                 role="region"
-                                aria-label="Perbandingan lengkap fitur paket KasirKopi"
+                                aria-label="Tabel perbandingan fitur paket KasirKopi"
                                 tabIndex={0}
-                                className="mt-6 overflow-x-auto rounded-[22px] border border-[#E4D8C9] bg-[#FAF7F2]"
+                                className="mt-6 overflow-x-auto rounded-2xl border border-stone-200 bg-white shadow-xs"
                             >
                                 <table className="w-full min-w-[620px] border-collapse text-left text-[13.5px]">
                                     <thead>
-                                        <tr className="border-b border-[#E5DACB] text-[12px] font-bold tracking-wider text-[#7A6453] uppercase">
-                                            <th className="px-6 py-4">Fitur</th>
-                                            <th className="px-4 py-4 text-center">Pemula</th>
-                                            <th className="px-4 py-4 text-center text-[#8B5A2B]">Starter</th>
-                                            <th className="px-4 py-4 text-center">Bisnis</th>
+                                        <tr className="border-b border-stone-200 bg-stone-50 text-[12px] font-bold tracking-wide text-stone-500 uppercase">
+                                            <th className="px-5 py-3.5">Fitur KasirKopi</th>
+                                            <th className="px-4 py-3.5 text-center">Pemula</th>
+                                            <th className="px-4 py-3.5 text-center text-[#7C4D25]">Starter</th>
+                                            <th className="px-4 py-3.5 text-center">Bisnis</th>
                                         </tr>
                                     </thead>
-                                    <tbody className="divide-y divide-[#ECE2D6]">
+                                    <tbody className="divide-y divide-stone-100">
                                         {COMPARISON_ROWS.map((row) => (
-                                            <tr key={row.feature}>
-                                                <td className="px-6 py-3.5 font-medium text-[#1E120A]">{row.feature}</td>
+                                            <tr key={row.feature} className="hover:bg-stone-50/70">
+                                                <td className="px-5 py-3 font-medium text-stone-800">{row.feature}</td>
                                                 {['pemula', 'starter', 'bisnis'].map((tier) => (
-                                                    <td key={tier} className="px-4 py-3.5 text-center">
+                                                    <td key={tier} className="px-4 py-3 text-center">
                                                         {row[tier] ? (
-                                                            <Check
-                                                                className="mx-auto h-4 w-4 text-[#15803D]"
-                                                                aria-label="Termasuk"
-                                                            />
+                                                            <Check className="mx-auto h-4 w-4 text-emerald-600" aria-label="Termasuk" />
                                                         ) : (
-                                                            <span className="text-[12px] text-[#9E8B7B]">Terkunci</span>
+                                                            <span className="inline-flex items-center gap-1 text-[12px] text-stone-400">
+                                                                <Lock className="h-3 w-3" aria-hidden="true" />
+                                                                Terkunci
+                                                            </span>
                                                         )}
                                                     </td>
                                                 ))}
@@ -930,24 +1230,22 @@ export default function Landing() {
                     </div>
                 </section>
 
-                {/* TANYA JAWAB EDITORIAL — 2 Kolom Bersih Tanpa Kotak Luar */}
-                <section id="faq" className="mx-auto max-w-[1220px] px-5 py-16 sm:px-8 sm:py-24">
-                    <div className="grid grid-cols-1 gap-10 lg:grid-cols-12">
+                {/* TANYA JAWAB (FAQ) */}
+                <section id="faq" className="bg-white py-16 sm:py-24">
+                    <div className="mx-auto grid max-w-[1220px] grid-cols-1 gap-10 px-4 sm:px-6 lg:grid-cols-12 lg:px-8">
                         <div className="lg:col-span-4">
-                            <div className="lg:sticky lg:top-24">
-                                <span className="text-[11.5px] font-bold tracking-[0.14em] text-[#8B5A2B] uppercase">
-                                    Tanya Jawab
-                                </span>
-                                <h2 className="mt-3 font-display text-[30px] leading-[1.15] font-semibold tracking-[-0.02em] text-[#1E120A] sm:text-[36px]">
-                                    Hal yang paling sering ditanyakan pemilik kafe.
-                                </h2>
-                                <p className="mt-3 text-[14.5px] leading-relaxed text-[#624E3E]">
-                                    Masih ragu memulai? Anda bisa langsung mencoba Paket Pemula secara gratis tanpa komitmen apa pun.
-                                </p>
-                            </div>
+                            <span className="text-[12px] font-bold tracking-[0.08em] text-[#8B5A2B] uppercase">
+                                Tanya Jawab
+                            </span>
+                            <h2 className="mt-2 text-[28px] leading-[1.15] font-extrabold tracking-[-0.025em] text-stone-950 sm:text-[32px]">
+                                Pertanyaan umum sebelum memulai.
+                            </h2>
+                            <p className="mt-3 text-[14.5px] leading-relaxed text-stone-600">
+                                Masih ingin mencoba langsung? Paket Pemula bisa langsung Anda gunakan tanpa biaya apa pun.
+                            </p>
                         </div>
 
-                        <div className="divide-y divide-[#E3D8CA] border-y border-[#E3D8CA] lg:col-span-8">
+                        <div className="divide-y divide-stone-200 border-y border-stone-200 lg:col-span-8">
                             {FAQS.map((item, idx) => {
                                 const isOpen = openFaq === idx;
                                 return (
@@ -958,20 +1256,16 @@ export default function Landing() {
                                             aria-expanded={isOpen}
                                             className="flex w-full items-center justify-between gap-4 py-5 text-left"
                                         >
-                                            <span className="text-[15.5px] font-bold text-[#1E120A] sm:text-[16.5px]">
-                                                {item.q}
-                                            </span>
+                                            <span className="text-[15.5px] font-bold text-stone-900">{item.q}</span>
                                             <ChevronDown
-                                                className={`h-5 w-5 shrink-0 text-[#8B7665] transition-transform duration-150 ${
-                                                    isOpen ? 'rotate-180 text-[#8B5A2B]' : ''
+                                                className={`h-5 w-5 shrink-0 text-stone-400 transition-transform duration-150 ${
+                                                    isOpen ? 'rotate-180 text-[#7C4D25]' : ''
                                                 }`}
                                                 aria-hidden="true"
                                             />
                                         </button>
                                         {isOpen && (
-                                            <p className="pb-6 pr-8 text-[14.5px] leading-[1.7] text-[#5B4737]">
-                                                {item.a}
-                                            </p>
+                                            <p className="pb-5 pr-8 text-[14.5px] leading-relaxed text-stone-600">{item.a}</p>
                                         )}
                                     </div>
                                 );
@@ -980,27 +1274,26 @@ export default function Landing() {
                     </div>
                 </section>
 
-                {/* PENUTUP EDITORIAL */}
-                <section className="mx-auto max-w-[1220px] px-5 pb-16 sm:px-8 sm:pb-24">
-                    <div className="relative overflow-hidden rounded-[30px] bg-[#24150C] px-7 py-12 text-[#FAF6F0] sm:px-12 sm:py-16 lg:px-16">
-                        <div className="relative z-10 flex flex-col items-start justify-between gap-8 lg:flex-row lg:items-center">
-                            <div className="max-w-[600px]">
-                                <span className="text-[11.5px] font-bold tracking-[0.14em] text-[#D7A36B] uppercase">
-                                    Siap Buka Kasir Hari Ini
-                                </span>
-                                <h2 className="mt-3 font-display text-[32px] leading-[1.12] font-semibold tracking-[-0.02em] sm:text-[42px]">
-                                    Fokus menyeduh kopi terbaik. Biarkan pencatatan tetap{' '}
-                                    <span className="italic text-[#E8BC8C]">terkendali</span>.
+                {/* BANNER PENUTUP MODERN DENGAN CAHAYA AMBIEN HANGAT */}
+                <section className="mx-auto max-w-[1220px] px-4 pb-16 sm:px-6 sm:pb-24 lg:px-8">
+                    <div className="relative overflow-hidden rounded-2xl bg-[#1A130F] px-6 py-12 text-white shadow-[0_24px_60px_-20px_rgba(26,19,15,0.45)] sm:px-12 sm:py-14">
+                        <div
+                            aria-hidden="true"
+                            className="pointer-events-none absolute -top-24 -right-24 h-72 w-72 rounded-full bg-[radial-gradient(circle,rgba(201,138,75,0.38),transparent_70%)]"
+                        />
+                        <div className="relative z-10 flex flex-col items-start justify-between gap-6 lg:flex-row lg:items-center">
+                            <div className="max-w-[580px]">
+                                <h2 className="text-[26px] leading-[1.15] font-extrabold tracking-[-0.025em] sm:text-[34px]">
+                                    Siap membuat operasional kedai Anda lebih cepat dan terkendali?
                                 </h2>
-                                <p className="mt-3 text-[15px] leading-relaxed text-[#D8C6B4]">
-                                    Daftar akun outlet Anda dalam 3 langkah singkat dan mulai pakai Paket Pemula gratis selamanya.
+                                <p className="mt-2.5 text-[15px] leading-relaxed text-stone-300">
+                                    Daftar akun outlet dalam 3 langkah singkat. Mulai gratis selamanya di Paket Pemula tanpa biaya pemasangan.
                                 </p>
                             </div>
-
                             <div className="flex w-full flex-col gap-3 sm:w-auto sm:flex-row">
                                 <Link
                                     href={user ? appHref : '/daftar'}
-                                    className="inline-flex h-[50px] items-center justify-center gap-2 rounded-full bg-[#D7A36B] px-7 text-[14.5px] font-bold text-[#1E120A] transition hover:bg-[#E4B784]"
+                                    className="inline-flex h-[48px] items-center justify-center gap-2 rounded-xl bg-[#D49556] px-6 text-[14.5px] font-bold text-stone-950 transition hover:bg-[#E1A568]"
                                 >
                                     <span>{user ? 'Buka Aplikasi' : 'Daftar Outlet Gratis'}</span>
                                     <ArrowRight className="h-4 w-4" aria-hidden="true" />
@@ -1008,7 +1301,7 @@ export default function Landing() {
                                 {!user && (
                                     <Link
                                         href="/masuk"
-                                        className="inline-flex h-[50px] items-center justify-center rounded-full border border-white/25 px-7 text-[14.5px] font-semibold text-white transition hover:bg-white/10"
+                                        className="inline-flex h-[48px] items-center justify-center rounded-xl border border-white/20 bg-white/5 px-6 text-[14.5px] font-semibold text-white transition hover:bg-white/10"
                                     >
                                         Masuk
                                     </Link>
@@ -1019,31 +1312,59 @@ export default function Landing() {
                 </section>
             </main>
 
-            {/* Footer Ringkas & Bersih */}
-            <footer className="border-t border-[#E5DACB] bg-[#F8F4EE] py-10">
-                <div className="mx-auto flex max-w-[1220px] flex-col justify-between gap-6 px-5 sm:flex-row sm:items-center sm:px-8">
-                    <div>
-                        <BrandLogo size={23} textClassName="text-[16.5px]" />
-                        <p className="mt-2 max-w-[360px] text-[13px] text-[#7A6453]">
-                            Aplikasi kasir kafe untuk kedai kopi Indonesia — cepat di meja bar, tenang di laporan harian.
+            {/* Footer Terstruktur */}
+            <footer className="border-t border-stone-200 bg-[#FAF9F7] py-12">
+                <div className="mx-auto grid max-w-[1220px] grid-cols-1 gap-8 px-4 sm:px-6 md:grid-cols-12 lg:px-8">
+                    <div className="md:col-span-5">
+                        <BrandLogo size={24} textClassName="text-[17px]" />
+                        <p className="mt-3 max-w-[340px] text-[13.5px] leading-relaxed text-stone-600">
+                            Aplikasi kasir modern khusus kafe dan kedai kopi Indonesia — transaksi cepat di bawah 30 detik, dana langsung ke rekening kafe Anda.
                         </p>
                     </div>
-                    <div className="flex flex-wrap items-center gap-6 text-[13px] font-medium text-[#5A4535]">
-                        <a href="#filosofi" className="hover:text-[#1E120A]">
-                            Kenapa KasirKopi
-                        </a>
-                        <a href="#pengalaman" className="hover:text-[#1E120A]">
-                            Alur Kasir
-                        </a>
-                        <a href="#paket" className="hover:text-[#1E120A]">
-                            Harga Paket
-                        </a>
-                        <Link href="/masuk" className="hover:text-[#1E120A]">
-                            Masuk
-                        </Link>
-                        <Link href="/daftar" className="font-semibold text-[#7A4B22] hover:underline">
-                            Mulai Gratis
-                        </Link>
+                    <div className="md:col-span-3">
+                        <div className="text-[12px] font-bold tracking-wider text-stone-900 uppercase">Produk</div>
+                        <ul className="mt-3 space-y-2 text-[13.5px] text-stone-600">
+                            <li>
+                                <a href="#produk" className="hover:text-stone-950">
+                                    Layar Kasir &amp; Keranjang
+                                </a>
+                            </li>
+                            <li>
+                                <a href="#keunggulan" className="hover:text-stone-950">
+                                    QRIS Statis &amp; Transfer
+                                </a>
+                            </li>
+                            <li>
+                                <a href="#paket" className="hover:text-stone-950">
+                                    Perbandingan Paket
+                                </a>
+                            </li>
+                            <li>
+                                <a href="#faq" className="hover:text-stone-950">
+                                    Tanya Jawab
+                                </a>
+                            </li>
+                        </ul>
+                    </div>
+                    <div className="md:col-span-4">
+                        <div className="text-[12px] font-bold tracking-wider text-stone-900 uppercase">Mulai Menggunakan</div>
+                        <p className="mt-3 text-[13.5px] text-stone-600">
+                            Coba langsung di tablet, HP, atau komputer outlet Anda hari ini.
+                        </p>
+                        <div className="mt-4 flex items-center gap-3">
+                            <Link
+                                href="/daftar"
+                                className="inline-flex h-[38px] items-center rounded-lg bg-[#7C4D25] px-4 text-[13px] font-semibold text-white hover:bg-[#683E1B]"
+                            >
+                                Daftar Gratis
+                            </Link>
+                            <Link
+                                href="/masuk"
+                                className="inline-flex h-[38px] items-center rounded-lg border border-stone-300 bg-white px-4 text-[13px] font-semibold text-stone-800 hover:bg-stone-50"
+                            >
+                                Masuk
+                            </Link>
+                        </div>
                     </div>
                 </div>
             </footer>

@@ -14,11 +14,6 @@ export default defineConfig({
                     weights: [400, 500, 600, 700, 800],
                     optimizedFallbacks: false,
                 }),
-                bunny('Fraunces', {
-                    weights: [500, 600, 700],
-                    styles: ['normal', 'italic'],
-                    optimizedFallbacks: false,
-                }),
             ],
         }),
         react(),
