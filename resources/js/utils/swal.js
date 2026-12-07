@@ -24,10 +24,71 @@ export const kasirToast = Swal.mixin({
     },
 });
 
+const PLAN_LABELS = {
+    pemula: 'Pemula',
+    starter: 'Starter',
+    bisnis: 'Bisnis',
+};
+
+/**
+ * Popup ringkasan paket langganan KasirKopi sesuai Bagian 8 KasirKopi-PRD.md
+ */
+export function showPackagesInfoAlert({ currentPlan = 'pemula' } = {}) {
+    const activeKey = String(currentPlan || 'pemula').toLowerCase();
+    const activeLabel = PLAN_LABELS[activeKey] || 'Pemula';
+
+    const badge = (key) =>
+        key === activeKey
+            ? '<span style="display:inline-block;padding:2px 8px;border-radius:999px;background:#F5ECE2;color:#7A4B22;font-size:11px;font-weight:700;">Paket Aktif</span>'
+            : '';
+
+    const html = `
+        <div style="text-align:left;font-size:13px;color:#4F3929;">
+            <p style="margin:0 0 12px;color:#7A6352;">Paket outlet Anda saat ini: <strong style="color:#23140C;">${activeLabel}</strong>. Semua fitur tetap tampil dan terbuka sesuai paket yang aktif.</p>
+            <div style="display:grid;gap:10px;">
+                <div style="border:1px solid ${activeKey === 'pemula' ? '#8B5A2B' : '#EAE0D5'};border-radius:12px;padding:12px 14px;background:${activeKey === 'pemula' ? '#FCF8F3' : '#FFFFFF'};">
+                    <div style="display:flex;justify-content:space-between;align-items:center;gap:8px;">
+                        <strong style="font-size:14px;color:#23140C;">Pemula · Gratis Selamanya</strong>
+                        ${badge('pemula')}
+                    </div>
+                    <p style="margin:4px 0 0;font-size:12px;color:#6E5746;">1 Owner · Layar kasir, tunai/QRIS/transfer, struk 58 mm & WhatsApp, riwayat & void, menu & kategori, Pusat Bantuan.</p>
+                </div>
+                <div style="border:1px solid ${activeKey === 'starter' ? '#8B5A2B' : '#EAE0D5'};border-radius:12px;padding:12px 14px;background:${activeKey === 'starter' ? '#FCF8F3' : '#FFFFFF'};">
+                    <div style="display:flex;justify-content:space-between;align-items:center;gap:8px;">
+                        <strong style="font-size:14px;color:#23140C;">Starter · Rp150.000/bulan</strong>
+                        ${badge('starter')}
+                    </div>
+                    <p style="margin:4px 0 0;font-size:12px;color:#6E5746;">1 Owner + kasir · Diskon transaksi, logo & footer struk, laporan harian, stok produk, shift kasir, impor/ekspor data, toko online & pesan antar, chat admin.</p>
+                </div>
+                <div style="border:1px solid ${activeKey === 'bisnis' ? '#8B5A2B' : '#EAE0D5'};border-radius:12px;padding:12px 14px;background:${activeKey === 'bisnis' ? '#FCF8F3' : '#FFFFFF'};">
+                    <div style="display:flex;justify-content:space-between;align-items:center;gap:8px;">
+                        <strong style="font-size:14px;color:#23140C;">Bisnis · Rp250.000/bulan</strong>
+                        ${badge('bisnis')}
+                    </div>
+                    <p style="margin:4px 0 0;font-size:12px;color:#6E5746;">1 Owner + 10 kasir · Semua fitur Starter + laporan lengkap & profit (HPP), member & poin, voucher/promo, Kitchen Display (KDS), chat prioritas.</p>
+                </div>
+            </div>
+        </div>
+    `;
+
+    return kasirSwal.fire({
+        title: 'Paket Langganan KasirKopi',
+        html,
+        width: 560,
+        confirmButtonText: 'Tutup',
+    });
+}
+
 /**
  * Popup fitur terkunci sesuai Bagian 8 KasirKopi-PRD.md
  */
-export function showLockedFeatureAlert({ featureName, requiredPlan, isKasir = false, onViewPackages }) {
+export function showLockedFeatureAlert({
+    featureName,
+    requiredPlan,
+    isKasir = false,
+    currentPlan = 'pemula',
+    onViewPackages,
+}) {
     if (isKasir) {
         return kasirSwal.fire({
             icon: 'info',
@@ -49,8 +110,12 @@ export function showLockedFeatureAlert({ featureName, requiredPlan, isKasir = fa
             cancelButtonText: 'Nanti saja',
         })
         .then((result) => {
-            if (result.isConfirmed && typeof onViewPackages === 'function') {
-                onViewPackages();
+            if (result.isConfirmed) {
+                if (typeof onViewPackages === 'function') {
+                    onViewPackages();
+                } else {
+                    showPackagesInfoAlert({ currentPlan });
+                }
             }
         });
 }
