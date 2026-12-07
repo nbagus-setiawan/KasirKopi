@@ -56,16 +56,16 @@ Dokumen ini membagi seluruh tugas pengembangan berdasarkan 3 peran pengguna (**O
   - [x] Unggah dan ganti gambar QRIS statis outlet
   - [x] Tambah, ubah, aktifkan, dan hapus banyak rekening transfer bank atau e-wallet (nama bank/e-wallet, nomor rekening, nama pemilik)
   - [x] Tata letak cetak struk thermal 58 mm via browser
-- [ ] **Riwayat Transaksi & Pembatalan (Void)**
-  - [ ] Daftar seluruh transaksi outlet dengan filter Hari Ini, Kemarin, dan Bulan Ini + cari nomor invoice
-  - [ ] Lihat detail transaksi, cetak ulang struk 58 mm, atau bagikan ke WhatsApp
-  - [ ] Fitur **Void (Batalkan Transaksi)** khusus Owner dengan popup konfirmasi password via SweetAlert2
-- [ ] **Laporan Harian**
-  - [ ] Pilih tanggal laporan
-  - [ ] Total omzet bersih, jumlah transaksi selesai, rincian Tunai, QRIS, dan Transfer, serta 5 menu terlaris
+- [x] **Riwayat Transaksi & Pembatalan (Void)**
+  - [x] Daftar seluruh transaksi outlet dengan filter Hari Ini, Kemarin, dan Bulan Ini + cari nomor invoice
+  - [x] Lihat detail transaksi, cetak ulang struk 58 mm, atau bagikan ke WhatsApp
+  - [x] Fitur **Void (Batalkan Transaksi)** khusus Owner dengan popup konfirmasi password via SweetAlert2
+- [x] **Laporan Harian**
+  - [x] Pilih tanggal laporan
+  - [x] Total omzet bersih, jumlah transaksi selesai, rincian Tunai, QRIS, dan Transfer, serta 5 menu terlaris
 - [ ] **Uji Responsivitas & Kesiapan Kafe Uji Coba**
-  - [ ] Uji tampilan di HP (`360px+`), Tablet Portrait/Landscape (`768px–1024px`), dan Desktop (`1280px+`)
-  - [ ] Pastikan tidak ada horizontal scroll, tombol minimal `44px–48px`, dan bebas error console/build
+  - [ ] Uji tampilan langsung di browser HP (`360px+`), Tablet Portrait/Landscape (`768px–1024px`), dan Desktop (`1280px+`)
+  - [x] Pastikan tidak ada horizontal scroll, tombol minimal `44px–48px`, dan bebas error console/build
 
 ### B. Peta Jalan Owner (Setelah Tahap 1 Selesai)
 
@@ -99,9 +99,9 @@ Dokumen ini membagi seluruh tugas pengembangan berdasarkan 3 peran pengguna (**O
   - [x] Tampilkan pratinjau struk rapi setelah transaksi tersimpan (dengan `tabular-nums`)
   - [x] Cetak struk ke printer thermal ukuran 58 mm lewat browser (`@media print`)
   - [x] Bagikan struk lewat WhatsApp (teks rapi / gambar struk)
-- [ ] **Riwayat Transaksi Sendiri**
-  - [ ] Lihat daftar transaksi yang dicatat oleh kasir yang bersangkutan (filter Hari Ini, Kemarin, Bulan Ini)
-  - [ ] Lihat detail & cetak ulang/bagikan struk (tanpa tombol Void)
+- [x] **Riwayat Transaksi Sendiri**
+  - [x] Lihat daftar transaksi yang dicatat oleh kasir yang bersangkutan (filter Hari Ini, Kemarin, Bulan Ini)
+  - [x] Lihat detail & cetak ulang/bagikan struk (tanpa tombol Void)
 
 ### B. Peta Jalan Kasir (Setelah Tahap 1 Selesai)
 

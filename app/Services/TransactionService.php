@@ -10,9 +10,12 @@ use App\Models\TransactionItem;
 use App\Models\User;
 use App\Support\OutletTime;
 use Carbon\Carbon;
+use Illuminate\Database\Eloquent\Collection;
 use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Facades\Hash;
 use Illuminate\Support\Str;
 use Illuminate\Validation\ValidationException;
+use Symfony\Component\HttpKernel\Exception\AccessDeniedHttpException;
 
 class TransactionService
 {
@@ -146,6 +149,70 @@ class TransactionService
     }
 
     /**
+     * Mengambil daftar riwayat transaksi sesuai filter (today / yesterday / month) dan hak akses peran.
+     *
+     * @return Collection<int, Transaction>
+     */
+    public function listHistory(Outlet $outlet, User $viewer, string $period = 'today', ?string $search = null): Collection
+    {
+        $tz = OutletTime::normalizeTimezone($outlet->timezone);
+        $nowLocal = Carbon::now($tz);
+
+        [$startUtc, $endUtc] = match ($period) {
+            'yesterday' => OutletTime::dayRangeUtc($nowLocal->copy()->subDay()->format('Y-m-d'), $tz),
+            'month' => OutletTime::currentMonthRangeUtc($tz),
+            default => OutletTime::dayRangeUtc($nowLocal->format('Y-m-d'), $tz),
+        };
+
+        $query = Transaction::query()
+            ->where('outlet_id', $outlet->id)
+            ->whereBetween('transacted_at', [$startUtc, $endUtc])
+            ->with(['items', 'cashier:id,name', 'voider:id,name', 'outlet'])
+            ->latest('transacted_at');
+
+        if ($viewer->isKasir()) {
+            $query->where('cashier_id', $viewer->id);
+        }
+
+        $trimmedSearch = trim((string) $search);
+        if ($trimmedSearch !== '') {
+            $query->where('invoice_number', 'like', "%{$trimmedSearch}%");
+        }
+
+        return $query->get();
+    }
+
+    /**
+     * Membatalkan (void) transaksi oleh Owner dengan verifikasi password.
+     */
+    public function voidTransaction(Outlet $outlet, User $owner, Transaction $transaction, string $password): Transaction
+    {
+        if (! $owner->isOwner() || $transaction->outlet_id !== $outlet->id) {
+            throw new AccessDeniedHttpException('Hanya pemilik outlet yang dapat membatalkan transaksi.');
+        }
+
+        if ($transaction->isVoid()) {
+            throw ValidationException::withMessages([
+                'void' => 'Transaksi ini sudah dibatalkan sebelumnya.',
+            ]);
+        }
+
+        if (! Hash::check($password, $owner->password)) {
+            throw ValidationException::withMessages([
+                'password' => 'Password yang Anda masukkan tidak sesuai.',
+            ]);
+        }
+
+        $transaction->forceFill([
+            'status' => Transaction::STATUS_VOID,
+            'voided_at' => now('UTC'),
+            'voided_by' => $owner->id,
+        ])->save();
+
+        return $transaction->fresh(['items', 'cashier:id,name', 'voider:id,name', 'outlet']);
+    }
+
+    /**
      * Format data struk siap ditampilkan, dicetak 58 mm, atau dibagikan ke WhatsApp.
      *
      * @return array<string, mixed>
@@ -161,6 +228,7 @@ class TransactionService
             'id' => $transaction->id,
             'invoice_number' => $transaction->invoice_number,
             'date_time_label' => $localTime->format('d/m/Y H:i').' '.$outlet->timezoneShort(),
+            'time_short_label' => $localTime->format('H:i').' '.$outlet->timezoneShort(),
             'order_type' => $transaction->order_type,
             'payment_method' => $transaction->payment_method,
             'payment_account_info' => $transaction->payment_account_info,

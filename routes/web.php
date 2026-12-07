@@ -8,9 +8,10 @@ use App\Http\Controllers\DashboardController;
 use App\Http\Controllers\MenuManagementController;
 use App\Http\Controllers\OutletSettingController;
 use App\Http\Controllers\PosController;
+use App\Http\Controllers\ReportController;
+use App\Http\Controllers\TransactionHistoryController;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Route;
-use Inertia\Inertia;
 
 Route::get('/', function (Request $request) {
     if ($request->user()) {
@@ -42,16 +43,14 @@ Route::middleware('auth')->group(function () {
         Route::get('/kasir', [PosController::class, 'index'])->name('pos.index');
         Route::post('/kasir/transaksi', [PosController::class, 'store'])->name('pos.store');
         Route::get('/struk/{transaction}', [PosController::class, 'receipt'])->name('receipt.show');
-        Route::get('/riwayat', fn () => Inertia::render('ComingStage', [
-            'title' => 'Riwayat Transaksi',
-            'subtitle' => 'Daftar transaksi dan pembatalan (void) akan diaktifkan pada Tahap E.',
-            'stageLabel' => 'Tahap E · Struk & Riwayat',
-        ]))->name('transactions.index');
+        Route::get('/riwayat', [TransactionHistoryController::class, 'index'])->name('transactions.index');
     });
 
     // Khusus Owner
     Route::middleware('role:owner')->group(function () {
         Route::get('/dashboard', [DashboardController::class, 'index'])->name('dashboard');
+        Route::post('/riwayat/{transaction}/void', [TransactionHistoryController::class, 'void'])->name('transactions.void');
+        Route::get('/laporan', [ReportController::class, 'daily'])->name('reports.index');
 
         // Kelola Akun Kasir
         Route::get('/kasir-akun', [CashierAccountController::class, 'index'])->name('cashiers.index');
@@ -78,11 +77,5 @@ Route::middleware('auth')->group(function () {
         Route::patch('/pengaturan/rekening/{account}', [OutletSettingController::class, 'updatePaymentAccount'])->name('settings.accounts.update');
         Route::patch('/pengaturan/rekening/{account}/status', [OutletSettingController::class, 'togglePaymentAccount'])->name('settings.accounts.toggle');
         Route::delete('/pengaturan/rekening/{account}', [OutletSettingController::class, 'destroyPaymentAccount'])->name('settings.accounts.destroy');
-
-        Route::get('/laporan', fn () => Inertia::render('ComingStage', [
-            'title' => 'Laporan Harian',
-            'subtitle' => 'Ringkasan laporan omzet harian dan 5 menu terlaris akan diaktifkan pada Tahap F.',
-            'stageLabel' => 'Tahap F · Laporan Harian',
-        ]))->name('reports.index');
     });
 });

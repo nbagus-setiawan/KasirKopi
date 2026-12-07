@@ -1,0 +1,174 @@
+<?php
+
+namespace Tests\Feature;
+
+use App\Models\Category;
+use App\Models\Menu;
+use App\Models\Outlet;
+use App\Models\Transaction;
+use App\Models\TransactionItem;
+use App\Models\User;
+use App\Services\ReportService;
+use Illuminate\Foundation\Testing\RefreshDatabase;
+use Tests\TestCase;
+
+class HistoryAndReportTest extends TestCase
+{
+    use RefreshDatabase;
+
+    private function seedFixture(): array
+    {
+        $outlet = Outlet::query()->create([
+            'name' => 'Kafe Putak',
+            'slug' => 'kafe-putak',
+            'address' => 'Jl. Raya Putak 18',
+            'timezone' => 'Asia/Jakarta',
+        ]);
+
+        $owner = User::query()->create([
+            'outlet_id' => $outlet->id,
+            'name' => 'Andi Owner',
+            'email' => 'owner@hist.com',
+            'password' => 'ownerpass123',
+            'pin' => '123456',
+            'role' => User::ROLE_OWNER,
+            'is_active' => true,
+        ]);
+
+        $kasirA = User::query()->create([
+            'outlet_id' => $outlet->id,
+            'name' => 'Budi Kasir',
+            'email' => 'budi@hist.com',
+            'password' => 'kasirpass123',
+            'pin' => '111111',
+            'role' => User::ROLE_KASIR,
+            'is_active' => true,
+        ]);
+
+        $kasirB = User::query()->create([
+            'outlet_id' => $outlet->id,
+            'name' => 'Siti Kasir',
+            'email' => 'siti@hist.com',
+            'password' => 'kasirpass123',
+            'pin' => '222222',
+            'role' => User::ROLE_KASIR,
+            'is_active' => true,
+        ]);
+
+        $cat = Category::query()->create([
+            'outlet_id' => $outlet->id,
+            'name' => 'Kopi',
+            'sort_order' => 1,
+        ]);
+
+        $menu = Menu::query()->create([
+            'outlet_id' => $outlet->id,
+            'category_id' => $cat->id,
+            'name' => 'Es Kopi Susu Aren',
+            'price' => 18000,
+            'is_active' => true,
+        ]);
+
+        $txA = Transaction::query()->create([
+            'outlet_id' => $outlet->id,
+            'cashier_id' => $kasirA->id,
+            'invoice_number' => 'INV-KAF-001',
+            'transacted_at' => now('UTC'),
+            'order_type' => Transaction::ORDER_DINE_IN,
+            'total_amount' => 36000,
+            'payment_method' => Transaction::PAYMENT_CASH,
+            'cash_received' => 50000,
+            'change_amount' => 14000,
+            'status' => Transaction::STATUS_COMPLETED,
+        ]);
+        TransactionItem::query()->create([
+            'transaction_id' => $txA->id,
+            'menu_id' => $menu->id,
+            'menu_name_snapshot' => 'Es Kopi Susu Aren',
+            'price_snapshot' => 18000,
+            'qty' => 2,
+            'subtotal' => 36000,
+        ]);
+
+        $txB = Transaction::query()->create([
+            'outlet_id' => $outlet->id,
+            'cashier_id' => $kasirB->id,
+            'invoice_number' => 'INV-KAF-002',
+            'transacted_at' => now('UTC'),
+            'order_type' => Transaction::ORDER_TAKE_AWAY,
+            'total_amount' => 18000,
+            'payment_method' => Transaction::PAYMENT_QRIS,
+            'status' => Transaction::STATUS_COMPLETED,
+        ]);
+        TransactionItem::query()->create([
+            'transaction_id' => $txB->id,
+            'menu_id' => $menu->id,
+            'menu_name_snapshot' => 'Es Kopi Susu Aren',
+            'price_snapshot' => 18000,
+            'qty' => 1,
+            'subtotal' => 18000,
+        ]);
+
+        return compact('outlet', 'owner', 'kasirA', 'kasirB', 'txA', 'txB');
+    }
+
+    public function test_kasir_only_sees_own_transactions_and_cannot_void_or_view_reports(): void
+    {
+        $f = $this->seedFixture();
+
+        $res = $this->actingAs($f['kasirA'])->get('/riwayat');
+        $res->assertOk();
+        $res->assertSee('INV-KAF-001');
+        $res->assertDontSee('INV-KAF-002');
+
+        // Kasir dilarang void dan dilarang akses laporan harian
+        $this->actingAs($f['kasirA'])
+            ->post("/riwayat/{$f['txA']->id}/void", ['password' => 'kasirpass123'])
+            ->assertRedirect('/kasir');
+
+        $this->actingAs($f['kasirA'])
+            ->get('/laporan')
+            ->assertRedirect('/kasir');
+
+        $this->assertSame(Transaction::STATUS_COMPLETED, $f['txA']->fresh()->status);
+    }
+
+    public function test_owner_void_requires_valid_password_and_excludes_voided_transaction_from_daily_report(): void
+    {
+        $f = $this->seedFixture();
+
+        // Owner melihat semua transaksi outlet
+        $this->actingAs($f['owner'])->get('/riwayat')
+            ->assertOk()
+            ->assertSee('INV-KAF-001')
+            ->assertSee('INV-KAF-002');
+
+        // Password salah ditolak
+        $this->actingAs($f['owner'])
+            ->post("/riwayat/{$f['txB']->id}/void", ['password' => 'salah-nih'])
+            ->assertSessionHasErrors('password');
+        $this->assertSame(Transaction::STATUS_COMPLETED, $f['txB']->fresh()->status);
+
+        // Password benar berhasil void
+        $this->actingAs($f['owner'])
+            ->post("/riwayat/{$f['txB']->id}/void", ['password' => 'ownerpass123'])
+            ->assertRedirect();
+
+        $f['txB']->refresh();
+        $this->assertSame(Transaction::STATUS_VOID, $f['txB']->status);
+        $this->assertSame($f['owner']->id, $f['txB']->voided_by);
+
+        // Laporan harian tidak menghitung transaksi void (omzet hanya 36.000, bukan 54.000)
+        $todayJakarta = now('Asia/Jakarta')->format('Y-m-d');
+        $report = app(ReportService::class)->dailyReport($f['outlet'], $todayJakarta);
+
+        $this->assertSame(36000, $report['summary']['total_revenue']);
+        $this->assertSame(1, $report['summary']['completed_count']);
+        $this->assertSame(1, $report['summary']['void_count']);
+        $this->assertSame(36000, $report['payment_methods']['cash']['amount']);
+        $this->assertSame(0, $report['payment_methods']['qris']['amount']);
+        $this->assertSame(2, $report['top_menus'][0]['total_qty']);
+
+        $this->actingAs($f['owner'])->get('/laporan')->assertOk();
+    }
+}
