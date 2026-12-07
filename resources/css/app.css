@@ -32,8 +32,28 @@ body {
     font-size: 14px;
     line-height: 1.5;
     color: var(--color-espresso-900);
-    background-color: var(--color-latte-100);
+    background-color: #fbf9f6;
     overflow-wrap: break-word;
+    -webkit-font-smoothing: antialiased;
+    -moz-osx-font-smoothing: grayscale;
+}
+
+.sidebar-scroll {
+    scrollbar-width: thin;
+    scrollbar-color: rgba(139, 90, 43, 0.22) transparent;
+}
+
+.sidebar-scroll::-webkit-scrollbar {
+    width: 4px;
+}
+
+.sidebar-scroll::-webkit-scrollbar-track {
+    background: transparent;
+}
+
+.sidebar-scroll::-webkit-scrollbar-thumb {
+    background-color: rgba(139, 90, 43, 0.2);
+    border-radius: 9999px;
 }
 
 h1, h2, h3 {
