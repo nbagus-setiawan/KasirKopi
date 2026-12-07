@@ -31,26 +31,26 @@ Dokumen ini membagi seluruh tugas pengembangan berdasarkan 3 peran pengguna (**O
 
 ### A. Tahap 1 — MVP Web (Fokus Sekarang)
 
-- [ ] **Pendaftaran Outlet 3 Langkah & Keamanan Akun**
-  - [ ] Halaman Daftar Langkah 1: input nama owner, email unik global, nama outlet, zona waktu (`WIB`/`WITA`/`WIT`), dan alamat outlet
-  - [ ] Halaman Daftar Langkah 2: buat password dan konfirmasi password (simpan sebagai hash)
-  - [ ] Halaman Daftar Langkah 3: buat PIN 6 digit dan konfirmasi PIN + pemberitahuan bahwa PIN khusus dipakai di aplikasi Android
-  - [ ] Halaman Masuk (Login) 2 kolom sesuai desain referensi (email + password)
-  - [ ] Penghitung salah password 1–5 kali dengan popup SweetAlert2 bertingkat (salah ke-4 tombol Reset Password, salah ke-5 kunci 5 menit + hitung mundur di layar)
-  - [ ] Alur Lupa/Reset Password memakai kode OTP 6 digit ke email (ditulis ke log aplikasi selama pengembangan lokal)
-- [ ] **Dashboard Owner & Navigasi Lengkap**
-  - [ ] Ringkasan hari ini: total omzet bersih (tanpa transaksi batal), jumlah transaksi selesai, rincian metode bayar (Tunai, QRIS, Transfer), grafik jam operasional, dan 5 menu terlaris
-  - [ ] Daftar transaksi terbaru hari ini
-  - [ ] Sidebar/navigasi adaptif (Desktop, Tablet, HP) memuat menu Tahap 1 dan menu fitur paket lanjutan (Diskon, Stok, Shift, Toko Online, Member) berikon gembok SVG
-  - [ ] Popup SweetAlert2 "Fitur terkunci" saat menu bergembok ditekan (menampilkan paket terendah yang mendukung + tombol Lihat Paket & Nanti saja)
+- [x] **Pendaftaran Outlet 3 Langkah & Keamanan Akun**
+  - [x] Halaman Daftar Langkah 1: input nama owner, email unik global, nama outlet, zona waktu (`WIB`/`WITA`/`WIT`), dan alamat outlet
+  - [x] Halaman Daftar Langkah 2: buat password dan konfirmasi password (simpan sebagai hash)
+  - [x] Halaman Daftar Langkah 3: buat PIN 6 digit dan konfirmasi PIN + pemberitahuan bahwa PIN khusus dipakai di aplikasi Android
+  - [x] Halaman Masuk (Login) 2 kolom sesuai desain referensi (email + password)
+  - [x] Penghitung salah password 1–5 kali dengan popup SweetAlert2 bertingkat (salah ke-4 tombol Reset Password, salah ke-5 kunci 5 menit + hitung mundur di layar)
+  - [x] Alur Lupa/Reset Password memakai kode OTP 6 digit ke email (ditulis ke log aplikasi selama pengembangan lokal)
+- [x] **Dashboard Owner & Navigasi Lengkap**
+  - [x] Ringkasan hari ini: total omzet bersih (tanpa transaksi batal), jumlah transaksi selesai, rincian metode bayar (Tunai, QRIS, Transfer), dan 5 menu terlaris
+  - [x] Daftar transaksi terbaru hari ini
+  - [x] Sidebar/navigasi adaptif (Desktop, Tablet, HP) memuat menu Tahap 1 dan menu fitur paket lanjutan (Diskon, Stok, Shift, Toko Online, Member) berikon gembok SVG
+  - [x] Popup SweetAlert2 "Fitur terkunci" saat menu bergembok ditekan (menampilkan paket terendah yang mendukung + tombol Lihat Paket & Nanti saja)
 - [ ] **Kelola Menu & Kategori**
   - [ ] Tambah, ubah, dan hapus kategori menu (validasi nama kategori per outlet)
   - [ ] Tambah, ubah, dan hapus menu (nama, harga integer Rupiah, kategori, status aktif/nonaktif)
   - [ ] Pastikan perubahan harga/hapus menu tidak merusak data transaksi lama
-- [ ] **Kelola Akun Kasir**
-  - [ ] Tambah akun kasir baru (nama, email wajib unik global, password, dan PIN 6 digit untuk persiapan Android)
-  - [ ] Aktifkan / nonaktifkan akun kasir
-  - [ ] Reset password dan/atau reset PIN 6 digit kasir langsung oleh Owner
+- [x] **Kelola Akun Kasir**
+  - [x] Tambah akun kasir baru (nama, email wajib unik global, password, dan PIN 6 digit untuk persiapan Android)
+  - [x] Aktifkan / nonaktifkan akun kasir
+  - [x] Reset password dan/atau reset PIN 6 digit kasir langsung oleh Owner
 - [ ] **Pengaturan Outlet**
   - [ ] Ubah profil outlet (nama outlet kepala struk, alamat outlet, zona waktu tampilan, teks footer struk)
   - [ ] Unggah dan ganti gambar QRIS statis outlet
@@ -80,11 +80,11 @@ Dokumen ini membagi seluruh tugas pengembangan berdasarkan 3 peran pengguna (**O
 
 ### A. Tahap 1 — MVP Web (Fokus Sekarang)
 
-- [ ] **Login & Keamanan Akses Kasir**
-  - [ ] Login memakai email & password yang dibuatkan oleh Owner
-  - [ ] Penghitung salah password 1–5 kali dengan popup SweetAlert2 bertingkat, kunci 5 menit + hitung mundur, dan reset password via OTP ke email kasir sendiri
-  - [ ] Pembatasan akses di backend & UI: Kasir dilarang mengakses Kelola Menu/Kategori, Kelola Akun Kasir, Pengaturan Outlet, Laporan Harian penuh, dan Void transaksi
-  - [ ] Popup fitur terkunci khusus Kasir menampilkan pesan *"Hubungi owner untuk upgrade paket"* dengan tombol *"Mengerti"*
+- [x] **Login & Keamanan Akses Kasir**
+  - [x] Login memakai email & password yang dibuatkan oleh Owner
+  - [x] Penghitung salah password 1–5 kali dengan popup SweetAlert2 bertingkat, kunci 5 menit + hitung mundur, dan reset password via OTP ke email kasir sendiri
+  - [x] Pembatasan akses di backend & UI: Kasir dilarang mengakses Kelola Menu/Kategori, Kelola Akun Kasir, Pengaturan Outlet, Laporan Harian penuh, dan Void transaksi
+  - [x] Popup fitur terkunci khusus Kasir menampilkan pesan *"Hubungi owner untuk upgrade paket"* dengan tombol *"Mengerti"*
 - [ ] **Layar Kasir (POS) Super Cepat (< 30 Detik / Transaksi)**
   - [ ] Katalog menu aktif dikelompokkan per kategori + kolom pencarian instan di sisi klien
   - [ ] Keranjang responsif tanpa loading per klik: tambah/kurangi jumlah, hapus item, dan input catatan per item
