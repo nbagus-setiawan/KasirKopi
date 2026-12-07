@@ -1,0 +1,77 @@
+<?php
+
+namespace App\Models;
+
+use Illuminate\Database\Eloquent\Concerns\HasUuids;
+use Illuminate\Database\Eloquent\Model;
+use Illuminate\Database\Eloquent\Relations\BelongsTo;
+use Illuminate\Database\Eloquent\Relations\HasMany;
+
+class Transaction extends Model
+{
+    use HasUuids;
+
+    public const ORDER_DINE_IN = 'dine_in';
+    public const ORDER_TAKE_AWAY = 'take_away';
+
+    public const PAYMENT_CASH = 'cash';
+    public const PAYMENT_QRIS = 'qris';
+    public const PAYMENT_TRANSFER = 'transfer';
+
+    public const STATUS_COMPLETED = 'completed';
+    public const STATUS_VOID = 'void';
+
+    protected $fillable = [
+        'outlet_id',
+        'cashier_id',
+        'invoice_number',
+        'transacted_at',
+        'order_type',
+        'discount_amount',
+        'total_amount',
+        'payment_method',
+        'payment_account_info',
+        'cash_received',
+        'change_amount',
+        'status',
+        'voided_at',
+        'voided_by',
+    ];
+
+    protected function casts(): array
+    {
+        return [
+            'transacted_at' => 'datetime',
+            'voided_at' => 'datetime',
+            'discount_amount' => 'integer',
+            'total_amount' => 'integer',
+            'cash_received' => 'integer',
+            'change_amount' => 'integer',
+        ];
+    }
+
+    public function outlet(): BelongsTo
+    {
+        return $this->belongsTo(Outlet::class);
+    }
+
+    public function cashier(): BelongsTo
+    {
+        return $this->belongsTo(User::class, 'cashier_id');
+    }
+
+    public function voider(): BelongsTo
+    {
+        return $this->belongsTo(User::class, 'voided_by');
+    }
+
+    public function items(): HasMany
+    {
+        return $this->hasMany(TransactionItem::class);
+    }
+
+    public function isVoid(): bool
+    {
+        return $this->status === self::STATUS_VOID;
+    }
+}

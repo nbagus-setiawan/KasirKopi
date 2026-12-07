@@ -1,0 +1,74 @@
+<?php
+
+namespace App\Models;
+
+use Illuminate\Database\Eloquent\Concerns\HasUuids;
+use Illuminate\Database\Eloquent\Model;
+use Illuminate\Database\Eloquent\Relations\HasMany;
+use Illuminate\Support\Facades\Storage;
+
+class Outlet extends Model
+{
+    use HasUuids;
+
+    protected $fillable = [
+        'name',
+        'slug',
+        'address',
+        'timezone',
+        'qris_image_path',
+        'receipt_footer',
+        'subscription_plan',
+    ];
+
+    public function users(): HasMany
+    {
+        return $this->hasMany(User::class);
+    }
+
+    public function cashiers(): HasMany
+    {
+        return $this->hasMany(User::class)->where('role', User::ROLE_KASIR);
+    }
+
+    public function paymentAccounts(): HasMany
+    {
+        return $this->hasMany(OutletPaymentAccount::class);
+    }
+
+    public function activePaymentAccounts(): HasMany
+    {
+        return $this->hasMany(OutletPaymentAccount::class)->where('is_active', true);
+    }
+
+    public function categories(): HasMany
+    {
+        return $this->hasMany(Category::class)->orderBy('sort_order')->orderBy('name');
+    }
+
+    public function menus(): HasMany
+    {
+        return $this->hasMany(Menu::class);
+    }
+
+    public function transactions(): HasMany
+    {
+        return $this->hasMany(Transaction::class);
+    }
+
+    public function qrisImageUrl(): ?string
+    {
+        if (! $this->qris_image_path) {
+            return null;
+        }
+
+        return Storage::disk('public')->url($this->qris_image_path);
+    }
+
+    public function timezoneShort(): string
+    {
+        $tzConfig = config('kasirkopi.timezones', []);
+
+        return $tzConfig[$this->timezone]['short'] ?? 'WIB';
+    }
+}
