@@ -32,7 +32,7 @@ class DatabaseSeeder extends Seeder
             [
                 'outlet_id' => $outlet->id,
                 'name' => 'Andi Pratama',
-                'password' => 'password123',
+                'password' => '   ',
                 'pin' => '123456',
                 'role' => User::ROLE_OWNER,
                 'is_active' => true,

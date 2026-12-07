@@ -20,11 +20,13 @@ use Symfony\Component\HttpKernel\Exception\AccessDeniedHttpException;
 class TransactionService
 {
     /**
-     * Menyimpan transaksi baru beserta snapshot item dalam transaksi atomik.
+     * Menyimpan transaksi baru beserta snapshot item, validasi diskon, dan pengurangan stok opsional secara atomik.
      *
      * @param  array{
      *     order_type: string,
      *     payment_method: string,
+     *     discount_type?: string|null,
+     *     discount_value?: int|null,
      *     cash_received?: int|null,
      *     payment_account_id?: string|null,
      *     items: array<int, array{menu_id: string, qty: int, notes?: ?string}>
@@ -39,86 +41,132 @@ class TransactionService
             ]);
         }
 
-        $menuIds = collect($requestedItems)->pluck('menu_id')->unique()->values();
-        $menusById = Menu::query()
-            ->where('outlet_id', $outlet->id)
-            ->where('is_active', true)
-            ->whereIn('id', $menuIds)
-            ->get()
-            ->keyBy('id');
+        return DB::transaction(function () use ($outlet, $cashier, $data, $requestedItems): Transaction {
+            $menuIds = collect($requestedItems)->pluck('menu_id')->unique()->values();
+            $menusById = Menu::query()
+                ->where('outlet_id', $outlet->id)
+                ->where('is_active', true)
+                ->whereIn('id', $menuIds)
+                ->lockForUpdate()
+                ->get()
+                ->keyBy('id');
 
-        $preparedItems = [];
-        $totalAmount = 0;
-
-        foreach ($requestedItems as $row) {
-            /** @var Menu|null $menu */
-            $menu = $menusById->get($row['menu_id']);
-            if (! $menu) {
-                throw ValidationException::withMessages([
-                    'items' => 'Sebagian menu yang dipilih sudah tidak tersedia. Muat ulang halaman kasir.',
-                ]);
+            // Agregasi total qty per menu untuk validasi stok bila ada menu yang sama dikirim terpisah
+            $qtyPerMenu = [];
+            foreach ($requestedItems as $row) {
+                $qtyPerMenu[$row['menu_id']] = ($qtyPerMenu[$row['menu_id']] ?? 0) + max(1, (int) $row['qty']);
             }
 
-            $qty = max(1, (int) $row['qty']);
-            $subtotal = $menu->price * $qty;
-            $totalAmount += $subtotal;
+            $preparedItems = [];
+            $subtotalAmount = 0;
 
-            $note = isset($row['notes']) ? trim((string) $row['notes']) : null;
+            foreach ($requestedItems as $row) {
+                /** @var Menu|null $menu */
+                $menu = $menusById->get($row['menu_id']);
+                if (! $menu) {
+                    throw ValidationException::withMessages([
+                        'items' => 'Sebagian menu yang dipilih sudah tidak tersedia. Muat ulang halaman kasir.',
+                    ]);
+                }
 
-            $preparedItems[] = [
-                'menu_id' => $menu->id,
-                'menu_name_snapshot' => $menu->name,
-                'price_snapshot' => $menu->price,
-                'qty' => $qty,
-                'subtotal' => $subtotal,
-                'notes' => $note !== '' ? mb_substr($note, 0, 255) : null,
-            ];
-        }
+                $qty = max(1, (int) $row['qty']);
+                $lineSubtotal = $menu->price * $qty;
+                $subtotalAmount += $lineSubtotal;
 
-        $paymentMethod = $data['payment_method'];
-        $cashReceived = null;
-        $changeAmount = null;
-        $paymentAccountInfo = null;
+                $note = isset($row['notes']) ? trim((string) $row['notes']) : null;
 
-        if ($paymentMethod === Transaction::PAYMENT_CASH) {
-            $cashReceived = (int) ($data['cash_received'] ?? 0);
-            if ($cashReceived < $totalAmount) {
-                throw ValidationException::withMessages([
-                    'cash_received' => 'Uang tunai yang diterima kurang dari total tagihan.',
-                ]);
-            }
-            $changeAmount = $cashReceived - $totalAmount;
-        } elseif ($paymentMethod === Transaction::PAYMENT_QRIS) {
-            $paymentAccountInfo = 'QRIS Statis Outlet';
-        } elseif ($paymentMethod === Transaction::PAYMENT_TRANSFER) {
-            $accountId = $data['payment_account_id'] ?? null;
-            $account = $accountId
-                ? OutletPaymentAccount::query()
-                    ->where('outlet_id', $outlet->id)
-                    ->where('is_active', true)
-                    ->find($accountId)
-                : null;
-
-            if (! $account) {
-                throw ValidationException::withMessages([
-                    'payment_account_id' => 'Pilih rekening bank atau e-wallet tujuan transfer terlebih dahulu.',
-                ]);
+                $preparedItems[] = [
+                    'menu_id' => $menu->id,
+                    'menu_name_snapshot' => $menu->name,
+                    'price_snapshot' => $menu->price,
+                    'qty' => $qty,
+                    'subtotal' => $lineSubtotal,
+                    'notes' => $note !== '' ? mb_substr($note, 0, 255) : null,
+                ];
             }
 
-            $paymentAccountInfo = $account->formattedSummary();
-        }
+            // Cek kecukupan stok HANYA untuk menu yang mengaktifkan pantau stok
+            foreach ($qtyPerMenu as $menuId => $neededQty) {
+                /** @var Menu $menu */
+                $menu = $menusById->get($menuId);
+                if ($menu->track_stock) {
+                    $available = (int) ($menu->stock_qty ?? 0);
+                    if ($available < $neededQty) {
+                        throw ValidationException::withMessages([
+                            'items' => "Stok {$menu->name} tersisa {$available}, tidak mencukupi untuk {$neededQty} pesanan.",
+                        ]);
+                    }
+                }
+            }
 
-        return DB::transaction(function () use (
-            $outlet,
-            $cashier,
-            $data,
-            $totalAmount,
-            $paymentMethod,
-            $paymentAccountInfo,
-            $cashReceived,
-            $changeAmount,
-            $preparedItems
-        ): Transaction {
+            // Hitung dan validasi diskon pada total tagihan
+            $discountType = $data['discount_type'] ?? Transaction::DISCOUNT_NONE;
+            $discountValue = max(0, (int) ($data['discount_value'] ?? 0));
+            $discountAmount = 0;
+
+            if ($discountType !== Transaction::DISCOUNT_NONE && $discountValue > 0) {
+                if (! ($outlet->allow_discount ?? true)) {
+                    throw ValidationException::withMessages([
+                        'discount_value' => 'Penggunaan diskon sedang dinonaktifkan oleh pemilik outlet.',
+                    ]);
+                }
+
+                if ($discountType === Transaction::DISCOUNT_PERCENT) {
+                    $maxPct = (int) ($outlet->max_discount_percent ?? 100);
+                    if ($discountValue > $maxPct || $discountValue > 100) {
+                        throw ValidationException::withMessages([
+                            'discount_value' => "Diskon persen maksimal adalah {$maxPct}%.",
+                        ]);
+                    }
+                    $discountAmount = (int) round($subtotalAmount * ($discountValue / 100));
+                } elseif ($discountType === Transaction::DISCOUNT_NOMINAL) {
+                    if ($discountValue > $subtotalAmount) {
+                        throw ValidationException::withMessages([
+                            'discount_value' => 'Nominal diskon tidak boleh melebihi subtotal tagihan.',
+                        ]);
+                    }
+                    $discountAmount = $discountValue;
+                }
+            } else {
+                $discountType = Transaction::DISCOUNT_NONE;
+                $discountValue = 0;
+            }
+
+            $totalAmount = max(0, $subtotalAmount - $discountAmount);
+
+            $paymentMethod = $data['payment_method'];
+            $cashReceived = null;
+            $changeAmount = null;
+            $paymentAccountInfo = null;
+
+            if ($paymentMethod === Transaction::PAYMENT_CASH) {
+                $cashReceived = (int) ($data['cash_received'] ?? 0);
+                if ($cashReceived < $totalAmount) {
+                    throw ValidationException::withMessages([
+                        'cash_received' => 'Uang tunai yang diterima kurang dari total tagihan.',
+                    ]);
+                }
+                $changeAmount = $cashReceived - $totalAmount;
+            } elseif ($paymentMethod === Transaction::PAYMENT_QRIS) {
+                $paymentAccountInfo = 'QRIS Statis Outlet';
+            } elseif ($paymentMethod === Transaction::PAYMENT_TRANSFER) {
+                $accountId = $data['payment_account_id'] ?? null;
+                $account = $accountId
+                    ? OutletPaymentAccount::query()
+                        ->where('outlet_id', $outlet->id)
+                        ->where('is_active', true)
+                        ->find($accountId)
+                    : null;
+
+                if (! $account) {
+                    throw ValidationException::withMessages([
+                        'payment_account_id' => 'Pilih rekening bank atau e-wallet tujuan transfer terlebih dahulu.',
+                    ]);
+                }
+
+                $paymentAccountInfo = $account->formattedSummary();
+            }
+
             $transactedAtUtc = now('UTC');
             $invoiceNumber = $this->generateInvoiceNumber($outlet, $transactedAtUtc);
 
@@ -128,7 +176,10 @@ class TransactionService
                 'invoice_number' => $invoiceNumber,
                 'transacted_at' => $transactedAtUtc,
                 'order_type' => $data['order_type'],
-                'discount_amount' => 0,
+                'subtotal_amount' => $subtotalAmount,
+                'discount_type' => $discountType,
+                'discount_value' => $discountValue,
+                'discount_amount' => $discountAmount,
                 'total_amount' => $totalAmount,
                 'payment_method' => $paymentMethod,
                 'payment_account_info' => $paymentAccountInfo,
@@ -142,6 +193,15 @@ class TransactionService
                     'transaction_id' => $transaction->id,
                     ...$itemData,
                 ]);
+            }
+
+            // Kurangi stok secara atomik hanya untuk menu yang dipantau
+            foreach ($qtyPerMenu as $menuId => $deductQty) {
+                /** @var Menu $menu */
+                $menu = $menusById->get($menuId);
+                if ($menu->track_stock) {
+                    $menu->decrement('stock_qty', $deductQty);
+                }
             }
 
             return $transaction->load(['items', 'cashier:id,name', 'outlet']);
@@ -183,7 +243,7 @@ class TransactionService
     }
 
     /**
-     * Membatalkan (void) transaksi oleh Owner dengan verifikasi password.
+     * Membatalkan (void) transaksi oleh Owner dengan verifikasi password dan mengembalikan stok yang dipantau.
      */
     public function voidTransaction(Outlet $outlet, User $owner, Transaction $transaction, string $password): Transaction
     {
@@ -203,13 +263,27 @@ class TransactionService
             ]);
         }
 
-        $transaction->forceFill([
-            'status' => Transaction::STATUS_VOID,
-            'voided_at' => now('UTC'),
-            'voided_by' => $owner->id,
-        ])->save();
+        return DB::transaction(function () use ($owner, $transaction): Transaction {
+            $transaction->forceFill([
+                'status' => Transaction::STATUS_VOID,
+                'voided_at' => now('UTC'),
+                'voided_by' => $owner->id,
+            ])->save();
 
-        return $transaction->fresh(['items', 'cashier:id,name', 'voider:id,name', 'outlet']);
+            // Kembalikan stok untuk item yang menunya masih ada dan dipantau stoknya
+            $transaction->loadMissing('items');
+            foreach ($transaction->items as $item) {
+                if (! $item->menu_id) {
+                    continue;
+                }
+                $menu = Menu::query()->lockForUpdate()->find($item->menu_id);
+                if ($menu && $menu->track_stock) {
+                    $menu->increment('stock_qty', $item->qty);
+                }
+            }
+
+            return $transaction->fresh(['items', 'cashier:id,name', 'voider:id,name', 'outlet']);
+        });
     }
 
     /**
@@ -224,6 +298,10 @@ class TransactionService
         $tz = OutletTime::normalizeTimezone($outlet->timezone);
         $localTime = OutletTime::toOutlet($transaction->transacted_at, $tz);
 
+        $subtotalAmount = $transaction->subtotal_amount > 0
+            ? $transaction->subtotal_amount
+            : ($transaction->total_amount + $transaction->discount_amount);
+
         return [
             'id' => $transaction->id,
             'invoice_number' => $transaction->invoice_number,
@@ -232,6 +310,10 @@ class TransactionService
             'order_type' => $transaction->order_type,
             'payment_method' => $transaction->payment_method,
             'payment_account_info' => $transaction->payment_account_info,
+            'subtotal_amount' => $subtotalAmount,
+            'discount_type' => $transaction->discount_type ?? Transaction::DISCOUNT_NONE,
+            'discount_value' => $transaction->discount_value ?? 0,
+            'discount_amount' => $transaction->discount_amount ?? 0,
             'total_amount' => $transaction->total_amount,
             'cash_received' => $transaction->cash_received,
             'change_amount' => $transaction->change_amount,
@@ -244,6 +326,7 @@ class TransactionService
             'outlet' => [
                 'name' => $outlet->name,
                 'address' => $outlet->address,
+                'receipt_logo_url' => $outlet->receiptLogoUrl(),
                 'receipt_footer' => $outlet->receipt_footer,
             ],
             'items' => $transaction->items->map(fn (TransactionItem $item) => [

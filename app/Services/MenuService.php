@@ -36,6 +36,24 @@ class MenuService
             ->get();
     }
 
+    /**
+     * Mengembalikan daftar menu yang dipantau stoknya dan sedang menipis/habis.
+     *
+     * @return Collection<int, Menu>
+     */
+    public function listLowStockMenus(Outlet $outlet): Collection
+    {
+        return Menu::query()
+            ->where('outlet_id', $outlet->id)
+            ->where('track_stock', true)
+            ->whereNotNull('low_stock_threshold')
+            ->whereColumn('stock_qty', '<=', 'low_stock_threshold')
+            ->with('category:id,name')
+            ->orderBy('stock_qty')
+            ->orderBy('name')
+            ->get();
+    }
+
     public function createCategory(Outlet $outlet, string $name): Category
     {
         $cleanName = trim($name);
@@ -77,7 +95,15 @@ class MenuService
     }
 
     /**
-     * @param  array{category_id: string, name: string, price: int, is_active?: bool}  $data
+     * @param  array{
+     *     category_id: string,
+     *     name: string,
+     *     price: int,
+     *     is_active?: bool,
+     *     track_stock?: bool,
+     *     stock_qty?: int|null,
+     *     low_stock_threshold?: int|null
+     * }  $data
      */
     public function createMenu(Outlet $outlet, array $data): Menu
     {
@@ -88,17 +114,30 @@ class MenuService
             ]);
         }
 
+        $trackStock = (bool) ($data['track_stock'] ?? false);
+
         return Menu::query()->create([
             'outlet_id' => $outlet->id,
             'category_id' => $category->id,
             'name' => trim($data['name']),
             'price' => (int) $data['price'],
             'is_active' => (bool) ($data['is_active'] ?? true),
+            'track_stock' => $trackStock,
+            'stock_qty' => $trackStock ? max(0, (int) ($data['stock_qty'] ?? 0)) : null,
+            'low_stock_threshold' => $trackStock ? max(0, (int) ($data['low_stock_threshold'] ?? 5)) : null,
         ]);
     }
 
     /**
-     * @param  array{category_id: string, name: string, price: int, is_active?: bool}  $data
+     * @param  array{
+     *     category_id: string,
+     *     name: string,
+     *     price: int,
+     *     is_active?: bool,
+     *     track_stock?: bool,
+     *     stock_qty?: int|null,
+     *     low_stock_threshold?: int|null
+     * }  $data
      */
     public function updateMenu(Outlet $outlet, Menu $menu, array $data): Menu
     {
@@ -111,11 +150,52 @@ class MenuService
             ]);
         }
 
+        $trackStock = array_key_exists('track_stock', $data)
+            ? (bool) $data['track_stock']
+            : $menu->track_stock;
+
         $menu->forceFill([
             'category_id' => $category->id,
             'name' => trim($data['name']),
             'price' => (int) $data['price'],
             'is_active' => (bool) ($data['is_active'] ?? $menu->is_active),
+            'track_stock' => $trackStock,
+            'stock_qty' => $trackStock ? max(0, (int) ($data['stock_qty'] ?? $menu->stock_qty ?? 0)) : null,
+            'low_stock_threshold' => $trackStock
+                ? max(0, (int) ($data['low_stock_threshold'] ?? $menu->low_stock_threshold ?? 5))
+                : null,
+        ])->save();
+
+        return $menu;
+    }
+
+    public function updateStockSettings(
+        Outlet $outlet,
+        Menu $menu,
+        bool $trackStock,
+        ?int $stockQty,
+        ?int $lowStockThreshold
+    ): Menu {
+        $this->ensureMenuOwned($outlet, $menu);
+
+        $menu->forceFill([
+            'track_stock' => $trackStock,
+            'stock_qty' => $trackStock ? max(0, (int) ($stockQty ?? 0)) : null,
+            'low_stock_threshold' => $trackStock ? max(0, (int) ($lowStockThreshold ?? 5)) : null,
+        ])->save();
+
+        return $menu;
+    }
+
+    public function restockMenu(Outlet $outlet, Menu $menu, int $addedQty): Menu
+    {
+        $this->ensureMenuOwned($outlet, $menu);
+
+        $current = (int) ($menu->stock_qty ?? 0);
+        $menu->forceFill([
+            'track_stock' => true,
+            'stock_qty' => max(0, $current + $addedQty),
+            'low_stock_threshold' => $menu->low_stock_threshold ?? 5,
         ])->save();
 
         return $menu;

@@ -129,8 +129,8 @@ Pengguna bebas memakai web atau aplikasi Android di semua paket. Fitur stok bers
 
 | Paket | Harga | Diskon | Pengguna |
 | --- | --- | --- | --- |
-| Pemula | Gratis selamanya, tanpa trial dan tanpa pembayaran | Tidak ada | 1 owner |
-| Starter | Rp150.000/bulan | 10% di bulan pertama (Rp135.000), lalu harga normal | 1 owner + 2 kasir |
+| Pemula | Gratis selamanya, tanpa trial dan tanpa pembayaran | Tidak ada | 1 owner | 
+| Starter | Rp150.000/bulan | 10% di bulan pertama (Rp135.000), lalu harga normal | 1 owner + 3 kasir |
 | Bisnis | Rp250.000/bulan | 15% di bulan pertama (Rp212.500), lalu harga normal | 1 owner + 10 kasir (usulan) |
 
 ### Daftar fitur per paket

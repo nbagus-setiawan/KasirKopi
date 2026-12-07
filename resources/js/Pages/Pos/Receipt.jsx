@@ -26,6 +26,12 @@ function buildWhatsAppReceiptText(receipt) {
     }
 
     lines.push('--------------------------------');
+    if (receipt.discount_amount > 0) {
+        const discountLabel =
+            receipt.discount_type === 'percent' ? `Diskon (${receipt.discount_value}%)` : 'Diskon';
+        lines.push(`Subtotal : ${formatRupiah(receipt.subtotal_amount)}`);
+        lines.push(`${discountLabel} : -${formatRupiah(receipt.discount_amount)}`);
+    }
     lines.push(`*TOTAL : ${formatRupiah(receipt.total_amount)}*`);
     lines.push(`Metode : ${formatPaymentMethod(receipt.payment_method)}`);
 
@@ -88,6 +94,13 @@ export default function Receipt({ receipt }) {
                 {/* Pratinjau Struk Thermal 58 mm (tercetak penuh saat window.print()) */}
                 <div className="receipt-58mm w-full max-w-[320px] shrink-0 rounded-lg border-y-4 border-dashed border-[#DFD0BE] bg-white px-5 py-6 font-mono text-[12px] text-[#1F1610] shadow-md">
                     <div className="text-center">
+                        {receipt.outlet.receipt_logo_url && (
+                            <img
+                                src={receipt.outlet.receipt_logo_url}
+                                alt={`Logo ${receipt.outlet.name}`}
+                                className="mx-auto mb-2 max-h-[54px] w-auto object-contain print:grayscale"
+                            />
+                        )}
                         <div className="text-[16px] font-extrabold tracking-wide uppercase">
                             {receipt.outlet.name}
                         </div>
@@ -144,6 +157,22 @@ export default function Receipt({ receipt }) {
                     <div className="my-3 border-t border-dashed border-[#9E8B7A]" />
 
                     <div className="space-y-1 text-[12px] tabular-nums">
+                        {receipt.discount_amount > 0 && (
+                            <>
+                                <div className="flex justify-between">
+                                    <span>Subtotal</span>
+                                    <span>{formatRupiah(receipt.subtotal_amount)}</span>
+                                </div>
+                                <div className="flex justify-between">
+                                    <span>
+                                        {receipt.discount_type === 'percent'
+                                            ? `Diskon (${receipt.discount_value}%)`
+                                            : 'Diskon'}
+                                    </span>
+                                    <span>-{formatRupiah(receipt.discount_amount)}</span>
+                                </div>
+                            </>
+                        )}
                         <div className="flex justify-between text-[14px] font-extrabold">
                             <span>TOTAL</span>
                             <span>{formatRupiah(receipt.total_amount)}</span>

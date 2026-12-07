@@ -9,6 +9,7 @@ use App\Http\Controllers\MenuManagementController;
 use App\Http\Controllers\OutletSettingController;
 use App\Http\Controllers\PosController;
 use App\Http\Controllers\ReportController;
+use App\Http\Controllers\StockController;
 use App\Http\Controllers\TransactionHistoryController;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Route;
@@ -68,11 +69,18 @@ Route::middleware('auth')->group(function () {
         Route::patch('/menu/{menu}/status', [MenuManagementController::class, 'toggleMenu'])->name('menus.toggle');
         Route::delete('/menu/{menu}', [MenuManagementController::class, 'destroyMenu'])->name('menus.destroy');
 
+        // Kelola Stok Produk (Opsional)
+        Route::get('/stok', [StockController::class, 'index'])->name('stock.index');
+        Route::patch('/stok/{menu}', [StockController::class, 'update'])->name('stock.update');
+        Route::post('/stok/{menu}/tambah', [StockController::class, 'restock'])->name('stock.restock');
+
         // Pengaturan Outlet
         Route::get('/pengaturan', [OutletSettingController::class, 'index'])->name('settings.index');
         Route::patch('/pengaturan/profil', [OutletSettingController::class, 'updateProfile'])->name('settings.profile.update');
         Route::post('/pengaturan/qris', [OutletSettingController::class, 'uploadQris'])->name('settings.qris.upload');
         Route::delete('/pengaturan/qris', [OutletSettingController::class, 'destroyQris'])->name('settings.qris.destroy');
+        Route::post('/pengaturan/logo', [OutletSettingController::class, 'uploadLogo'])->name('settings.logo.upload');
+        Route::delete('/pengaturan/logo', [OutletSettingController::class, 'destroyLogo'])->name('settings.logo.destroy');
         Route::post('/pengaturan/rekening', [OutletSettingController::class, 'storePaymentAccount'])->name('settings.accounts.store');
         Route::patch('/pengaturan/rekening/{account}', [OutletSettingController::class, 'updatePaymentAccount'])->name('settings.accounts.update');
         Route::patch('/pengaturan/rekening/{account}/status', [OutletSettingController::class, 'togglePaymentAccount'])->name('settings.accounts.toggle');

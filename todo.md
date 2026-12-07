@@ -69,8 +69,10 @@ Dokumen ini membagi seluruh tugas pengembangan berdasarkan 3 peran pengguna (**O
 
 ### B. Peta Jalan Owner (Setelah Tahap 1 Selesai)
 
+- [x] `[Tahap 2A]` Aturan diskon (nominal/persen), logo pada struk 58 mm, serta stok produk & pengingat stok menipis (opsional)
+- [ ] `[Tahap 2B]` Laporan shift kasir (buka/tutup kas & selisih kas)
+- [ ] `[Tahap 2C]` Ekspor/impor menu & data (CSV, XML, XLSX) serta Pusat Bantuan (FAQ & kirim masukan)
 - [ ] `[Fase 2 · Android]` Masuk & buka kunci aplikasi dengan PIN 6 digit, reset PIN via OTP, serta pairing printer thermal Bluetooth (ESC/POS)
-- [ ] `[Tahap 2]` Aturan diskon (nominal/persen), ekspor/impor menu & data (CSV, XML, XLSX), logo pada struk, stok produk & pengingat stok menipis (opsional), Pusat Bantuan (FAQ & kirim masukan), backup cloud satu arah, dan laporan shift kasir
 - [ ] `[Tahap 3]` Harga modal & laporan profit/HPP (Bisnis), data member & aturan poin (Bisnis), link toko online (`kasirkopi.com/nama-outlet`) dengan validasi nama cadangan sistem, pengaturan tarif ongkir & biaya order, pilih paket langganan (Starter/Bisnis) + transfer kode unik 3 digit + unggah bukti pembayaran, dan chat dengan Admin
 - [ ] `[Tahap 4]` Laporan lanjutan (mingguan, bulanan, per kasir, per menu, profit lengkap) dan penyesuaian lanjutan pesanan antar
 
@@ -105,8 +107,9 @@ Dokumen ini membagi seluruh tugas pengembangan berdasarkan 3 peran pengguna (**O
 
 ### B. Peta Jalan Kasir (Setelah Tahap 1 Selesai)
 
+- [x] `[Tahap 2A]` Terapkan diskon transaksi (nominal atau persen) saat pembayaran di layar kasir
+- [ ] `[Tahap 2B]` Buka/tutup shift kasir dan hitung selisih kas
 - [ ] `[Fase 2 · Android]` Kunci harian dengan PIN 6 digit, simpan transaksi ke antrean lokal SQLite saat sinyal putus, sinkronisasi otomatis ke server saat internet kembali, dan cetak langsung ke printer thermal Bluetooth (ESC/POS)
-- [ ] `[Tahap 2]` Terapkan diskon transaksi saat pembayaran serta buka/tutup shift kasir dan hitung selisih kas
 - [ ] `[Tahap 3]` Pilih atau daftarkan member (nama & nomor HP) di kasir, tukar poin, serta terima dan proses pesanan antar dari link toko online (`Diterima` -> `Diproses` -> `Diantar` -> `Selesai`)
 - [ ] `[Tahap 4]` Tampilan Kitchen Display System (KDS) untuk antrean dapur/barista
 

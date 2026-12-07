@@ -1,5 +1,6 @@
 import { Head, Link, usePage } from '@inertiajs/react';
 import {
+    AlertTriangle,
     ArrowRight,
     CheckCircle2,
     CircleAlert,
@@ -15,7 +16,14 @@ import {
 import AppLayout from '../../Layouts/AppLayout';
 import { formatOrderType, formatPaymentMethod, formatRupiah } from '../../utils/format';
 
-export default function Dashboard({ todayLabel, summary, paymentBreakdown, topMenus, recentTransactions }) {
+export default function Dashboard({
+    todayLabel,
+    summary,
+    paymentBreakdown,
+    topMenus,
+    recentTransactions,
+    lowStockMenus = [],
+}) {
     const { auth } = usePage().props;
     const outlet = auth?.outlet;
 
@@ -41,6 +49,33 @@ export default function Dashboard({ todayLabel, summary, paymentBreakdown, topMe
             <Head title="Dashboard Owner" />
 
             <div className="space-y-5">
+                {lowStockMenus.length > 0 && (
+                    <div className="flex flex-col justify-between gap-3 rounded-2xl border border-[#FCD34D] bg-[#FFFBEB] p-4 sm:flex-row sm:items-center">
+                        <div className="flex items-start gap-3">
+                            <div className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-[#FEF3C7] text-[#B45309]">
+                                <AlertTriangle className="h-5 w-5" aria-hidden="true" />
+                            </div>
+                            <div className="min-w-0">
+                                <div className="text-[14px] font-extrabold text-[#92400E]">
+                                    Pengingat Stok Menipis ({lowStockMenus.length} menu)
+                                </div>
+                                <div className="mt-0.5 text-[12.5px] text-[#78350F]">
+                                    {lowStockMenus
+                                        .slice(0, 3)
+                                        .map((m) => `${m.name} (sisa ${m.stock_qty})`)
+                                        .join(', ')}
+                                    {lowStockMenus.length > 3 ? ` dan ${lowStockMenus.length - 3} lainnya` : ''}.
+                                </div>
+                            </div>
+                        </div>
+                        <Link
+                            href="/stok"
+                            className="touch-target inline-flex min-h-[40px] shrink-0 items-center justify-center rounded-xl bg-[#B45309] px-4 text-[13px] font-bold text-white hover:bg-[#92400E]"
+                        >
+                            Isi Ulang Stok
+                        </Link>
+                    </div>
+                )}
                 {/* 4 Kartu Ringkasan KPI */}
                 <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 xl:grid-cols-4">
                     <div className="rounded-2xl bg-gradient-to-br from-[#8B5A2B] to-[#68401B] p-5 text-white shadow-sm">

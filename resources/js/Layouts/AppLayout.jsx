@@ -22,8 +22,6 @@ import BrandLogo from '../Components/BrandLogo';
 import { kasirToast, showLockedFeatureAlert } from '../utils/swal';
 
 const LOCKED_PACKAGE_MENUS = [
-    { key: 'diskon', label: 'Diskon & Promo', featureName: 'Diskon Transaksi', requiredPlan: 'Starter', icon: Tag },
-    { key: 'stok', label: 'Stok Produk', featureName: 'Stok Produk & Pengingat', requiredPlan: 'Starter', icon: Package },
     { key: 'shift', label: 'Shift Kasir', featureName: 'Shift Kasir', requiredPlan: 'Starter', icon: Clock },
     { key: 'toko', label: 'Toko Online', featureName: 'Link Toko Online & Pesanan Antar', requiredPlan: 'Starter', icon: Store },
     { key: 'member', label: 'Member & Poin', featureName: 'Member & Poin Pelanggan', requiredPlan: 'Bisnis', icon: Award },
@@ -36,6 +34,7 @@ export default function AppLayout({ title, subtitle, headerActions, fullBleed = 
 
     const user = auth?.user;
     const outlet = auth?.outlet;
+    const lowStockCount = auth?.low_stock_count || 0;
     const isOwner = user?.role === 'owner';
     const isKasir = user?.role === 'kasir';
 
@@ -64,6 +63,7 @@ export default function AppLayout({ title, subtitle, headerActions, fullBleed = 
     const manageMenus = isOwner
         ? [
               { label: 'Menu & Kategori', href: '/menu', icon: Coffee },
+              { label: 'Stok Produk', href: '/stok', icon: Package, badgeCount: lowStockCount },
               { label: 'Kelola Akun Kasir', href: '/kasir-akun', icon: Users },
               { label: 'Pengaturan Outlet', href: '/pengaturan', icon: Settings },
           ]
@@ -145,14 +145,27 @@ export default function AppLayout({ title, subtitle, headerActions, fullBleed = 
                                     key={item.href}
                                     href={item.href}
                                     onClick={() => setDrawerOpen(false)}
-                                    className={`touch-target flex min-h-[42px] items-center gap-2.5 rounded-xl px-3 py-2 text-[13.5px] transition ${
+                                    className={`touch-target flex min-h-[42px] items-center justify-between gap-2 rounded-xl px-3 py-2 text-[13.5px] transition ${
                                         active
                                             ? 'bg-[#8B5A2B] font-bold text-white shadow-sm'
                                             : 'font-semibold text-[#543D2C] hover:bg-[#FAF4EC]'
                                     }`}
                                 >
-                                    <Icon className="h-[18px] w-[18px] shrink-0" aria-hidden="true" />
-                                    <span className="truncate">{item.label}</span>
+                                    <span className="flex min-w-0 items-center gap-2.5">
+                                        <Icon className="h-[18px] w-[18px] shrink-0" aria-hidden="true" />
+                                        <span className="truncate">{item.label}</span>
+                                    </span>
+                                    {item.badgeCount > 0 && (
+                                        <span
+                                            className={`shrink-0 rounded-full px-2 py-0.5 text-[11px] font-extrabold tabular-nums ${
+                                                active
+                                                    ? 'bg-white/20 text-white'
+                                                    : 'bg-[#FEE2E2] text-[#B91C1C]'
+                                            }`}
+                                        >
+                                            {item.badgeCount}
+                                        </span>
+                                    )}
                                 </Link>
                             );
                         })}

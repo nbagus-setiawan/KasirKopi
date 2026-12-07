@@ -13,18 +13,35 @@ use Symfony\Component\HttpKernel\Exception\AccessDeniedHttpException;
 class OutletSettingService
 {
     /**
-     * @param  array{name: string, address: string, timezone: string, receipt_footer?: ?string}  $data
+     * @param  array{
+     *     name: string,
+     *     address: string,
+     *     timezone: string,
+     *     receipt_footer?: ?string,
+     *     allow_discount?: bool,
+     *     max_discount_percent?: int
+     * }  $data
      */
     public function updateProfile(Outlet $outlet, array $data): Outlet
     {
-        $outlet->forceFill([
+        $updates = [
             'name' => trim($data['name']),
             'address' => trim($data['address']),
             'timezone' => OutletTime::normalizeTimezone($data['timezone']),
             'receipt_footer' => isset($data['receipt_footer']) && trim((string) $data['receipt_footer']) !== ''
                 ? trim((string) $data['receipt_footer'])
                 : null,
-        ])->save();
+        ];
+
+        if (array_key_exists('allow_discount', $data)) {
+            $updates['allow_discount'] = (bool) $data['allow_discount'];
+        }
+
+        if (array_key_exists('max_discount_percent', $data)) {
+            $updates['max_discount_percent'] = max(0, min(100, (int) $data['max_discount_percent']));
+        }
+
+        $outlet->forceFill($updates)->save();
 
         return $outlet;
     }
@@ -48,6 +65,33 @@ class OutletSettingService
         $oldPath = $outlet->qris_image_path;
 
         $outlet->forceFill(['qris_image_path' => null])->save();
+
+        if ($oldPath && Storage::disk('public')->exists($oldPath)) {
+            Storage::disk('public')->delete($oldPath);
+        }
+
+        return $outlet;
+    }
+
+    public function uploadReceiptLogo(Outlet $outlet, UploadedFile $file): Outlet
+    {
+        $oldPath = $outlet->receipt_logo_path;
+        $storedPath = $file->store('logos', 'public');
+
+        $outlet->forceFill(['receipt_logo_path' => $storedPath])->save();
+
+        if ($oldPath && Storage::disk('public')->exists($oldPath)) {
+            Storage::disk('public')->delete($oldPath);
+        }
+
+        return $outlet;
+    }
+
+    public function deleteReceiptLogo(Outlet $outlet): Outlet
+    {
+        $oldPath = $outlet->receipt_logo_path;
+
+        $outlet->forceFill(['receipt_logo_path' => null])->save();
 
         if ($oldPath && Storage::disk('public')->exists($oldPath)) {
             Storage::disk('public')->delete($oldPath);

@@ -25,12 +25,13 @@ class ReportService
         $transactions = Transaction::query()
             ->where('outlet_id', $outlet->id)
             ->whereBetween('transacted_at', [$startUtc, $endUtc])
-            ->get(['id', 'order_type', 'total_amount', 'payment_method', 'status']);
+            ->get(['id', 'order_type', 'discount_amount', 'total_amount', 'payment_method', 'status']);
 
         $completed = $transactions->where('status', Transaction::STATUS_COMPLETED);
         $voided = $transactions->where('status', Transaction::STATUS_VOID);
 
         $totalRevenue = (int) $completed->sum('total_amount');
+        $totalDiscount = (int) $completed->sum('discount_amount');
         $completedCount = $completed->count();
         $voidCount = $voided->count();
         $voidAmount = (int) $voided->sum('total_amount');
@@ -85,6 +86,7 @@ class ReportService
             'date_label' => $dateCarbon->translatedFormat('l, d F Y'),
             'summary' => [
                 'total_revenue' => $totalRevenue,
+                'total_discount' => $totalDiscount,
                 'completed_count' => $completedCount,
                 'void_count' => $voidCount,
                 'void_amount' => $voidAmount,

@@ -31,6 +31,10 @@ class MenuManagementController extends Controller
             'name' => $menu->name,
             'price' => $menu->price,
             'is_active' => $menu->is_active,
+            'track_stock' => $menu->track_stock,
+            'stock_qty' => $menu->stock_qty,
+            'low_stock_threshold' => $menu->low_stock_threshold,
+            'is_low_stock' => $menu->isLowStock(),
         ]);
 
         return Inertia::render('Owner/Menus/Index', [
@@ -81,6 +85,9 @@ class MenuManagementController extends Controller
             'name' => ['required', 'string', 'max:120'],
             'price' => ['required', 'integer', 'min:0', 'max:100000000'],
             'is_active' => ['nullable', 'boolean'],
+            'track_stock' => ['nullable', 'boolean'],
+            'stock_qty' => ['nullable', 'integer', 'min:0', 'max:999999'],
+            'low_stock_threshold' => ['nullable', 'integer', 'min:0', 'max:999999'],
         ], [
             'category_id.required' => 'Pilih kategori menu terlebih dahulu.',
             'name.required' => 'Nama menu wajib diisi.',
@@ -101,6 +108,9 @@ class MenuManagementController extends Controller
             'name' => ['required', 'string', 'max:120'],
             'price' => ['required', 'integer', 'min:0', 'max:100000000'],
             'is_active' => ['nullable', 'boolean'],
+            'track_stock' => ['nullable', 'boolean'],
+            'stock_qty' => ['nullable', 'integer', 'min:0', 'max:999999'],
+            'low_stock_threshold' => ['nullable', 'integer', 'min:0', 'max:999999'],
         ], [
             'category_id.required' => 'Pilih kategori menu terlebih dahulu.',
             'name.required' => 'Nama menu wajib diisi.',

@@ -2,8 +2,10 @@
 
 namespace App\Http\Controllers;
 
+use App\Models\Menu;
 use App\Models\Transaction;
 use App\Models\TransactionItem;
+use App\Services\MenuService;
 use App\Support\OutletTime;
 use Carbon\Carbon;
 use Illuminate\Http\Request;
@@ -13,6 +15,8 @@ use Inertia\Response;
 
 class DashboardController extends Controller
 {
+    public function __construct(private readonly MenuService $menuService) {}
+
     public function index(Request $request): Response
     {
         $outlet = $request->user()->outlet;
@@ -48,7 +52,6 @@ class DashboardController extends Controller
             ],
         ];
 
-        // 5 Menu terlaris hari ini berdasarkan transaksi selesai
         $topMenus = TransactionItem::query()
             ->select(
                 'menu_name_snapshot as name',
@@ -83,6 +86,16 @@ class DashboardController extends Controller
                 .($tx->items->count() > 2 ? ' +'.($tx->items->count() - 2).' lainnya' : ''),
         ])->values();
 
+        // Pengingat stok menipis hanya untuk menu yang diaktifkan pantau stoknya oleh Owner
+        $lowStockMenus = $this->menuService->listLowStockMenus($outlet)->map(fn (Menu $m) => [
+            'id' => $m->id,
+            'name' => $m->name,
+            'category_name' => $m->category?->name ?? '-',
+            'stock_qty' => $m->stock_qty,
+            'low_stock_threshold' => $m->low_stock_threshold,
+            'is_out_of_stock' => $m->isOutOfStock(),
+        ])->values();
+
         return Inertia::render('Owner/Dashboard', [
             'todayLabel' => Carbon::now($tz)->locale('id')->translatedFormat('l, d F Y'),
             'summary' => [
@@ -94,11 +107,13 @@ class DashboardController extends Controller
                 'active_menus_count' => $outlet->menus()->where('is_active', true)->count(),
                 'active_cashiers_count' => $outlet->cashiers()->where('is_active', true)->count(),
                 'has_qris' => ! empty($outlet->qris_image_path),
+                'has_logo' => ! empty($outlet->receipt_logo_path),
                 'transfer_accounts_count' => $outlet->activePaymentAccounts()->count(),
             ],
             'paymentBreakdown' => $paymentBreakdown,
             'topMenus' => $topMenus,
             'recentTransactions' => $recentTransactions,
+            'lowStockMenus' => $lowStockMenus,
         ]);
     }
 }

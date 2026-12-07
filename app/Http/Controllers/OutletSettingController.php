@@ -39,16 +39,20 @@ class OutletSettingController extends Controller
             'address' => ['required', 'string', 'max:500'],
             'timezone' => ['required', 'string', Rule::in($allowedTimezones)],
             'receipt_footer' => ['nullable', 'string', 'max:255'],
+            'allow_discount' => ['nullable', 'boolean'],
+            'max_discount_percent' => ['nullable', 'integer', 'min:0', 'max:100'],
         ], [
             'name.required' => 'Nama outlet wajib diisi.',
             'address.required' => 'Alamat outlet wajib diisi.',
             'timezone.in' => 'Pilih zona waktu yang tersedia.',
             'receipt_footer.max' => 'Teks ucapan struk maksimal 255 karakter.',
+            'max_discount_percent.min' => 'Batas diskon minimal 0%.',
+            'max_discount_percent.max' => 'Batas diskon maksimal 100%.',
         ]);
 
         $this->settingService->updateProfile($request->user()->outlet, $validated);
 
-        return back()->with('success', 'Profil outlet berhasil diperbarui.');
+        return back()->with('success', 'Profil outlet dan aturan diskon berhasil diperbarui.');
     }
 
     public function uploadQris(Request $request): RedirectResponse
@@ -72,6 +76,29 @@ class OutletSettingController extends Controller
         $this->settingService->deleteQrisImage($request->user()->outlet);
 
         return back()->with('success', 'Gambar QRIS statis outlet berhasil dihapus.');
+    }
+
+    public function uploadLogo(Request $request): RedirectResponse
+    {
+        $validated = $request->validate([
+            'receipt_logo' => ['required', 'image', 'mimes:jpg,jpeg,png,webp', 'max:1024'],
+        ], [
+            'receipt_logo.required' => 'Pilih file logo struk terlebih dahulu.',
+            'receipt_logo.image' => 'File yang diunggah harus berupa gambar.',
+            'receipt_logo.mimes' => 'Format logo yang didukung: JPG, PNG, atau WebP.',
+            'receipt_logo.max' => 'Ukuran logo maksimal 1 MB.',
+        ]);
+
+        $this->settingService->uploadReceiptLogo($request->user()->outlet, $validated['receipt_logo']);
+
+        return back()->with('success', 'Logo struk outlet berhasil diperbarui.');
+    }
+
+    public function destroyLogo(Request $request): RedirectResponse
+    {
+        $this->settingService->deleteReceiptLogo($request->user()->outlet);
+
+        return back()->with('success', 'Logo struk outlet berhasil dihapus.');
     }
 
     public function storePaymentAccount(Request $request): RedirectResponse

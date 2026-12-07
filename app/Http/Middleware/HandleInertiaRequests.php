@@ -22,6 +22,15 @@ class HandleInertiaRequests extends Middleware
         $user = $request->user();
         $outlet = $user?->outlet;
 
+        $lowStockCount = 0;
+        if ($user?->isOwner() && $outlet) {
+            $lowStockCount = $outlet->menus()
+                ->where('track_stock', true)
+                ->whereNotNull('low_stock_threshold')
+                ->whereColumn('stock_qty', '<=', 'low_stock_threshold')
+                ->count();
+        }
+
         return [
             ...parent::share($request),
             'auth' => [
@@ -40,9 +49,13 @@ class HandleInertiaRequests extends Middleware
                     'timezone' => $outlet->timezone,
                     'timezone_short' => $outlet->timezoneShort(),
                     'qris_image_url' => $outlet->qrisImageUrl(),
+                    'receipt_logo_url' => $outlet->receiptLogoUrl(),
                     'receipt_footer' => $outlet->receipt_footer,
+                    'allow_discount' => (bool) ($outlet->allow_discount ?? true),
+                    'max_discount_percent' => (int) ($outlet->max_discount_percent ?? 100),
                     'subscription_plan' => $outlet->subscription_plan,
                 ] : null,
+                'low_stock_count' => $lowStockCount,
             ],
             'flash' => [
                 'success' => fn () => $request->session()->get('success'),

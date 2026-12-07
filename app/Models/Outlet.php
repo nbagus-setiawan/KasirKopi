@@ -17,9 +17,20 @@ class Outlet extends Model
         'address',
         'timezone',
         'qris_image_path',
+        'receipt_logo_path',
         'receipt_footer',
+        'allow_discount',
+        'max_discount_percent',
         'subscription_plan',
     ];
+
+    protected function casts(): array
+    {
+        return [
+            'allow_discount' => 'boolean',
+            'max_discount_percent' => 'integer',
+        ];
+    }
 
     public function users(): HasMany
     {
@@ -63,6 +74,15 @@ class Outlet extends Model
         }
 
         return Storage::disk('public')->url($this->qris_image_path);
+    }
+
+    public function receiptLogoUrl(): ?string
+    {
+        if (! $this->receipt_logo_path) {
+            return null;
+        }
+
+        return Storage::disk('public')->url($this->receipt_logo_path);
     }
 
     public function timezoneShort(): string

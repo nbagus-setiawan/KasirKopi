@@ -36,6 +36,9 @@ export default function MenusIndex({ categories = [], menus = [] }) {
         name: '',
         price: '',
         is_active: true,
+        track_stock: false,
+        stock_qty: '20',
+        low_stock_threshold: '5',
     });
 
     const filteredMenus = useMemo(() => {
@@ -129,6 +132,9 @@ export default function MenusIndex({ categories = [], menus = [] }) {
             name: '',
             price: '',
             is_active: true,
+            track_stock: false,
+            stock_qty: '20',
+            low_stock_threshold: '5',
         });
         menuForm.clearErrors();
         setMenuModalOpen(true);
@@ -141,6 +147,12 @@ export default function MenusIndex({ categories = [], menus = [] }) {
             name: menu.name,
             price: String(menu.price),
             is_active: menu.is_active,
+            track_stock: Boolean(menu.track_stock),
+            stock_qty: menu.stock_qty !== null && menu.stock_qty !== undefined ? String(menu.stock_qty) : '20',
+            low_stock_threshold:
+                menu.low_stock_threshold !== null && menu.low_stock_threshold !== undefined
+                    ? String(menu.low_stock_threshold)
+                    : '5',
         });
         menuForm.clearErrors();
         setMenuModalOpen(true);
@@ -634,6 +646,64 @@ export default function MenusIndex({ categories = [], menus = [] }) {
                                 />
                                 <span>Tampilkan langsung di layar kasir (Status Aktif)</span>
                             </label>
+
+                            <div className="rounded-xl border border-[#EAE0D5] bg-[#FAF6F1] p-3.5">
+                                <label className="flex cursor-pointer items-center gap-2.5 text-[13px] font-bold text-[#3D271A]">
+                                    <input
+                                        type="checkbox"
+                                        checked={menuForm.data.track_stock}
+                                        onChange={(e) => menuForm.setData('track_stock', e.target.checked)}
+                                        className="h-4 w-4 rounded accent-[#8B5A2B]"
+                                    />
+                                    <span>Pantau stok produk ini (Opsional)</span>
+                                </label>
+                                {menuForm.data.track_stock && (
+                                    <div className="mt-3 grid grid-cols-2 gap-3">
+                                        <div>
+                                            <label
+                                                htmlFor="menu_stock_qty"
+                                                className="mb-1 block text-[12px] font-bold text-[#5C4332]"
+                                            >
+                                                Stok Awal / Saat Ini
+                                            </label>
+                                            <input
+                                                id="menu_stock_qty"
+                                                type="text"
+                                                inputMode="numeric"
+                                                value={menuForm.data.stock_qty}
+                                                onChange={(e) =>
+                                                    menuForm.setData(
+                                                        'stock_qty',
+                                                        e.target.value.replace(/\D/g, '').slice(0, 6),
+                                                    )
+                                                }
+                                                className="h-[40px] w-full rounded-lg border border-[#D9C8B6] bg-white px-3 text-[13.5px] font-bold tabular-nums outline-none focus:border-[#8B5A2B]"
+                                            />
+                                        </div>
+                                        <div>
+                                            <label
+                                                htmlFor="menu_stock_threshold"
+                                                className="mb-1 block text-[12px] font-bold text-[#5C4332]"
+                                            >
+                                                Batas Stok Menipis
+                                            </label>
+                                            <input
+                                                id="menu_stock_threshold"
+                                                type="text"
+                                                inputMode="numeric"
+                                                value={menuForm.data.low_stock_threshold}
+                                                onChange={(e) =>
+                                                    menuForm.setData(
+                                                        'low_stock_threshold',
+                                                        e.target.value.replace(/\D/g, '').slice(0, 6),
+                                                    )
+                                                }
+                                                className="h-[40px] w-full rounded-lg border border-[#D9C8B6] bg-white px-3 text-[13.5px] font-bold tabular-nums outline-none focus:border-[#8B5A2B]"
+                                            />
+                                        </div>
+                                    </div>
+                                )}
+                            </div>
 
                             <div className="flex justify-end gap-2.5 pt-2">
                                 <button

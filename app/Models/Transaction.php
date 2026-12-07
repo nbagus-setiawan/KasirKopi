@@ -14,6 +14,10 @@ class Transaction extends Model
     public const ORDER_DINE_IN = 'dine_in';
     public const ORDER_TAKE_AWAY = 'take_away';
 
+    public const DISCOUNT_NONE = 'none';
+    public const DISCOUNT_NOMINAL = 'nominal';
+    public const DISCOUNT_PERCENT = 'percent';
+
     public const PAYMENT_CASH = 'cash';
     public const PAYMENT_QRIS = 'qris';
     public const PAYMENT_TRANSFER = 'transfer';
@@ -27,6 +31,9 @@ class Transaction extends Model
         'invoice_number',
         'transacted_at',
         'order_type',
+        'subtotal_amount',
+        'discount_type',
+        'discount_value',
         'discount_amount',
         'total_amount',
         'payment_method',
@@ -43,6 +50,8 @@ class Transaction extends Model
         return [
             'transacted_at' => 'datetime',
             'voided_at' => 'datetime',
+            'subtotal_amount' => 'integer',
+            'discount_value' => 'integer',
             'discount_amount' => 'integer',
             'total_amount' => 'integer',
             'cash_received' => 'integer',

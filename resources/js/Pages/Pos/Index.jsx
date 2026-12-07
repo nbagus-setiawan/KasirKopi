@@ -8,11 +8,13 @@ import {
     Copy,
     Landmark,
     Minus,
+    Percent,
     Plus,
     QrCode,
     Search,
     ShoppingBag,
     StickyNote,
+    Tag,
     Trash2,
     UtensilsCrossed,
     Wallet,
@@ -24,7 +26,7 @@ import { kasirToast } from '../../utils/swal';
 
 function buildQuickCashOptions(total) {
     if (total <= 0) {
-        return [];
+        return [0];
     }
 
     const candidates = [total];
@@ -47,6 +49,8 @@ function buildQuickCashOptions(total) {
 export default function PosIndex({ categories = [], menus = [], paymentAccounts = [] }) {
     const { auth } = usePage().props;
     const outlet = auth?.outlet;
+    const allowDiscount = outlet?.allow_discount ?? true;
+    const maxDiscountPercent = outlet?.max_discount_percent ?? 100;
 
     const [selectedCategory, setSelectedCategory] = useState('all');
     const [searchQuery, setSearchQuery] = useState('');
@@ -54,6 +58,10 @@ export default function PosIndex({ categories = [], menus = [], paymentAccounts 
     const [cart, setCart] = useState([]);
     const [editingNoteMenuId, setEditingNoteMenuId] = useState(null);
     const [mobileCartOpen, setMobileCartOpen] = useState(false);
+
+    // State diskon transaksi (nominal atau persen pada total)
+    const [discountType, setDiscountType] = useState('none');
+    const [discountValueRaw, setDiscountValueRaw] = useState('');
 
     // State modal pembayaran
     const [paymentOpen, setPaymentOpen] = useState(false);
@@ -63,6 +71,14 @@ export default function PosIndex({ categories = [], menus = [], paymentAccounts 
     const [copiedAccountId, setCopiedAccountId] = useState(null);
     const [submitting, setSubmitting] = useState(false);
     const [checkoutError, setCheckoutError] = useState('');
+
+    const menuById = useMemo(() => {
+        const map = {};
+        for (const m of menus) {
+            map[m.id] = m;
+        }
+        return map;
+    }, [menus]);
 
     const cartQtyByMenuId = useMemo(() => {
         const map = {};
@@ -82,14 +98,45 @@ export default function PosIndex({ categories = [], menus = [], paymentAccounts 
     }, [menus, selectedCategory, searchQuery]);
 
     const totalItems = useMemo(() => cart.reduce((sum, item) => sum + item.qty, 0), [cart]);
-    const totalAmount = useMemo(() => cart.reduce((sum, item) => sum + item.price * item.qty, 0), [cart]);
+    const subtotalAmount = useMemo(() => cart.reduce((sum, item) => sum + item.price * item.qty, 0), [cart]);
+
+    const discountValueNumber = Number(discountValueRaw) || 0;
+    const discountAmount = useMemo(() => {
+        if (!allowDiscount || discountType === 'none' || discountValueNumber <= 0 || subtotalAmount <= 0) {
+            return 0;
+        }
+        if (discountType === 'percent') {
+            const clampedPct = Math.min(maxDiscountPercent, Math.min(100, discountValueNumber));
+            return Math.round(subtotalAmount * (clampedPct / 100));
+        }
+        return Math.min(subtotalAmount, discountValueNumber);
+    }, [allowDiscount, discountType, discountValueNumber, subtotalAmount, maxDiscountPercent]);
+
+    const totalAmount = Math.max(0, subtotalAmount - discountAmount);
 
     const cashReceivedNumber = Number(cashReceivedRaw) || 0;
     const changeAmount = Math.max(0, cashReceivedNumber - totalAmount);
     const quickCashOptions = useMemo(() => buildQuickCashOptions(totalAmount), [totalAmount]);
 
-    // Interaksi keranjang instan (0 jeda jaringan)
+    // Interaksi keranjang instan (0 jeda jaringan) dengan proteksi stok opsional
     const addToCart = (menu) => {
+        const currentQty = cartQtyByMenuId[menu.id] || 0;
+        if (menu.track_stock) {
+            const available = menu.stock_qty ?? 0;
+            if (available <= 0) {
+                kasirToast.fire({ icon: 'warning', iconColor: '#D97706', title: `Stok ${menu.name} sedang habis.` });
+                return;
+            }
+            if (currentQty + 1 > available) {
+                kasirToast.fire({
+                    icon: 'warning',
+                    iconColor: '#D97706',
+                    title: `Stok ${menu.name} hanya tersisa ${available}.`,
+                });
+                return;
+            }
+        }
+
         setCart((prev) => {
             const existing = prev.find((i) => i.menu_id === menu.id);
             if (existing) {
@@ -109,6 +156,19 @@ export default function PosIndex({ categories = [], menus = [], paymentAccounts 
     };
 
     const updateQty = (menuId, delta) => {
+        if (delta > 0) {
+            const menu = menuById[menuId];
+            const currentQty = cartQtyByMenuId[menuId] || 0;
+            if (menu?.track_stock && currentQty + delta > (menu.stock_qty ?? 0)) {
+                kasirToast.fire({
+                    icon: 'warning',
+                    iconColor: '#D97706',
+                    title: `Stok ${menu.name} hanya tersisa ${menu.stock_qty ?? 0}.`,
+                });
+                return;
+            }
+        }
+
         setCart((prev) =>
             prev
                 .map((item) => (item.menu_id === menuId ? { ...item, qty: item.qty + delta } : item))
@@ -126,8 +186,26 @@ export default function PosIndex({ categories = [], menus = [], paymentAccounts 
 
     const clearCart = () => {
         setCart([]);
+        setDiscountType('none');
+        setDiscountValueRaw('');
         setEditingNoteMenuId(null);
         setMobileCartOpen(false);
+    };
+
+    const handleChangeDiscountType = (nextType) => {
+        setDiscountType(nextType);
+        setDiscountValueRaw('');
+    };
+
+    const handleChangeDiscountValue = (raw) => {
+        const digits = raw.replace(/\D/g, '');
+        if (discountType === 'percent') {
+            const numeric = Math.min(maxDiscountPercent, Number(digits || 0));
+            setDiscountValueRaw(digits === '' ? '' : String(numeric));
+        } else {
+            const numeric = Math.min(subtotalAmount, Number(digits || 0));
+            setDiscountValueRaw(digits === '' ? '' : String(numeric));
+        }
     };
 
     const openPaymentModal = () => {
@@ -176,6 +254,8 @@ export default function PosIndex({ categories = [], menus = [], paymentAccounts 
             {
                 order_type: orderType,
                 payment_method: paymentMethod,
+                discount_type: allowDiscount && discountAmount > 0 ? discountType : 'none',
+                discount_value: allowDiscount && discountAmount > 0 ? discountValueNumber : 0,
                 cash_received: paymentMethod === 'cash' ? cashReceivedNumber : null,
                 payment_account_id: paymentMethod === 'transfer' ? selectedAccountId : null,
                 items: cart.map((item) => ({
@@ -261,7 +341,7 @@ export default function PosIndex({ categories = [], menus = [], paymentAccounts 
             {/* Daftar Item Keranjang */}
             <div className="flex-1 space-y-2.5 overflow-y-auto px-4 py-2">
                 {cart.length === 0 ? (
-                    <div className="flex h-full min-h-[200px] flex-col items-center justify-center rounded-2xl border border-dashed border-[#DFD0BE] bg-[#FAF6F1] p-6 text-center">
+                    <div className="flex h-full min-h-[180px] flex-col items-center justify-center rounded-2xl border border-dashed border-[#DFD0BE] bg-[#FAF6F1] p-6 text-center">
                         <ShoppingBag className="h-10 w-10 text-[#C69C72]" aria-hidden="true" />
                         <p className="mt-3 text-[14px] font-bold text-[#3D271A]">Keranjang masih kosong</p>
                         <p className="mt-1 text-[12.5px] text-[#7C6350]">
@@ -365,14 +445,81 @@ export default function PosIndex({ categories = [], menus = [], paymentAccounts 
                 )}
             </div>
 
-            {/* Ringkasan & Tombol Bayar */}
-            <div className="safe-bottom-bar border-t border-[#EAE0D5] bg-white px-4 pt-3.5 pb-4">
+            {/* Diskon Transaksi (Nominal / Persen) + Ringkasan Total */}
+            <div className="safe-bottom-bar border-t border-[#EAE0D5] bg-white px-4 pt-3 pb-4">
+                {allowDiscount && cart.length > 0 && (
+                    <div className="mb-3 rounded-xl border border-[#EFE5DA] bg-[#FAF6F1] p-2.5">
+                        <div className="mb-1.5 flex items-center justify-between">
+                            <span className="inline-flex items-center gap-1 text-[11.5px] font-bold text-[#6F451E]">
+                                <Tag className="h-3.5 w-3.5" aria-hidden="true" />
+                                Diskon Total
+                            </span>
+                            <div className="flex gap-1">
+                                {[
+                                    { key: 'none', label: 'Tanpa' },
+                                    { key: 'nominal', label: 'Rp' },
+                                    { key: 'percent', label: '%' },
+                                ].map((opt) => (
+                                    <button
+                                        key={opt.key}
+                                        type="button"
+                                        onClick={() => handleChangeDiscountType(opt.key)}
+                                        className={`compact-control rounded-md px-2.5 py-1 text-[11px] font-bold transition ${
+                                            discountType === opt.key
+                                                ? 'bg-[#8B5A2B] text-white'
+                                                : 'bg-white text-[#5C4332] hover:bg-[#EFE4D6]'
+                                        }`}
+                                    >
+                                        {opt.label}
+                                    </button>
+                                ))}
+                            </div>
+                        </div>
+
+                        {discountType !== 'none' && (
+                            <div className="flex items-center gap-2">
+                                <input
+                                    type="text"
+                                    inputMode="numeric"
+                                    value={discountValueRaw}
+                                    onChange={(e) => handleChangeDiscountValue(e.target.value)}
+                                    placeholder={
+                                        discountType === 'percent'
+                                            ? `Maks. ${maxDiscountPercent}%`
+                                            : 'Masukkan nominal Rp'
+                                    }
+                                    className="h-[36px] flex-1 rounded-lg border border-[#D9C8B6] bg-white px-2.5 text-[13px] font-bold tabular-nums outline-none focus:border-[#8B5A2B]"
+                                />
+                                <span className="shrink-0 text-[12px] font-extrabold tabular-nums text-[#15803D]">
+                                    -{formatRupiah(discountAmount)}
+                                </span>
+                            </div>
+                        )}
+                    </div>
+                )}
+
+                {discountAmount > 0 && (
+                    <div className="mb-2 space-y-0.5 text-[12.5px] tabular-nums">
+                        <div className="flex justify-between text-[#7C6350]">
+                            <span>Subtotal</span>
+                            <span>{formatRupiah(subtotalAmount)}</span>
+                        </div>
+                        <div className="flex justify-between font-bold text-[#15803D]">
+                            <span>
+                                {discountType === 'percent' ? `Diskon (${discountValueNumber}%)` : 'Diskon Nominal'}
+                            </span>
+                            <span>-{formatRupiah(discountAmount)}</span>
+                        </div>
+                    </div>
+                )}
+
                 <div className="mb-3 flex items-center justify-between">
                     <span className="text-[14px] font-bold text-[#5C4332]">Total Tagihan</span>
                     <span className="text-[22px] font-extrabold tabular-nums text-[#26170F]">
                         {formatRupiah(totalAmount)}
                     </span>
                 </div>
+
                 <button
                     type="button"
                     disabled={cart.length === 0}
@@ -380,7 +527,7 @@ export default function PosIndex({ categories = [], menus = [], paymentAccounts 
                     className="flex h-[52px] w-full items-center justify-center gap-2 rounded-xl bg-gradient-to-b from-[#986333] to-[#7D4F25] text-[15px] font-extrabold text-white shadow-[0_6px_18px_rgba(139,90,43,0.25)] transition hover:from-[#8B5A2B] hover:to-[#6F451E] disabled:cursor-not-allowed disabled:opacity-50"
                 >
                     <span>Bayar Sekarang</span>
-                    {totalAmount > 0 && <span className="tabular-nums">· {formatRupiah(totalAmount)}</span>}
+                    {cart.length > 0 && <span className="tabular-nums">· {formatRupiah(totalAmount)}</span>}
                     <ArrowRight className="h-4 w-4" aria-hidden="true" />
                 </button>
             </div>
@@ -398,7 +545,6 @@ export default function PosIndex({ categories = [], menus = [], paymentAccounts 
             <div className="flex min-h-[calc(100dvh-64px)] flex-col lg:flex-row">
                 {/* Area Katalog Menu */}
                 <div className="flex-1 p-4 pb-28 sm:p-5 lg:pb-6">
-                    {/* Pencarian Instan */}
                     <div className="mb-4 flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
                         <div className="relative w-full sm:max-w-[380px]">
                             <Search
@@ -418,7 +564,6 @@ export default function PosIndex({ categories = [], menus = [], paymentAccounts 
                         </div>
                     </div>
 
-                    {/* Filter Kategori (Scroll Horizontal Rapi Tanpa Merusak Halaman) */}
                     <div className="mb-4 flex gap-2 overflow-x-auto pb-1">
                         <button
                             type="button"
@@ -447,7 +592,6 @@ export default function PosIndex({ categories = [], menus = [], paymentAccounts 
                         ))}
                     </div>
 
-                    {/* Grid Kartu Menu Ramah Sentuh */}
                     {filteredMenus.length === 0 ? (
                         <div className="rounded-2xl border border-dashed border-[#DFD0BE] bg-white p-10 text-center">
                             <Coffee className="mx-auto h-10 w-10 text-[#B58253]" aria-hidden="true" />
@@ -460,15 +604,25 @@ export default function PosIndex({ categories = [], menus = [], paymentAccounts 
                         <div className="grid grid-cols-2 gap-3 sm:grid-cols-3 xl:grid-cols-4">
                             {filteredMenus.map((menu) => {
                                 const qtyInCart = cartQtyByMenuId[menu.id] || 0;
+                                const isOutOfStock = menu.track_stock && (menu.stock_qty ?? 0) <= 0;
+                                const isLowStock =
+                                    menu.track_stock &&
+                                    !isOutOfStock &&
+                                    menu.low_stock_threshold !== null &&
+                                    (menu.stock_qty ?? 0) <= menu.low_stock_threshold;
+
                                 return (
                                     <button
                                         key={menu.id}
                                         type="button"
+                                        disabled={isOutOfStock}
                                         onClick={() => addToCart(menu)}
-                                        className={`group relative flex min-h-[136px] flex-col justify-between rounded-2xl border p-3.5 text-left transition active:scale-[0.98] sm:p-4 ${
-                                            qtyInCart > 0
-                                                ? 'border-2 border-[#8B5A2B] bg-[#FFFDFB] shadow-sm'
-                                                : 'border-[#EAE0D5] bg-white shadow-2xs hover:border-[#C89666]'
+                                        className={`group relative flex min-h-[140px] flex-col justify-between rounded-2xl border p-3.5 text-left transition sm:p-4 ${
+                                            isOutOfStock
+                                                ? 'cursor-not-allowed border-[#EAE0D5] bg-[#F7F3EE] opacity-60'
+                                                : qtyInCart > 0
+                                                  ? 'border-2 border-[#8B5A2B] bg-[#FFFDFB] shadow-sm active:scale-[0.98]'
+                                                  : 'border-[#EAE0D5] bg-white shadow-2xs hover:border-[#C89666] active:scale-[0.98]'
                                         }`}
                                     >
                                         {qtyInCart > 0 && (
@@ -477,8 +631,23 @@ export default function PosIndex({ categories = [], menus = [], paymentAccounts 
                                             </span>
                                         )}
 
-                                        <div className="flex h-10 w-10 items-center justify-center rounded-xl bg-[#F5EBE0] text-[#8B5A2B]">
-                                            <Coffee className="h-5 w-5" aria-hidden="true" />
+                                        <div className="flex items-center justify-between gap-2">
+                                            <div className="flex h-10 w-10 items-center justify-center rounded-xl bg-[#F5EBE0] text-[#8B5A2B]">
+                                                <Coffee className="h-5 w-5" aria-hidden="true" />
+                                            </div>
+                                            {menu.track_stock && qtyInCart === 0 && (
+                                                <span
+                                                    className={`rounded-full px-2 py-0.5 text-[10.5px] font-bold tabular-nums ${
+                                                        isOutOfStock
+                                                            ? 'bg-[#FEE2E2] text-[#B91C1C]'
+                                                            : isLowStock
+                                                              ? 'bg-[#FEF3C7] text-[#B45309]'
+                                                              : 'bg-[#F4E8DC] text-[#6F451E]'
+                                                    }`}
+                                                >
+                                                    {isOutOfStock ? 'Habis' : `Stok ${menu.stock_qty}`}
+                                                </span>
+                                            )}
                                         </div>
 
                                         <div className="mt-3">
@@ -489,9 +658,11 @@ export default function PosIndex({ categories = [], menus = [], paymentAccounts 
                                                 <span className="text-[15px] font-extrabold tabular-nums text-[#8B5A2B]">
                                                     {formatRupiah(menu.price)}
                                                 </span>
-                                                <span className="flex h-8 w-8 shrink-0 items-center justify-center rounded-lg bg-[#F4E8DC] text-[#6F451E] transition group-hover:bg-[#8B5A2B] group-hover:text-white">
-                                                    <Plus className="h-4 w-4" aria-hidden="true" />
-                                                </span>
+                                                {!isOutOfStock && (
+                                                    <span className="flex h-8 w-8 shrink-0 items-center justify-center rounded-lg bg-[#F4E8DC] text-[#6F451E] transition group-hover:bg-[#8B5A2B] group-hover:text-white">
+                                                        <Plus className="h-4 w-4" aria-hidden="true" />
+                                                    </span>
+                                                )}
                                             </div>
                                         </div>
                                     </button>
@@ -502,7 +673,7 @@ export default function PosIndex({ categories = [], menus = [], paymentAccounts 
                 </div>
 
                 {/* Panel Keranjang Kanan (Desktop & Tablet Landscape) */}
-                <aside className="hidden w-[370px] shrink-0 border-l border-[#EAE0D5] bg-white lg:sticky lg:top-[64px] lg:block lg:h-[calc(100dvh-64px)] xl:w-[400px]">
+                <aside className="hidden w-[376px] shrink-0 border-l border-[#EAE0D5] bg-white lg:sticky lg:top-[64px] lg:block lg:h-[calc(100dvh-64px)] xl:w-[404px]">
                     {renderCartBody()}
                 </aside>
             </div>
@@ -552,12 +723,13 @@ export default function PosIndex({ categories = [], menus = [], paymentAccounts 
                                 <h2 className="text-[19px] font-extrabold text-[#26170F]">Pembayaran Pesanan</h2>
                                 <p className="text-[12.5px] font-semibold text-[#7C6350]">
                                     {orderType === 'dine_in' ? 'Dine In' : 'Take Away'} · {totalItems} item
+                                    {discountAmount > 0 && ` · Diskon -${formatRupiah(discountAmount)}`}
                                 </p>
                             </div>
                             <div className="flex items-start gap-3">
                                 <div className="text-right">
                                     <div className="text-[11px] font-bold tracking-wide text-[#856D5B] uppercase">
-                                        Total Tagihan
+                                        Total Bayar
                                     </div>
                                     <div className="text-[22px] font-extrabold tabular-nums text-[#8B5A2B]">
                                         {formatRupiah(totalAmount)}
@@ -574,7 +746,6 @@ export default function PosIndex({ categories = [], menus = [], paymentAccounts 
                             </div>
                         </div>
 
-                        {/* 3 Tab Metode Pembayaran */}
                         <div className="mb-5 grid grid-cols-3 gap-2">
                             {[
                                 { key: 'cash', label: 'Tunai', icon: Wallet },
@@ -611,7 +782,6 @@ export default function PosIndex({ categories = [], menus = [], paymentAccounts 
                             </div>
                         )}
 
-                        {/* Konten Tab: TUNAI */}
                         {paymentMethod === 'cash' && (
                             <div className="space-y-4">
                                 <div>
@@ -646,7 +816,7 @@ export default function PosIndex({ categories = [], menus = [], paymentAccounts 
                                                     : 'border-[#DFD0BE] bg-[#F6EFE7] text-[#4A3222] hover:bg-[#EFE4D6]'
                                             }`}
                                         >
-                                            {idx === 0 ? `Uang Pas` : formatRupiah(nom)}
+                                            {idx === 0 ? 'Uang Pas' : formatRupiah(nom)}
                                         </button>
                                     ))}
                                 </div>
@@ -675,7 +845,6 @@ export default function PosIndex({ categories = [], menus = [], paymentAccounts 
                             </div>
                         )}
 
-                        {/* Konten Tab: QRIS STATIS */}
                         {paymentMethod === 'qris' && (
                             <div className="space-y-4">
                                 <div className="rounded-2xl border border-[#EAE0D5] bg-[#FAF6F1] p-4 text-center">
@@ -721,7 +890,6 @@ export default function PosIndex({ categories = [], menus = [], paymentAccounts 
                             </div>
                         )}
 
-                        {/* Konten Tab: TRANSFER BANK / E-WALLET */}
                         {paymentMethod === 'transfer' && (
                             <div className="space-y-3">
                                 {paymentAccounts.length === 0 ? (
@@ -809,7 +977,6 @@ export default function PosIndex({ categories = [], menus = [], paymentAccounts 
                             </div>
                         )}
 
-                        {/* Tombol Aksi Modal Pembayaran */}
                         <div className="mt-6 flex gap-2.5">
                             <button
                                 type="button"

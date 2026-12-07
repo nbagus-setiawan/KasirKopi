@@ -173,6 +173,20 @@ export default function TransactionsIndex({ period = 'today', search = '', trans
 
                 {/* Ringkasan Pembayaran */}
                 <div className="space-y-1.5 border-t border-dashed border-[#DFD0BE] pt-3.5 text-[13px] tabular-nums">
+                    {tx.discount_amount > 0 && (
+                        <>
+                            <div className="flex justify-between text-[#5C4332]">
+                                <span>Subtotal</span>
+                                <span>{formatRupiah(tx.subtotal_amount)}</span>
+                            </div>
+                            <div className="flex justify-between font-semibold text-[#15803D]">
+                                <span>
+                                    {tx.discount_type === 'percent' ? `Diskon (${tx.discount_value}%)` : 'Diskon'}
+                                </span>
+                                <span>-{formatRupiah(tx.discount_amount)}</span>
+                            </div>
+                        </>
+                    )}
                     <div className="flex justify-between text-[15.5px] font-extrabold text-[#26170F]">
                         <span>Total Tagihan</span>
                         <span className="text-[#8B5A2B]">{formatRupiah(tx.total_amount)}</span>

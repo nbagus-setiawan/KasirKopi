@@ -23,7 +23,7 @@ class PosController extends Controller
         $menus = $outlet->menus()
             ->where('is_active', true)
             ->orderBy('name')
-            ->get(['id', 'category_id', 'name', 'price']);
+            ->get(['id', 'category_id', 'name', 'price', 'track_stock', 'stock_qty', 'low_stock_threshold']);
 
         $paymentAccounts = $outlet->activePaymentAccounts()
             ->orderBy('provider_name')
@@ -44,6 +44,11 @@ class PosController extends Controller
                 'required',
                 Rule::in([Transaction::PAYMENT_CASH, Transaction::PAYMENT_QRIS, Transaction::PAYMENT_TRANSFER]),
             ],
+            'discount_type' => [
+                'nullable',
+                Rule::in([Transaction::DISCOUNT_NONE, Transaction::DISCOUNT_NOMINAL, Transaction::DISCOUNT_PERCENT]),
+            ],
+            'discount_value' => ['nullable', 'integer', 'min:0'],
             'cash_received' => ['nullable', 'integer', 'min:0'],
             'payment_account_id' => ['nullable', 'uuid'],
             'items' => ['required', 'array', 'min:1'],
