@@ -11,15 +11,12 @@ use App\Http\Controllers\PosController;
 use App\Http\Controllers\ReportController;
 use App\Http\Controllers\StockController;
 use App\Http\Controllers\TransactionHistoryController;
-use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Route;
 
-Route::get('/', function (Request $request) {
-    if ($request->user()) {
-        return redirect()->route($request->user()->isOwner() ? 'dashboard' : 'pos.index');
-    }
+use Inertia\Inertia;
 
-    return redirect()->route('login');
+Route::get('/', function () {
+    return Inertia::render('Landing');
 })->name('home');
 
 Route::middleware('guest')->group(function () {

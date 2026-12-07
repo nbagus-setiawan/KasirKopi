@@ -94,9 +94,13 @@ export default function Register() {
             <Head title="Daftar Akun Outlet" />
 
             <div className="mb-3 flex items-center justify-between gap-2">
-                <div className="inline-flex items-center rounded-full border border-[#EADBC9] bg-[#FAF3EB] px-3 py-1">
+                <Link
+                    href="/"
+                    title="Kembali ke Beranda KasirKopi"
+                    className="inline-flex items-center rounded-full border border-[#EADBC9] bg-[#FAF3EB] px-3 py-1 transition hover:border-[#D4BA9B]"
+                >
                     <BrandLogo size={18} textClassName="text-[12.5px]" />
-                </div>
+                </Link>
                 <span className="text-[12.5px] font-medium text-[#7C6350]">
                     Sudah punya akun?{' '}
                     <Link href="/masuk" className="font-extrabold text-[#8B5A2B] underline">

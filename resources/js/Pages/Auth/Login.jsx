@@ -67,9 +67,13 @@ export default function Login() {
         <AuthSplitLayout>
             <Head title="Masuk" />
 
-            <div className="mb-4 inline-flex items-center rounded-full border border-[#EADBC9] bg-[#FAF3EB] px-3 py-1.5">
+            <Link
+                href="/"
+                title="Kembali ke Beranda KasirKopi"
+                className="mb-4 inline-flex items-center rounded-full border border-[#EADBC9] bg-[#FAF3EB] px-3 py-1.5 transition hover:border-[#D4BA9B]"
+            >
                 <BrandLogo size={20} textClassName="text-[13px]" />
-            </div>
+            </Link>
 
             <h1 className="text-[28px] leading-tight font-extrabold tracking-tight text-[#26170F]">Masuk</h1>
             <p className="mt-1.5 mb-6 text-[13.5px] font-medium text-[#8C7360]">

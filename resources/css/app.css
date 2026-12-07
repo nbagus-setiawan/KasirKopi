@@ -24,6 +24,8 @@ html {
     -webkit-text-size-adjust: 100%;
     text-size-adjust: 100%;
     font-size: 16px;
+    scroll-behavior: smooth;
+    scroll-padding-top: 76px;
     scroll-padding-bottom: calc(4.5rem + env(safe-area-inset-bottom, 0px));
 }
 
