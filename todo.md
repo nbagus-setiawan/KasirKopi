@@ -85,20 +85,20 @@ Dokumen ini membagi seluruh tugas pengembangan berdasarkan 3 peran pengguna (**O
   - [x] Penghitung salah password 1–5 kali dengan popup SweetAlert2 bertingkat, kunci 5 menit + hitung mundur, dan reset password via OTP ke email kasir sendiri
   - [x] Pembatasan akses di backend & UI: Kasir dilarang mengakses Kelola Menu/Kategori, Kelola Akun Kasir, Pengaturan Outlet, Laporan Harian penuh, dan Void transaksi
   - [x] Popup fitur terkunci khusus Kasir menampilkan pesan *"Hubungi owner untuk upgrade paket"* dengan tombol *"Mengerti"*
-- [ ] **Layar Kasir (POS) Super Cepat (< 30 Detik / Transaksi)**
-  - [ ] Katalog menu aktif dikelompokkan per kategori + kolom pencarian instan di sisi klien
-  - [ ] Keranjang responsif tanpa loading per klik: tambah/kurangi jumlah, hapus item, dan input catatan per item
-  - [ ] Pilihan tipe pesanan: `Dine In` atau `Take Away`
-  - [ ] Tata letak adaptif: panel keranjang berdampingan di Tablet/Desktop, berubah menjadi ringkasan bawah + laci tarik (*slide-up sheet*) di layar HP
-- [ ] **Pembayaran & Simpan Transaksi**
-  - [ ] **Tunai:** input uang diterima, tombol pecahan cepat/uang pas, dan hitung kembalian otomatis
-  - [ ] **QRIS Statis:** tampilkan gambar QRIS outlet + pengingat cek mutasi sebelum tombol konfirmasi ditekan
-  - [ ] **Transfer:** pilih dari daftar rekening/e-wallet aktif milik outlet, tampilkan nomor & nama pemilik, lalu konfirmasi manual setelah dana masuk
-  - [ ] Pastikan transaksi tersimpan aman lebih dulu sebelum halaman struk ditampilkan
-- [ ] **Struk & Bagikan**
-  - [ ] Tampilkan pratinjau struk rapi setelah transaksi tersimpan (dengan `tabular-nums`)
-  - [ ] Cetak struk ke printer thermal ukuran 58 mm lewat browser (`@media print`)
-  - [ ] Bagikan struk lewat WhatsApp (teks rapi / gambar struk)
+- [x] **Layar Kasir (POS) Super Cepat (< 30 Detik / Transaksi)**
+  - [x] Katalog menu aktif dikelompokkan per kategori + kolom pencarian instan di sisi klien
+  - [x] Keranjang responsif tanpa loading per klik: tambah/kurangi jumlah, hapus item, dan input catatan per item
+  - [x] Pilihan tipe pesanan: `Dine In` atau `Take Away`
+  - [x] Tata letak adaptif: panel keranjang berdampingan di Tablet/Desktop, berubah menjadi ringkasan bawah + laci tarik (*slide-up sheet*) di layar HP
+- [x] **Pembayaran & Simpan Transaksi**
+  - [x] **Tunai:** input uang diterima, tombol pecahan cepat/uang pas, dan hitung kembalian otomatis
+  - [x] **QRIS Statis:** tampilkan gambar QRIS outlet + pengingat cek mutasi sebelum tombol konfirmasi ditekan
+  - [x] **Transfer:** pilih dari daftar rekening/e-wallet aktif milik outlet, tampilkan nomor & nama pemilik, lalu konfirmasi manual setelah dana masuk
+  - [x] Pastikan transaksi tersimpan aman lebih dulu sebelum halaman struk ditampilkan
+- [x] **Struk & Bagikan**
+  - [x] Tampilkan pratinjau struk rapi setelah transaksi tersimpan (dengan `tabular-nums`)
+  - [x] Cetak struk ke printer thermal ukuran 58 mm lewat browser (`@media print`)
+  - [x] Bagikan struk lewat WhatsApp (teks rapi / gambar struk)
 - [ ] **Riwayat Transaksi Sendiri**
   - [ ] Lihat daftar transaksi yang dicatat oleh kasir yang bersangkutan (filter Hari Ini, Kemarin, Bulan Ini)
   - [ ] Lihat detail & cetak ulang/bagikan struk (tanpa tombol Void)

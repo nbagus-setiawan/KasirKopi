@@ -40,6 +40,8 @@ Route::middleware('auth')->group(function () {
     // Akses bersama Owner & Kasir
     Route::middleware('role:owner,kasir')->group(function () {
         Route::get('/kasir', [PosController::class, 'index'])->name('pos.index');
+        Route::post('/kasir/transaksi', [PosController::class, 'store'])->name('pos.store');
+        Route::get('/struk/{transaction}', [PosController::class, 'receipt'])->name('receipt.show');
         Route::get('/riwayat', fn () => Inertia::render('ComingStage', [
             'title' => 'Riwayat Transaksi',
             'subtitle' => 'Daftar transaksi dan pembatalan (void) akan diaktifkan pada Tahap E.',

@@ -2,12 +2,19 @@
 
 namespace App\Http\Controllers;
 
+use App\Models\Transaction;
+use App\Services\TransactionService;
+use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
+use Illuminate\Validation\Rule;
 use Inertia\Inertia;
 use Inertia\Response;
+use Symfony\Component\HttpKernel\Exception\AccessDeniedHttpException;
 
 class PosController extends Controller
 {
+    public function __construct(private readonly TransactionService $transactionService) {}
+
     public function index(Request $request): Response
     {
         $outlet = $request->user()->outlet;
@@ -19,12 +26,62 @@ class PosController extends Controller
             ->get(['id', 'category_id', 'name', 'price']);
 
         $paymentAccounts = $outlet->activePaymentAccounts()
+            ->orderBy('provider_name')
             ->get(['id', 'provider_name', 'account_number', 'account_holder']);
 
         return Inertia::render('Pos/Index', [
             'categories' => $categories,
             'menus' => $menus,
             'paymentAccounts' => $paymentAccounts,
+        ]);
+    }
+
+    public function store(Request $request): RedirectResponse
+    {
+        $validated = $request->validate([
+            'order_type' => ['required', Rule::in([Transaction::ORDER_DINE_IN, Transaction::ORDER_TAKE_AWAY])],
+            'payment_method' => [
+                'required',
+                Rule::in([Transaction::PAYMENT_CASH, Transaction::PAYMENT_QRIS, Transaction::PAYMENT_TRANSFER]),
+            ],
+            'cash_received' => ['nullable', 'integer', 'min:0'],
+            'payment_account_id' => ['nullable', 'uuid'],
+            'items' => ['required', 'array', 'min:1'],
+            'items.*.menu_id' => ['required', 'uuid'],
+            'items.*.qty' => ['required', 'integer', 'min:1', 'max:999'],
+            'items.*.notes' => ['nullable', 'string', 'max:255'],
+        ], [
+            'order_type.required' => 'Pilih tipe pesanan terlebih dahulu.',
+            'payment_method.required' => 'Pilih metode pembayaran terlebih dahulu.',
+            'items.required' => 'Tambahkan minimal satu menu ke keranjang.',
+            'items.min' => 'Tambahkan minimal satu menu ke keranjang.',
+        ]);
+
+        $transaction = $this->transactionService->createTransaction(
+            $request->user()->outlet,
+            $request->user(),
+            $validated,
+        );
+
+        return redirect()
+            ->route('receipt.show', $transaction->id)
+            ->with('success', 'Pembayaran berhasil dicatat.');
+    }
+
+    public function receipt(Request $request, Transaction $transaction): Response
+    {
+        $user = $request->user();
+
+        if ($transaction->outlet_id !== $user->outlet_id) {
+            throw new AccessDeniedHttpException('Anda tidak memiliki izin melihat struk ini.');
+        }
+
+        if ($user->isKasir() && $transaction->cashier_id !== $user->id) {
+            throw new AccessDeniedHttpException('Anda hanya dapat melihat struk transaksi Anda sendiri.');
+        }
+
+        return Inertia::render('Pos/Receipt', [
+            'receipt' => $this->transactionService->formatReceipt($transaction),
         ]);
     }
 }
