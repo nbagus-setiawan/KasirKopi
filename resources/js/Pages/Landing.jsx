@@ -1,34 +1,305 @@
-import { useState } from 'react';
+import { useEffect, useState } from 'react';
 import { Head, Link, usePage } from '@inertiajs/react';
 import {
     ArrowRight,
-    ArrowUpRight,
+    Award,
+    BarChart3,
     Check,
+    CheckCircle2,
     ChevronDown,
+    ChevronLeft,
+    ChevronRight,
+    Clock,
+    Coffee,
+    CreditCard,
+    FileSpreadsheet,
+    Layers,
     Lock,
     Menu as MenuIcon,
+    MonitorSmartphone,
+    Package,
+    PlusCircle,
+    Printer,
+    QrCode,
+    ReceiptText,
+    ShieldCheck,
+    ShoppingBag,
+    Smartphone,
+    Store,
+    Users,
+    UtensilsCrossed,
+    Wallet,
     X,
+    Zap,
 } from 'lucide-react';
 import BrandLogo from '../Components/BrandLogo';
 
-const VALUE_PILLARS = [
+const HERO_SLIDES = [
     {
-        eyebrow: 'Pembayaran Langsung',
-        title: 'Dana 100% masuk ke rekening kafe Anda.',
-        description:
-            'Unggah QRIS statis outlet dan daftarkan rekening bank atau e-wallet milik sendiri. Tidak ada dana ditahan dan 0% potongan per transaksi.',
+        id: 'slide-1',
+        eyebrow: 'Aplikasi Kasir Digital Khusus Kafe',
+        title: 'Kasir Cepat, Usaha Kedai Kopi Tetap Maju',
+        subtitle:
+            'Layani pesanan di bawah 30 detik, terima Tunai, QRIS statis, dan Transfer tanpa potongan transaksi, serta cetak struk 58 mm atau kirim lewat WhatsApp.',
+        stats: [
+            { icon: Zap, text: 'Transaksi < 30 Detik' },
+            { icon: ShieldCheck, text: '0% Potongan QRIS & Transfer' },
+        ],
+        ctaPrimary: 'Mulai Gratis Sekarang',
+        ctaSecondary: 'Lihat Harga Paket',
+        image: '/images/landing/hero-barista-pos.jpg',
+        imageAlt: 'Barista kedai kopi melayani pesanan bersama perangkat kasir dan printer struk',
     },
     {
-        eyebrow: 'Kecepatan Layanan',
-        title: 'Satu transaksi tuntas di bawah 30 detik.',
-        description:
-            'Antarmuka layar sentuh yang lega untuk Dine In, Take Away, catatan per gelas, kembalian tunai otomatis, serta struk 58 mm dan WhatsApp.',
+        id: 'slide-2',
+        eyebrow: 'Pembayaran Fleksibel & Transparan',
+        title: 'Dana Pembayaran Langsung Masuk ke Rekening Anda',
+        subtitle:
+            'Unggah QRIS statis outlet dan daftarkan rekening bank atau e-wallet pilihan sendiri (BCA, BRI, SeaBank, DANA, GoPay). Kasir konfirmasi setelah dana masuk.',
+        stats: [
+            { icon: QrCode, text: 'QRIS Statis Milik Outlet' },
+            { icon: CreditCard, text: 'Multi-Rekening Transfer' },
+        ],
+        ctaPrimary: 'Daftar Outlet Gratis',
+        ctaSecondary: 'Pelajari Fitur',
+        image: '/images/landing/receipt-thermal-craft.jpg',
+        imageAlt: 'Es kopi susu gula aren dan printer thermal 58 mm mencetak struk pembayaran',
     },
     {
-        eyebrow: 'Kendali Pemilik',
-        title: 'Aman saat operasional dijalankan kasir.',
+        id: 'slide-3',
+        eyebrow: 'Web Hari Ini · Android Berikutnya',
+        title: 'Pantau Omzet Harian Kedai Kapan Saja & Di Mana Saja',
+        subtitle:
+            'Buka langsung dari browser tablet, HP, atau komputer outlet. Terhubung ke pengembangan aplikasi Android dengan kunci PIN 6 digit yang tahan gangguan sinyal.',
+        stats: [
+            { icon: BarChart3, text: 'Laporan Harian & Menu Terlaris' },
+            { icon: Smartphone, text: 'Siap Aplikasi Android' },
+        ],
+        ctaPrimary: 'Coba Paket Pemula',
+        ctaSecondary: 'Bandingkan Paket',
+        image: '/images/landing/owner-tablet-cafe.jpg',
+        imageAlt: 'Pemilik kafe memantau laporan penjualan harian menggunakan tablet',
+    },
+];
+
+const FEATURE_CARDS = [
+    {
+        title: 'Point of Sales (Kasir Cepat)',
         description:
-            'Pemilik dan kasir memakai akun terpisah. Perubahan menu, laporan omzet penuh, dan pembatalan transaksi hanya dapat dilakukan pemilik.',
+            'Pilih menu per kategori, tambah atau kurangi pesanan secara instan, tandai Dine In atau Take Away, dan tambahkan catatan per gelas tanpa salah catat.',
+        icon: MonitorSmartphone,
+        accentBg: 'from-[#F5E8D8] to-[#EAD3B8]',
+        iconColor: 'text-[#7A4B22]',
+        tag: 'Semua Paket',
+        href: '#modul',
+    },
+    {
+        title: 'Pembayaran Tunai, QRIS & Transfer',
+        description:
+            'Kembalian tunai dihitung otomatis. Unggah gambar QRIS statis kafe dan tambahkan banyak rekening bank atau e-wallet dengan potongan 0% per transaksi.',
+        icon: QrCode,
+        accentBg: 'from-[#F3E5D4] to-[#E6CCB0]',
+        iconColor: 'text-[#6F451E]',
+        tag: '0% Potongan',
+        href: '#modul',
+    },
+    {
+        title: 'Struk Thermal 58 mm & WhatsApp',
+        description:
+            'Transaksi dipastikan tersimpan lebih dulu sebelum struk muncul. Cetak langsung ke printer thermal 58 mm atau bagikan struk rapi lewat WhatsApp.',
+        icon: Printer,
+        accentBg: 'from-[#F7EBD9] to-[#EBD6BC]',
+        iconColor: 'text-[#8B5A2B]',
+        tag: '58 mm & WA',
+        href: '#modul',
+    },
+    {
+        title: 'Kelola Menu, Kategori & Stok Opsional',
+        description:
+            'Ubah harga menu kapan saja tanpa merusak laporan lama. Aktifkan pantauan stok hanya pada produk tertentu lengkap dengan pengingat stok menipis.',
+        icon: Package,
+        accentBg: 'from-[#F2E4D5] to-[#E3C8AC]',
+        iconColor: 'text-[#7A4B22]',
+        tag: 'Stok Fleksibel',
+        href: '#modul',
+    },
+    {
+        title: 'Laporan Harian & Kendali Pemilik',
+        description:
+            'Pantau total omzet, rincian Tunai, QRIS, dan Transfer, serta 5 menu terlaris. Pembatalan transaksi (void) hanya dapat dilakukan pemilik dengan password.',
+        icon: BarChart3,
+        accentBg: 'from-[#F6EAE0] to-[#E8D2BD]',
+        iconColor: 'text-[#6F451E]',
+        tag: 'Kontrol Penuh',
+        href: '#modul',
+    },
+    {
+        title: 'Toko Online, Member & KDS',
+        description:
+            'Saat kedai berkembang, buka shift kasir, link toko online pesan antar, program member & poin pelanggan, laporan profit (HPP), hingga layar dapur (KDS).',
+        icon: Store,
+        accentBg: 'from-[#F4E6D6] to-[#E5C9A8]',
+        iconColor: 'text-[#8B5A2B]',
+        tag: 'Starter & Bisnis',
+        href: '#paket',
+    },
+];
+
+const CAFE_SEGMENTS = [
+    {
+        title: 'Coffee Shop & Kafe',
+        subtitle: 'Dine In, Take Away, dan catatan per gelas rapi',
+        icon: Coffee,
+    },
+    {
+        title: 'Coffee Bar Grab & Go',
+        subtitle: 'Proses antrean cepat di bawah 30 detik per pelanggan',
+        icon: Zap,
+    },
+    {
+        title: 'Kafe & Bakery / Pastry',
+        subtitle: 'Pantau stok roti dan kue harian dengan pengingat menipis',
+        icon: UtensilsCrossed,
+    },
+    {
+        title: 'Kedai Kopi Susu & Minuman',
+        subtitle: 'Terima QRIS statis dan transfer e-wallet tanpa potongan',
+        icon: QrCode,
+    },
+    {
+        title: 'Roastery & Slow Bar',
+        subtitle: 'Atur katalog manual brew, biji kopi, dan laporan harian jelas',
+        icon: Store,
+    },
+];
+
+const HOTSPOTS = [
+    {
+        id: 'kasir',
+        label: 'Layar Kasir',
+        position: 'top-[22%] left-[12%]',
+        title: 'Layar Kasir Instan',
+        description: 'Pilih menu per kategori, atur Dine In/Take Away, catatan item, dan proses bayar kurang dari 30 detik.',
+        plan: 'Tersedia di Semua Paket',
+    },
+    {
+        id: 'pembayaran',
+        label: 'QRIS & Transfer',
+        position: 'top-[54%] left-[20%]',
+        title: 'QRIS Statis & Multi-Rekening',
+        description: 'Gunakan QRIS statis dan rekening bank/e-wallet milik outlet sendiri tanpa potongan transaksi.',
+        plan: 'Tersedia di Semua Paket',
+    },
+    {
+        id: 'stok',
+        label: 'Stok Opsional',
+        position: 'top-[24%] left-[52%]',
+        title: 'Pantau Stok Sesuai Kebutuhan',
+        description: 'Aktifkan stok hanya untuk menu tertentu dan dapatkan pengingat otomatis saat persediaan menipis.',
+        plan: 'Paket Starter & Bisnis',
+    },
+    {
+        id: 'tim',
+        label: 'Akun Kasir & Shift',
+        position: 'top-[62%] left-[58%]',
+        title: 'Akun Kasir Terpisah & Shift Kas',
+        description: 'Buat akun khusus karyawan kasir dengan hak akses aman serta pencatatan buka/tutup shift kasir.',
+        plan: 'Paket Starter & Bisnis',
+    },
+    {
+        id: 'tumbuh',
+        label: 'Toko Online & KDS',
+        position: 'top-[34%] right-[8%]',
+        title: 'Toko Online, Member & KDS',
+        description: 'Terima pesanan antar lewat link kedai sendiri, kelola member & poin, hingga Kitchen Display System.',
+        plan: 'Starter & Bisnis',
+    },
+];
+
+const MODULE_TABS = [
+    {
+        key: 'kasir',
+        label: 'Kasir & Pembayaran',
+        icon: MonitorSmartphone,
+        image: '/images/landing/hero-barista-pos.jpg',
+        title: 'Catat pesanan dan terima pembayaran tanpa antrean menumpuk',
+        points: [
+            'Daftar menu per kategori dan pencarian instan di sisi layar kasir',
+            'Tipe pesanan Dine In atau Take Away beserta catatan khusus per item',
+            'Tunai dengan hitung kembalian otomatis, QRIS statis, dan banyak rekening transfer',
+            'Diskon transaksi nominal atau persen dengan batas maksimal yang diatur pemilik',
+        ],
+        badge: 'Inti Operasional',
+    },
+    {
+        key: 'struk',
+        label: 'Struk & Riwayat',
+        icon: ReceiptText,
+        image: '/images/landing/receipt-thermal-craft.jpg',
+        title: 'Struk thermal 58 mm yang rapi dan riwayat transaksi aman',
+        points: [
+            'Transaksi dipastikan tersimpan lebih dulu sebelum struk muncul di layar',
+            'Cetak langsung ke kertas thermal 58 mm lewat browser atau kirim lewat WhatsApp',
+            'Tambahkan logo outlet dan kalimat ucapan penutup di bagian bawah struk',
+            'Filter riwayat Hari Ini, Kemarin, Bulan Ini, dan pembatalan (void) khusus pemilik',
+        ],
+        badge: 'Thermal 58 mm & WA',
+    },
+    {
+        key: 'katalog',
+        label: 'Menu & Stok',
+        icon: Coffee,
+        image: '/images/landing/hero-barista-pos.jpg',
+        title: 'Kelola daftar menu, harga jual, dan stok produk secara fleksibel',
+        points: [
+            'Tambah, ubah, aktif/nonaktifkan menu dan kategori kapan saja dengan mudah',
+            'Nama dan harga saat transaksi disalin otomatis agar laporan lama tetap akurat',
+            'Fitur stok bersifat opsional — aktifkan hanya untuk produk yang perlu diawasi',
+            'Dukungan impor menu massal (CSV, XML, XLSX) dan harga modal (HPP) di paket lanjutan',
+        ],
+        badge: 'Katalog Outlet',
+    },
+    {
+        key: 'laporan',
+        label: 'Laporan & Kasir',
+        icon: BarChart3,
+        image: '/images/landing/owner-tablet-cafe.jpg',
+        title: 'Laporan harian jernih dan pengaturan akun karyawan yang aman',
+        points: [
+            'Ringkasan total omzet, jumlah transaksi, dan rincian Tunai, QRIS, serta Transfer',
+            'Daftar 5 menu terlaris harian untuk membantu keputusan stok dan promo kedai',
+            'Akun kasir terpisah tanpa akses mengubah menu, pengaturan, maupun void transaksi',
+            'Keamanan login terkunci otomatis 5 menit jika salah password 5 kali berturut-turut',
+        ],
+        badge: 'Khusus Pemilik',
+    },
+    {
+        key: 'toko',
+        label: 'Toko Online & Member',
+        icon: ShoppingBag,
+        image: '/images/landing/owner-tablet-cafe.jpg',
+        title: 'Perluas jangkauan pelanggan tanpa potongan aplikasi pesan antar',
+        points: [
+            'Link toko online khusus kedai (kasirkopi.com/nama-outlet) siap dibagikan ke bio',
+            'Pesanan antar dengan pengaturan ongkir dan biaya order milik kafe sendiri',
+            'Program member pelanggan dengan nomor HP, kumpul poin, tukar poin, dan voucher',
+            'Kitchen Display System (KDS) dan laporan profit bersih (HPP) untuk kafe ramai',
+        ],
+        badge: 'Starter & Bisnis',
+    },
+    {
+        key: 'platform',
+        label: 'Web & Android',
+        icon: Smartphone,
+        image: '/images/landing/receipt-thermal-craft.jpg',
+        title: 'Mulai langsung di browser hari ini, siap aplikasi Android berikutnya',
+        points: [
+            'Versi web dapat langsung dijalankan di tablet, HP, maupun laptop tanpa instalasi',
+            'Tampilan responsif alami untuk layar sentuh kasir maupun layar lebar pemilik',
+            'Aplikasi Android (Fase 2) mendukung PIN 6 digit harian dan cetak Bluetooth ESC/POS',
+            'Antrean transaksi otomatis di aplikasi Android agar kasir tetap jalan saat sinyal putus',
+        ],
+        badge: 'Lintas Perangkat',
     },
 ];
 
@@ -36,7 +307,7 @@ const PACKAGES = [
     {
         key: 'pemula',
         name: 'Pemula',
-        tagline: 'Gratis selamanya untuk kedai kopi yang ingin mulai mencatat penjualan dengan rapi.',
+        tagline: 'Gratis selamanya untuk kedai kopi baru agar pencatatan langsung rapi.',
         featured: false,
         users: '1 Pemilik Outlet',
         prices: {
@@ -44,11 +315,11 @@ const PACKAGES = [
             semiannual: { main: 'Rp0', sub: 'Gratis selamanya, tanpa biaya tersembunyi' },
             annual: { main: 'Rp0', sub: 'Gratis selamanya, tanpa kartu pembayaran' },
         },
-        cta: 'Mulai Gratis',
+        cta: 'Daftar Gratis',
         features: [
             'Layar kasir lengkap (Dine In & Take Away)',
             'Pembayaran Tunai, QRIS statis, & Transfer',
-            'Cetak struk thermal 58 mm & kirim WhatsApp',
+            'Cetak struk 58 mm & bagikan lewat WhatsApp',
             'Riwayat transaksi penuh & void khusus pemilik',
             'Kelola menu & kategori tanpa batas',
             'Pusat Bantuan (FAQ & kirim masukan)',
@@ -57,14 +328,14 @@ const PACKAGES = [
     {
         key: 'starter',
         name: 'Starter',
-        tagline: 'Pilihan terbaik untuk kedai aktif dengan akun kasir, diskon, stok, dan laporan harian.',
+        tagline: 'Pilihan utama kedai aktif dengan akun kasir, diskon, stok, dan laporan harian.',
         featured: true,
-        badge: 'Rekomendasi',
+        badge: 'Paling Populer',
         users: '1 Pemilik + Akun Kasir',
         prices: {
-            monthly: { main: 'Rp150.000', unit: '/bln', sub: 'Bulan pertama Rp135.000 (diskon 10%)' },
-            semiannual: { main: 'Rp810.000', unit: '/6 bln', sub: 'Setara Rp135.000/bln (hemat 10%)' },
-            annual: { main: 'Rp1.440.000', unit: '/thn', sub: 'Setara Rp120.000/bln (hemat 20%)' },
+            monthly: { main: 'Rp150.000', unit: '/bulan', sub: 'Bulan pertama Rp135.000 (diskon 10%)' },
+            semiannual: { main: 'Rp810.000', unit: '/6 bulan', sub: 'Setara Rp135.000/bulan (hemat 10%)' },
+            annual: { main: 'Rp1.440.000', unit: '/tahun', sub: 'Setara Rp120.000/bulan (hemat 20%)' },
         },
         cta: 'Pilih Paket Starter',
         features: [
@@ -72,29 +343,29 @@ const PACKAGES = [
             'Diskon transaksi (nominal atau persen)',
             'Logo outlet & teks ucapan di struk 58 mm',
             'Laporan harian & ekspor data (CSV, XML, XLSX)',
-            'Stok produk opsional dengan pengingat menipis',
+            'Stok produk opsional + pengingat menipis',
             'Shift kasir, impor menu, toko online & chat admin',
         ],
     },
     {
         key: 'bisnis',
         name: 'Bisnis',
-        tagline: 'Untuk kafe ramai dengan tim lebih besar, analisa profit (HPP), member, dan KDS.',
+        tagline: 'Untuk kafe ramai dengan tim lebih besar, laporan profit (HPP), member, & KDS.',
         featured: false,
         users: '1 Pemilik + hingga 10 Kasir',
         prices: {
-            monthly: { main: 'Rp250.000', unit: '/bln', sub: 'Bulan pertama Rp212.500 (diskon 15%)' },
-            semiannual: { main: 'Rp1.350.000', unit: '/6 bln', sub: 'Setara Rp225.000/bln (hemat 10%)' },
-            annual: { main: 'Rp2.400.000', unit: '/thn', sub: 'Setara Rp200.000/bln (hemat 20%)' },
+            monthly: { main: 'Rp250.000', unit: '/bulan', sub: 'Bulan pertama Rp212.500 (diskon 15%)' },
+            semiannual: { main: 'Rp1.350.000', unit: '/6 bulan', sub: 'Setara Rp225.000/bulan (hemat 10%)' },
+            annual: { main: 'Rp2.400.000', unit: '/tahun', sub: 'Setara Rp200.000/bulan (hemat 20%)' },
         },
         cta: 'Pilih Paket Bisnis',
         features: [
             'Seluruh fitur di Paket Starter',
-            'Laporan mingguan, bulanan, & kinerja kasir',
+            'Laporan lengkap: mingguan, bulanan, & per kasir',
             'Harga modal produk (HPP) & laporan profit',
             'Member pelanggan, poin belanja, & voucher promo',
             'Kitchen Display System (KDS) untuk bar & dapur',
-            'Dukungan chat prioritas dengan tim admin',
+            'Chat prioritas langsung dengan tim admin',
         ],
     },
 ];
@@ -115,23 +386,23 @@ const COMPARISON_ROWS = [
 const FAQS = [
     {
         q: 'Apakah Paket Pemula benar-benar gratis selamanya?',
-        a: 'Ya. Paket Pemula gratis selamanya tanpa masa percobaan dan tanpa kartu pembayaran. Anda dapat langsung menggunakan layar kasir, mencatat pembayaran tunai, QRIS statis, transfer, serta mencetak struk 58 mm.',
+        a: 'Ya. Paket Pemula gratis selamanya tanpa masa percobaan dan tanpa kartu pembayaran. Anda dapat langsung memakai layar kasir, pembayaran tunai, QRIS statis, transfer, serta cetak struk 58 mm.',
     },
     {
-        q: 'Apakah dana QRIS dan transfer pelanggan masuk ke KasirKopi lebih dulu?',
-        a: 'Tidak. Anda mengunggah gambar QRIS statis milik outlet sendiri dan memasukkan rekening bank atau e-wallet pilihan kafe Anda. Dana pelanggan langsung masuk ke rekening Anda dengan potongan 0%.',
+        q: 'Apakah uang QRIS dan transfer pelanggan masuk ke KasirKopi lebih dulu?',
+        a: 'Tidak. Anda mengunggah gambar QRIS statis milik outlet sendiri dan memasukkan rekening bank atau e-wallet milik kafe. Dana pelanggan langsung masuk ke rekening Anda dengan potongan 0%.',
     },
     {
-        q: 'Perangkat apa saja yang dapat dipakai untuk menjalankan KasirKopi?',
-        a: 'Saat ini KasirKopi dapat langsung digunakan melalui browser di tablet, HP, maupun komputer. Pada fase berikutnya tersedia aplikasi Android dengan kunci PIN 6 digit, cetak printer Bluetooth, dan pencatatan tetap jalan saat sinyal terganggu.',
+        q: 'Perangkat apa saja yang bisa dipakai untuk menjalankan KasirKopi?',
+        a: 'Versi web bisa langsung dibuka lewat browser di tablet, HP, maupun laptop/PC. Pada fase berikutnya hadir aplikasi Android dengan kunci PIN 6 digit, cetak printer Bluetooth, dan antrean transaksi saat sinyal terganggu.',
     },
     {
-        q: 'Apakah saya wajib mengisi stok untuk semua menu?',
-        a: 'Tidak wajib. Fitur stok bersifat opsional sehingga Anda bebas membiarkannya nonaktif atau mengaktifkannya hanya pada produk tertentu seperti pastry dan minuman botolan.',
+        q: 'Apakah fitur stok wajib diisi jika kedai tidak menghitung stok?',
+        a: 'Tidak wajib. Fitur stok bersifat opsional — Anda bebas membiarkannya nonaktif atau mengaktifkannya hanya untuk produk tertentu seperti roti dan minuman botolan.',
     },
     {
-        q: 'Bagaimana keamanan akun saat kedai dijalankan oleh karyawan kasir?',
-        a: 'Pemilik dan kasir memakai akun terpisah. Kasir hanya dapat mengakses layar kasir serta riwayat transaksinya sendiri — tidak bisa mengubah menu, melihat laporan penuh, ataupun membatalkan transaksi. Lima kali salah password otomatis mengunci akun selama 5 menit.',
+        q: 'Bagaimana keamanan jika dipakai karyawan kasir bergantian?',
+        a: 'Pemilik dan kasir memakai akun email dan password terpisah. Kasir tidak bisa mengubah menu, melihat laporan penuh, ataupun melakukan void transaksi. Lima kali salah password otomatis mengunci akun selama 5 menit.',
     },
 ];
 
@@ -141,112 +412,212 @@ export default function Landing() {
     const appHref = user?.role === 'owner' ? '/dashboard' : '/kasir';
 
     const [mobileMenuOpen, setMobileMenuOpen] = useState(false);
+    const [openDropdown, setOpenDropdown] = useState(null);
+    const [slideIndex, setSlideIndex] = useState(0);
+    const [activeHotspot, setActiveHotspot] = useState('kasir');
+    const [activeModule, setActiveModule] = useState('kasir');
     const [billingCycle, setBillingCycle] = useState('monthly');
     const [showComparison, setShowComparison] = useState(false);
     const [openFaq, setOpenFaq] = useState(0);
 
-    return (
-        <div className="min-h-dvh bg-white text-[#1C1410]">
-            <Head title="KasirKopi — Sistem Kasir untuk Kedai Kopi Indonesia" />
+    // Autoplay hero slider setiap 7 detik
+    useEffect(() => {
+        const timer = setInterval(() => {
+            setSlideIndex((prev) => (prev + 1) % HERO_SLIDES.length);
+        }, 7000);
+        return () => clearInterval(timer);
+    }, []);
 
-            {/* Navigasi Atas Minimalis & Presisi */}
-            <header className="sticky top-0 z-40 border-b border-stone-200/70 bg-white/90 backdrop-blur-xl">
-                <div className="mx-auto flex h-[72px] max-w-[1200px] items-center justify-between gap-6 px-5 sm:px-8">
-                    <Link href="/" className="inline-flex items-center focus:outline-none">
-                        <BrandLogo size={26} textClassName="text-[18px]" />
+    const currentSlide = HERO_SLIDES[slideIndex];
+    const currentModule = MODULE_TABS.find((m) => m.key === activeModule) || MODULE_TABS[0];
+    const currentHotspotObj = HOTSPOTS.find((h) => h.id === activeHotspot) || HOTSPOTS[0];
+
+    const goPrevSlide = () => setSlideIndex((prev) => (prev - 1 + HERO_SLIDES.length) % HERO_SLIDES.length);
+    const goNextSlide = () => setSlideIndex((prev) => (prev + 1) % HERO_SLIDES.length);
+
+    return (
+        <div className="min-h-dvh bg-white text-[#23140C]" onClick={() => openDropdown && setOpenDropdown(null)}>
+            <Head title="KasirKopi — Aplikasi Kasir Digital untuk Kafe & Kedai Kopi Indonesia" />
+
+            {/* NAVBAR STICKY DENGAN DROPDOWN & 2 TOMBOL AKSI TEGAS */}
+            <header className="sticky top-0 z-40 border-b border-[#EFE6DC] bg-white/95 shadow-[0_2px_12px_rgba(35,20,12,0.05)] backdrop-blur-md">
+                <div className="mx-auto flex h-[72px] max-w-[1220px] items-center justify-between gap-4 px-4 sm:px-6 lg:px-8">
+                    <Link href="/" className="inline-flex shrink-0 items-center focus:outline-none">
+                        <BrandLogo size={28} textClassName="text-[20px]" />
                     </Link>
 
-                    <nav className="hidden items-center gap-8 text-[13.5px] font-medium text-stone-500 md:flex" aria-label="Navigasi Utama">
-                        <a href="#keunggulan" className="transition hover:text-[#1C1410]">
-                            Keunggulan
+                    {/* Navigasi Desktop */}
+                    <nav className="hidden items-center gap-1 lg:flex" aria-label="Navigasi Utama">
+                        {/* Dropdown Fitur Lengkap */}
+                        <div className="relative" onClick={(e) => e.stopPropagation()}>
+                            <button
+                                type="button"
+                                onClick={() => setOpenDropdown((prev) => (prev === 'fitur' ? null : 'fitur'))}
+                                className="compact-control inline-flex items-center gap-1.5 rounded-lg px-3.5 py-2 text-[14px] font-semibold text-[#4E3A2B] transition hover:bg-[#FAF5EE] hover:text-[#7A4B22]"
+                            >
+                                <span>Fitur Lengkap</span>
+                                <ChevronDown
+                                    className={`h-4 w-4 transition-transform ${openDropdown === 'fitur' ? 'rotate-180' : ''}`}
+                                    aria-hidden="true"
+                                />
+                            </button>
+                            {openDropdown === 'fitur' && (
+                                <div className="absolute top-full left-0 mt-2 w-[260px] rounded-2xl border border-[#EFE5DA] bg-white p-2.5 shadow-[0_18px_45px_rgba(35,20,12,0.14)]">
+                                    {[
+                                        { label: 'Point of Sales (Kasir)', href: '#fitur' },
+                                        { label: 'QRIS Statis & Transfer', href: '#fitur' },
+                                        { label: 'Struk Thermal 58 mm & WA', href: '#modul' },
+                                        { label: 'Menu & Stok Opsional', href: '#modul' },
+                                        { label: 'Laporan Harian & Void', href: '#modul' },
+                                        { label: 'Toko Online, Member & KDS', href: '#paket' },
+                                    ].map((item) => (
+                                        <a
+                                            key={item.label}
+                                            href={item.href}
+                                            onClick={() => setOpenDropdown(null)}
+                                            className="block rounded-xl px-3.5 py-2.5 text-[13.5px] font-medium text-[#4E3A2B] transition hover:bg-[#FAF4EC] hover:text-[#7A4B22]"
+                                        >
+                                            {item.label}
+                                        </a>
+                                    ))}
+                                </div>
+                            )}
+                        </div>
+
+                        {/* Dropdown Konsep Kafe */}
+                        <div className="relative" onClick={(e) => e.stopPropagation()}>
+                            <button
+                                type="button"
+                                onClick={() => setOpenDropdown((prev) => (prev === 'solusi' ? null : 'solusi'))}
+                                className="compact-control inline-flex items-center gap-1.5 rounded-lg px-3.5 py-2 text-[14px] font-semibold text-[#4E3A2B] transition hover:bg-[#FAF5EE] hover:text-[#7A4B22]"
+                            >
+                                <span>Untuk Kafe</span>
+                                <ChevronDown
+                                    className={`h-4 w-4 transition-transform ${openDropdown === 'solusi' ? 'rotate-180' : ''}`}
+                                    aria-hidden="true"
+                                />
+                            </button>
+                            {openDropdown === 'solusi' && (
+                                <div className="absolute top-full left-0 mt-2 w-[240px] rounded-2xl border border-[#EFE5DA] bg-white p-2.5 shadow-[0_18px_45px_rgba(35,20,12,0.14)]">
+                                    {CAFE_SEGMENTS.map((seg) => (
+                                        <a
+                                            key={seg.title}
+                                            href="#segmen"
+                                            onClick={() => setOpenDropdown(null)}
+                                            className="block rounded-xl px-3.5 py-2.5 text-[13.5px] font-medium text-[#4E3A2B] transition hover:bg-[#FAF4EC] hover:text-[#7A4B22]"
+                                        >
+                                            {seg.title}
+                                        </a>
+                                    ))}
+                                </div>
+                            )}
+                        </div>
+
+                        <a
+                            href="#ekosistem"
+                            className="rounded-lg px-3.5 py-2 text-[14px] font-semibold text-[#4E3A2B] transition hover:bg-[#FAF5EE] hover:text-[#7A4B22]"
+                        >
+                            Ekosistem
                         </a>
-                        <a href="#operasional" className="transition hover:text-[#1C1410]">
-                            Operasional
-                        </a>
-                        <a href="#paket" className="transition hover:text-[#1C1410]">
+                        <a
+                            href="#paket"
+                            className="rounded-lg px-3.5 py-2 text-[14px] font-semibold text-[#4E3A2B] transition hover:bg-[#FAF5EE] hover:text-[#7A4B22]"
+                        >
                             Harga Paket
                         </a>
-                        <a href="#faq" className="transition hover:text-[#1C1410]">
-                            Tanya Jawab
+                        <a
+                            href="#faq"
+                            className="rounded-lg px-3.5 py-2 text-[14px] font-semibold text-[#4E3A2B] transition hover:bg-[#FAF5EE] hover:text-[#7A4B22]"
+                        >
+                            FAQ
                         </a>
                     </nav>
 
-                    <div className="hidden items-center gap-3 md:flex">
+                    {/* Tombol Kanan Gaya Komersial (DAFTAR & MASUK) */}
+                    <div className="hidden items-center gap-2.5 lg:flex">
                         {user ? (
                             <Link
                                 href={appHref}
-                                className="inline-flex h-[40px] items-center gap-1.5 rounded-lg bg-[#1C1410] px-4 text-[13.5px] font-semibold text-white transition hover:bg-[#32241D]"
+                                className="inline-flex h-[42px] items-center gap-2 rounded-lg bg-[#8B5A2B] px-5 text-[13.5px] font-bold tracking-wide text-white uppercase shadow-xs transition hover:bg-[#6F451E]"
                             >
                                 <span>{user.role === 'owner' ? 'Buka Dashboard' : 'Buka Layar Kasir'}</span>
-                                <ArrowUpRight className="h-4 w-4" aria-hidden="true" />
+                                <ArrowRight className="h-4 w-4" aria-hidden="true" />
                             </Link>
                         ) : (
                             <>
                                 <Link
-                                    href="/masuk"
-                                    className="inline-flex h-[40px] items-center px-3 text-[13.5px] font-semibold text-stone-600 transition hover:text-[#1C1410]"
+                                    href="/daftar"
+                                    className="inline-flex h-[40px] items-center justify-center rounded-lg bg-[#8B5A2B] px-5 text-[13px] font-bold tracking-wider text-white uppercase shadow-xs transition hover:bg-[#6F451E]"
                                 >
-                                    Masuk
+                                    Daftar
                                 </Link>
                                 <Link
-                                    href="/daftar"
-                                    className="inline-flex h-[40px] items-center gap-1.5 rounded-lg bg-[#1C1410] px-4 text-[13.5px] font-semibold text-white transition hover:bg-[#32241D]"
+                                    href="/masuk"
+                                    className="inline-flex h-[40px] items-center justify-center rounded-lg bg-[#D98A2B] px-5 text-[13px] font-bold tracking-wider text-white uppercase shadow-xs transition hover:bg-[#BF7620]"
                                 >
-                                    <span>Mulai Gratis</span>
-                                    <ArrowRight className="h-3.5 w-3.5" aria-hidden="true" />
+                                    Masuk
                                 </Link>
                             </>
                         )}
                     </div>
 
+                    {/* Tombol Menu Mobile */}
                     <button
                         type="button"
                         onClick={() => setMobileMenuOpen((prev) => !prev)}
                         aria-label={mobileMenuOpen ? 'Tutup menu' : 'Buka menu'}
-                        className="compact-control flex h-10 w-10 items-center justify-center rounded-lg border border-stone-200 bg-white text-stone-700 md:hidden"
+                        className="compact-control inline-flex h-10 items-center gap-1.5 rounded-lg border border-[#E5D6C5] bg-[#FAF6F1] px-3 text-[13px] font-extrabold text-[#7A4B22] lg:hidden"
                     >
-                        {mobileMenuOpen ? <X className="h-5 w-5" aria-hidden="true" /> : <MenuIcon className="h-5 w-5" aria-hidden="true" />}
+                        {mobileMenuOpen ? <X className="h-4 w-4" aria-hidden="true" /> : <MenuIcon className="h-4 w-4" aria-hidden="true" />}
+                        <span>MENU</span>
                     </button>
                 </div>
 
+                {/* Menu Mobile */}
                 {mobileMenuOpen && (
-                    <div className="border-t border-stone-200 bg-white px-5 py-4 md:hidden">
-                        <div className="flex flex-col space-y-1 text-[14.5px] font-medium text-stone-700">
-                            <a href="#keunggulan" onClick={() => setMobileMenuOpen(false)} className="rounded-lg px-2 py-2.5 hover:bg-stone-50">
-                                Keunggulan
+                    <div className="border-t border-[#EFE6DC] bg-white px-4 py-4 shadow-lg lg:hidden">
+                        <div className="flex flex-col space-y-1 text-[14.5px] font-semibold text-[#3D271A]">
+                            <a href="#fitur" onClick={() => setMobileMenuOpen(false)} className="rounded-xl px-3 py-2.5 hover:bg-[#FAF5EE]">
+                                Fitur Lengkap
                             </a>
-                            <a href="#operasional" onClick={() => setMobileMenuOpen(false)} className="rounded-lg px-2 py-2.5 hover:bg-stone-50">
-                                Operasional
+                            <a href="#segmen" onClick={() => setMobileMenuOpen(false)} className="rounded-xl px-3 py-2.5 hover:bg-[#FAF5EE]">
+                                Konsep Kedai Kopi
                             </a>
-                            <a href="#paket" onClick={() => setMobileMenuOpen(false)} className="rounded-lg px-2 py-2.5 hover:bg-stone-50">
+                            <a href="#ekosistem" onClick={() => setMobileMenuOpen(false)} className="rounded-xl px-3 py-2.5 hover:bg-[#FAF5EE]">
+                                Ekosistem KasirKopi
+                            </a>
+                            <a href="#modul" onClick={() => setMobileMenuOpen(false)} className="rounded-xl px-3 py-2.5 hover:bg-[#FAF5EE]">
+                                Modul Operasional
+                            </a>
+                            <a href="#paket" onClick={() => setMobileMenuOpen(false)} className="rounded-xl px-3 py-2.5 hover:bg-[#FAF5EE]">
                                 Harga Paket
                             </a>
-                            <a href="#faq" onClick={() => setMobileMenuOpen(false)} className="rounded-lg px-2 py-2.5 hover:bg-stone-50">
+                            <a href="#faq" onClick={() => setMobileMenuOpen(false)} className="rounded-xl px-3 py-2.5 hover:bg-[#FAF5EE]">
                                 Tanya Jawab
                             </a>
                         </div>
-                        <div className="mt-4 grid grid-cols-2 gap-2.5 border-t border-stone-100 pt-4">
+                        <div className="mt-4 grid grid-cols-2 gap-2.5 border-t border-[#F0E6DC] pt-4">
                             {user ? (
                                 <Link
                                     href={appHref}
-                                    className="col-span-2 flex h-[44px] items-center justify-center gap-1.5 rounded-lg bg-[#1C1410] text-[14px] font-semibold text-white"
+                                    className="col-span-2 flex h-[44px] items-center justify-center gap-2 rounded-lg bg-[#8B5A2B] text-[13.5px] font-bold text-white uppercase"
                                 >
                                     <span>{user.role === 'owner' ? 'Buka Dashboard' : 'Buka Layar Kasir'}</span>
-                                    <ArrowUpRight className="h-4 w-4" aria-hidden="true" />
+                                    <ArrowRight className="h-4 w-4" aria-hidden="true" />
                                 </Link>
                             ) : (
                                 <>
                                     <Link
-                                        href="/masuk"
-                                        className="flex h-[44px] items-center justify-center rounded-lg border border-stone-300 bg-white text-[14px] font-semibold text-[#1C1410]"
+                                        href="/daftar"
+                                        className="flex h-[44px] items-center justify-center rounded-lg bg-[#8B5A2B] text-[13.5px] font-bold text-white uppercase"
                                     >
-                                        Masuk
+                                        Daftar
                                     </Link>
                                     <Link
-                                        href="/daftar"
-                                        className="flex h-[44px] items-center justify-center rounded-lg bg-[#1C1410] text-[14px] font-semibold text-white"
+                                        href="/masuk"
+                                        className="flex h-[44px] items-center justify-center rounded-lg bg-[#D98A2B] text-[13.5px] font-bold text-white uppercase"
                                     >
-                                        Mulai Gratis
+                                        Masuk
                                     </Link>
                                 </>
                             )}
@@ -256,238 +627,458 @@ export default function Landing() {
             </header>
 
             <main>
-                {/* HERO SINEMATIK BERKELAS — Fotografi Penuh Karakter + Tipografi Presisi */}
-                <section className="relative overflow-hidden bg-gradient-to-b from-[#FAF7F3] via-white to-white">
-                    <div className="mx-auto max-w-[1200px] px-5 pt-12 pb-16 sm:px-8 sm:pt-16 sm:pb-24 lg:pt-20">
-                        <div className="grid grid-cols-1 items-end gap-8 lg:grid-cols-12">
-                            <div className="lg:col-span-8">
-                                <p className="text-[12px] font-semibold tracking-[0.14em] text-[#9A6838] uppercase">
-                                    KasirKopi · Sistem Kasir Kafe Indonesia
-                                </p>
-                                <h1 className="mt-4 text-[38px] leading-[1.06] font-extrabold tracking-[-0.035em] text-[#1C1410] sm:text-[54px] lg:text-[62px]">
-                                    Kasir kafe yang ringan di meja bar dan jernih di pembukuan.
-                                </h1>
-                            </div>
+                {/* 1. HERO BANNER SLIDER PENUH (3 SLIDE GAYA KASIR PINTAR · TEMA COKLAT KOPI) */}
+                <section className="relative overflow-hidden bg-gradient-to-br from-[#5B3517] via-[#7A4A21] to-[#9E6837] text-white">
+                    {/* Tekstur cahaya lembut di belakang */}
+                    <div
+                        aria-hidden="true"
+                        className="pointer-events-none absolute -top-24 -right-24 h-[460px] w-[460px] rounded-full bg-[radial-gradient(circle,rgba(255,228,196,0.22),transparent_68%)]"
+                    />
+                    <div
+                        aria-hidden="true"
+                        className="pointer-events-none absolute -bottom-32 -left-24 h-[420px] w-[420px] rounded-full bg-[radial-gradient(circle,rgba(35,19,10,0.35),transparent_70%)]"
+                    />
 
-                            <div className="lg:col-span-4 lg:pb-1.5">
-                                <p className="text-[15.5px] leading-[1.68] text-stone-600">
-                                    Terima Tunai, QRIS statis, dan Transfer langsung ke rekening kafe Anda tanpa potongan transaksi. Cetak struk 58 mm atau kirim lewat WhatsApp dalam hitungan detik.
+                    <div className="relative mx-auto max-w-[1220px] px-4 py-12 sm:px-6 sm:py-16 lg:px-8 lg:py-20">
+                        <div className="grid grid-cols-1 items-center gap-10 lg:grid-cols-12">
+                            {/* Kolom Teks Hero */}
+                            <div className="lg:col-span-6">
+                                <span className="inline-flex items-center gap-2 rounded-full border border-white/25 bg-white/10 px-3.5 py-1 text-[12px] font-bold tracking-wide text-[#FBE9D4] backdrop-blur-xs">
+                                    <Coffee className="h-3.5 w-3.5" aria-hidden="true" />
+                                    <span>{currentSlide.eyebrow}</span>
+                                </span>
+
+                                <h1 className="mt-5 text-[34px] leading-[1.12] font-extrabold tracking-[-0.025em] text-white sm:text-[44px] lg:text-[48px]">
+                                    {currentSlide.title}
+                                </h1>
+
+                                <p className="mt-4 max-w-[540px] text-[15.5px] leading-[1.68] text-[#F5E6D6] sm:text-[16.5px]">
+                                    {currentSlide.subtitle}
                                 </p>
-                                <div className="mt-6 flex flex-wrap items-center gap-3">
+
+                                {/* 2 Indikator Ringkas */}
+                                <div className="mt-6 flex flex-wrap items-center gap-5 text-[14px] font-semibold text-white">
+                                    {currentSlide.stats.map((st) => {
+                                        const Icon = st.icon;
+                                        return (
+                                            <div key={st.text} className="inline-flex items-center gap-2">
+                                                <span className="flex h-8 w-8 items-center justify-center rounded-full bg-white/15 text-[#FBD3A4]">
+                                                    <Icon className="h-4 w-4" aria-hidden="true" />
+                                                </span>
+                                                <span>{st.text}</span>
+                                            </div>
+                                        );
+                                    })}
+                                </div>
+
+                                {/* Tombol Aksi Kapsul */}
+                                <div className="mt-8 flex flex-col gap-3 sm:flex-row sm:items-center">
                                     <Link
                                         href={user ? appHref : '/daftar'}
-                                        className="inline-flex h-[46px] items-center justify-center gap-2 rounded-lg bg-[#1C1410] px-5 text-[14px] font-semibold text-white transition hover:bg-[#32241D]"
+                                        className="inline-flex h-[48px] items-center justify-center gap-2 rounded-full bg-white px-7 text-[15px] font-extrabold text-[#7A4B22] shadow-[0_10px_28px_rgba(24,12,5,0.24)] transition hover:bg-[#FDF6EE]"
                                     >
-                                        <span>{user ? 'Lanjut ke Aplikasi' : 'Mulai Gratis'}</span>
+                                        <span>{user ? 'Buka Aplikasi' : currentSlide.ctaPrimary}</span>
                                         <ArrowRight className="h-4 w-4" aria-hidden="true" />
                                     </Link>
                                     <a
                                         href="#paket"
-                                        className="inline-flex h-[46px] items-center justify-center rounded-lg border border-stone-300 bg-white px-5 text-[14px] font-semibold text-[#1C1410] transition hover:border-stone-400 hover:bg-stone-50"
+                                        className="inline-flex h-[48px] items-center justify-center gap-2 rounded-full border border-white/45 bg-white/10 px-7 text-[15px] font-bold text-white backdrop-blur-xs transition hover:bg-white/20"
                                     >
-                                        Lihat Paket
+                                        <span>{currentSlide.ctaSecondary}</span>
                                     </a>
                                 </div>
                             </div>
-                        </div>
 
-                        {/* Bingkai Fotografi Sinematik Penuh */}
-                        <div className="relative mt-10 overflow-hidden rounded-2xl bg-stone-900 shadow-[0_32px_70px_-24px_rgba(28,20,16,0.28)] sm:mt-14">
-                            <img
-                                src="/images/landing/hero-barista-pos.jpg"
-                                alt="Barista kafe Indonesia menyajikan kopi di meja bar bersama perangkat kasir dan printer struk thermal"
-                                className="aspect-[16/10] w-full object-cover object-center sm:aspect-[16/9] lg:aspect-[21/10]"
-                            />
-                            <div
-                                aria-hidden="true"
-                                className="absolute inset-0 bg-gradient-to-t from-[#160F0C]/80 via-[#160F0C]/15 to-transparent"
-                            />
-                            <div className="absolute inset-x-0 bottom-0 grid grid-cols-1 gap-4 p-6 text-white sm:grid-cols-3 sm:p-8 lg:px-10">
-                                <div className="border-t border-white/25 pt-3">
-                                    <div className="text-[22px] font-bold tracking-tight tabular-nums sm:text-[26px]">
-                                        &lt; 30 detik
-                                    </div>
-                                    <div className="mt-0.5 text-[12.5px] text-stone-200">
-                                        Target satu transaksi selesai di kasir
-                                    </div>
-                                </div>
-                                <div className="border-t border-white/25 pt-3">
-                                    <div className="text-[22px] font-bold tracking-tight tabular-nums sm:text-[26px]">
-                                        0% potongan
-                                    </div>
-                                    <div className="mt-0.5 text-[12.5px] text-stone-200">
-                                        QRIS statis &amp; transfer ke rekening sendiri
-                                    </div>
-                                </div>
-                                <div className="border-t border-white/25 pt-3">
-                                    <div className="text-[22px] font-bold tracking-tight tabular-nums sm:text-[26px]">
-                                        Web &amp; Android
-                                    </div>
-                                    <div className="mt-0.5 text-[12.5px] text-stone-200">
-                                        Struk thermal 58 mm &amp; bagikan WhatsApp
-                                    </div>
-                                </div>
-                            </div>
-                        </div>
-                    </div>
-                </section>
-
-                {/* PILAR NILAI BISNIS — Arsitektur Garis Tipis Bersih */}
-                <section id="keunggulan" className="border-y border-stone-200/80 bg-[#F8F6F2] py-16 sm:py-24">
-                    <div className="mx-auto max-w-[1200px] px-5 sm:px-8">
-                        <div className="max-w-[620px]">
-                            <p className="text-[12px] font-semibold tracking-[0.14em] text-[#9A6838] uppercase">
-                                Logika Bisnis KasirKopi
-                            </p>
-                            <h2 className="mt-3 text-[28px] leading-[1.15] font-extrabold tracking-[-0.025em] text-[#1C1410] sm:text-[38px]">
-                                Dibangun untuk menjaga ritme layanan dan kejelasan kas kedai setiap hari.
-                            </h2>
-                        </div>
-
-                        <div className="mt-12 grid grid-cols-1 gap-8 border-t border-stone-300/70 pt-10 md:grid-cols-3 md:gap-10">
-                            {VALUE_PILLARS.map((item) => (
-                                <div key={item.eyebrow}>
-                                    <p className="text-[11.5px] font-bold tracking-[0.1em] text-[#9A6838] uppercase">
-                                        {item.eyebrow}
-                                    </p>
-                                    <h3 className="mt-3 text-[19px] leading-snug font-bold tracking-[-0.015em] text-[#1C1410]">
-                                        {item.title}
-                                    </h3>
-                                    <p className="mt-2.5 text-[14.5px] leading-[1.7] text-stone-600">
-                                        {item.description}
-                                    </p>
-                                </div>
-                            ))}
-                        </div>
-                    </div>
-                </section>
-
-                {/* CERITA OPERASIONAL — 2 Pasangan Fotografi Bersih & Elegan */}
-                <section id="operasional" className="bg-white py-16 sm:py-28">
-                    <div className="mx-auto max-w-[1200px] space-y-20 px-5 sm:px-8 lg:space-y-28">
-                        {/* Cerita 1: Meja Bar, Pembayaran & Struk 58 mm */}
-                        <div className="grid grid-cols-1 items-center gap-10 lg:grid-cols-12 lg:gap-16">
+                            {/* Kolom Visual Foto Kafe */}
                             <div className="lg:col-span-6">
-                                <div className="overflow-hidden rounded-2xl bg-stone-100 shadow-[0_24px_60px_-24px_rgba(28,20,16,0.2)]">
+                                <div className="relative overflow-hidden rounded-[26px] border-4 border-white/20 bg-[#3B2110] shadow-[0_28px_65px_rgba(24,12,5,0.38)]">
                                     <img
-                                        src="/images/landing/receipt-thermal-craft.jpg"
-                                        alt="Kopi susu gula aren, croissant, dan printer thermal 58 mm di meja kayu kafe"
+                                        key={currentSlide.id}
+                                        src={currentSlide.image}
+                                        alt={currentSlide.imageAlt}
                                         className="aspect-[4/3] w-full object-cover"
                                     />
                                 </div>
                             </div>
-
-                            <div className="lg:col-span-6">
-                                <p className="text-[12px] font-semibold tracking-[0.14em] text-[#9A6838] uppercase">
-                                    Meja Kasir &amp; Struk
-                                </p>
-                                <h2 className="mt-3 text-[28px] leading-[1.15] font-extrabold tracking-[-0.025em] text-[#1C1410] sm:text-[36px]">
-                                    Dari pilihan menu sampai struk tercetak tanpa hambatan.
-                                </h2>
-                                <p className="mt-4 text-[15.5px] leading-[1.7] text-stone-600">
-                                    Kasir baru langsung paham tanpa pelatihan panjang. Pilih menu per kategori, atur Dine In atau Take Away, tambahkan catatan per gelas, dan pilih metode bayar dalam beberapa sentuhan.
-                                </p>
-
-                                <dl className="mt-8 divide-y divide-stone-200 border-t border-stone-200">
-                                    <div className="py-4">
-                                        <dt className="text-[14.5px] font-bold text-[#1C1410]">
-                                            Tunai, QRIS Statis, &amp; Banyak Rekening Transfer
-                                        </dt>
-                                        <dd className="mt-1 text-[13.5px] leading-relaxed text-stone-600">
-                                            Kembalian tunai terhitung otomatis. Rekening bank atau e-wallet bisa lebih dari satu dan dipilih kasir saat menerima pembayaran.
-                                        </dd>
-                                    </div>
-                                    <div className="py-4">
-                                        <dt className="text-[14.5px] font-bold text-[#1C1410]">
-                                            Cetak Thermal 58 mm &amp; Bagikan ke WhatsApp
-                                        </dt>
-                                        <dd className="mt-1 text-[13.5px] leading-relaxed text-stone-600">
-                                            Data transaksi tersimpan lebih dulu sebelum struk tampil. Lengkap dengan logo outlet dan teks penutup di Paket Starter.
-                                        </dd>
-                                    </div>
-                                    <div className="py-4">
-                                        <dt className="text-[14.5px] font-bold text-[#1C1410]">
-                                            Stok Produk Opsional
-                                        </dt>
-                                        <dd className="mt-1 text-[13.5px] leading-relaxed text-stone-600">
-                                            Nyalakan pantauan stok hanya pada produk yang Anda inginkan. Pengingat muncul otomatis saat persediaan menipis.
-                                        </dd>
-                                    </div>
-                                </dl>
-                            </div>
                         </div>
 
-                        {/* Cerita 2: Kendali Pemilik & Pertumbuhan */}
-                        <div className="grid grid-cols-1 items-center gap-10 lg:grid-cols-12 lg:gap-16">
-                            <div className="order-2 lg:order-1 lg:col-span-6">
-                                <p className="text-[12px] font-semibold tracking-[0.14em] text-[#9A6838] uppercase">
-                                    Laporan &amp; Pertumbuhan
-                                </p>
-                                <h2 className="mt-3 text-[28px] leading-[1.15] font-extrabold tracking-[-0.025em] text-[#1C1410] sm:text-[36px]">
-                                    Pantau omzet dengan tenang, siap berkembang ke tahap berikutnya.
-                                </h2>
-                                <p className="mt-4 text-[15.5px] leading-[1.7] text-stone-600">
-                                    Semua angka harian terangkum jernih — mulai dari porsi metode pembayaran hingga 5 menu terlaris — sementara perubahan harga menu tidak pernah mengubah riwayat laporan lama.
-                                </p>
-
-                                <dl className="mt-8 divide-y divide-stone-200 border-t border-stone-200">
-                                    <div className="py-4">
-                                        <dt className="text-[14.5px] font-bold text-[#1C1410]">
-                                            Hak Akses Pemilik &amp; Kasir Terpisah
-                                        </dt>
-                                        <dd className="mt-1 text-[13.5px] leading-relaxed text-stone-600">
-                                            Pembatalan transaksi (void) hanya dapat dilakukan pemilik dengan konfirmasi password, lengkap dengan catatan alasan.
-                                        </dd>
-                                    </div>
-                                    <div className="py-4">
-                                        <dt className="text-[14.5px] font-bold text-[#1C1410]">
-                                            Satu Sistem dari Kedai Baru hingga Ramai
-                                        </dt>
-                                        <dd className="mt-1 text-[13.5px] leading-relaxed text-stone-600">
-                                            Shift kasir, impor/ekspor data, link toko online pesan antar, member &amp; poin, laporan profit (HPP), hingga KDS tersedia sesuai paket.
-                                        </dd>
-                                    </div>
-                                    <div className="py-4">
-                                        <dt className="text-[14.5px] font-bold text-[#1C1410]">
-                                            Web Hari Ini, Aplikasi Android Berikutnya
-                                        </dt>
-                                        <dd className="mt-1 text-[13.5px] leading-relaxed text-stone-600">
-                                            Langsung pakai lewat browser di perangkat yang sudah ada, dan siap terhubung ke aplikasi Android dengan PIN 6 digit yang tahan gangguan sinyal.
-                                        </dd>
-                                    </div>
-                                </dl>
+                        {/* Kontrol Navigasi Slider (Titik & Panah) */}
+                        <div className="mt-10 flex items-center justify-between">
+                            <div className="flex items-center gap-2">
+                                {HERO_SLIDES.map((s, idx) => (
+                                    <button
+                                        key={s.id}
+                                        type="button"
+                                        onClick={() => setSlideIndex(idx)}
+                                        aria-label={`Tampilkan slide ${idx + 1}`}
+                                        className={`compact-control h-2.5 rounded-full transition-all ${
+                                            idx === slideIndex ? 'w-9 bg-white' : 'w-2.5 bg-white/40 hover:bg-white/70'
+                                        }`}
+                                    />
+                                ))}
                             </div>
 
-                            <div className="order-1 lg:order-2 lg:col-span-6">
-                                <div className="overflow-hidden rounded-2xl bg-stone-100 shadow-[0_24px_60px_-24px_rgba(28,20,16,0.2)]">
-                                    <img
-                                        src="/images/landing/owner-tablet-cafe.jpg"
-                                        alt="Pemilik kafe memantau laporan harian kedai kopi melalui tablet"
-                                        className="aspect-[16/10] w-full object-cover"
-                                    />
-                                </div>
+                            <div className="flex items-center gap-2">
+                                <button
+                                    type="button"
+                                    onClick={goPrevSlide}
+                                    aria-label="Slide sebelumnya"
+                                    className="compact-control flex h-9 w-9 items-center justify-center rounded-full border border-white/30 bg-white/10 text-white transition hover:bg-white/20"
+                                >
+                                    <ChevronLeft className="h-4 w-4" aria-hidden="true" />
+                                </button>
+                                <button
+                                    type="button"
+                                    onClick={goNextSlide}
+                                    aria-label="Slide berikutnya"
+                                    className="compact-control flex h-9 w-9 items-center justify-center rounded-full border border-white/30 bg-white/10 text-white transition hover:bg-white/20"
+                                >
+                                    <ChevronRight className="h-4 w-4" aria-hidden="true" />
+                                </button>
                             </div>
                         </div>
                     </div>
                 </section>
 
-                {/* HARGA PAKET ELEGAN (BAGIAN 8 PRD) */}
-                <section id="paket" className="border-y border-stone-200/80 bg-[#F8F6F2] py-16 sm:py-24">
-                    <div className="mx-auto max-w-[1200px] px-5 sm:px-8">
-                        <div className="flex flex-col items-start justify-between gap-6 lg:flex-row lg:items-end">
-                            <div className="max-w-[560px]">
-                                <p className="text-[12px] font-semibold tracking-[0.14em] text-[#9A6838] uppercase">
-                                    Harga Paket
+                {/* PITA RINGKAS KEUNGGULAN */}
+                <section className="border-b border-[#EFE6DC] bg-[#FAF6F1]">
+                    <div className="mx-auto grid max-w-[1220px] grid-cols-2 gap-4 px-4 py-5 text-center sm:px-6 md:grid-cols-4 lg:px-8">
+                        {[
+                            { title: 'Gratis Selamanya', desc: 'Paket Pemula tanpa batas waktu' },
+                            { title: '0% Biaya Transaksi', desc: 'QRIS & transfer langsung ke Anda' },
+                            { title: 'Struk 58 mm & WA', desc: 'Cetak thermal atau kirim digital' },
+                            { title: 'Aman Multi-Peran', desc: 'Akses Pemilik & Kasir terpisah' },
+                        ].map((item) => (
+                            <div key={item.title} className="px-2">
+                                <div className="text-[14.5px] font-extrabold text-[#6F451E]">{item.title}</div>
+                                <div className="mt-0.5 text-[12px] font-medium text-[#7C6553]">{item.desc}</div>
+                            </div>
+                        ))}
+                    </div>
+                </section>
+
+                {/* 2. GRID 6 KARTU FITUR UTAMA (3x2 GAYA KASIR PINTAR) */}
+                <section id="fitur" className="bg-white py-16 sm:py-20">
+                    <div className="mx-auto max-w-[1220px] px-4 sm:px-6 lg:px-8">
+                        <div className="mx-auto max-w-[700px] text-center">
+                            <h2 className="text-[28px] leading-tight font-extrabold tracking-[-0.02em] text-[#23140C] sm:text-[34px]">
+                                Fitur Yang Mengintegrasikan Seluruh Operasional Kafe Anda
+                            </h2>
+                            <p className="mt-3 text-[15px] text-[#6D5746]">
+                                Dirancang sederhana agar kasir baru langsung paham dalam hitungan menit tanpa pelatihan panjang.
+                            </p>
+                        </div>
+
+                        <div className="mt-12 grid grid-cols-1 gap-6 md:grid-cols-2 lg:grid-cols-3">
+                            {FEATURE_CARDS.map((card) => {
+                                const Icon = card.icon;
+                                return (
+                                    <div
+                                        key={card.title}
+                                        className="group flex flex-col overflow-hidden rounded-[20px] border border-[#EFE5DA] bg-white shadow-[0_6px_24px_rgba(35,20,12,0.05)] transition duration-200 hover:-translate-y-1 hover:shadow-[0_16px_38px_rgba(122,75,34,0.12)]"
+                                    >
+                                        {/* Header Visual Kartu */}
+                                        <div
+                                            className={`relative flex h-[140px] items-center justify-between bg-gradient-to-br ${card.accentBg} px-6`}
+                                        >
+                                            <div
+                                                className={`flex h-16 w-16 items-center justify-center rounded-2xl bg-white/95 shadow-sm ${card.iconColor}`}
+                                            >
+                                                <Icon className="h-8 w-8" strokeWidth={1.9} aria-hidden="true" />
+                                            </div>
+                                            <span className="rounded-full bg-white/90 px-3 py-1 text-[11.5px] font-bold text-[#7A4B22] shadow-2xs">
+                                                {card.tag}
+                                            </span>
+                                        </div>
+
+                                        {/* Isi Kartu */}
+                                        <div className="flex flex-1 flex-col justify-between p-6">
+                                            <div>
+                                                <h3 className="text-[19px] leading-snug font-extrabold text-[#23140C]">
+                                                    {card.title}
+                                                </h3>
+                                                <p className="mt-2.5 text-[14.5px] leading-relaxed text-[#624E3E]">
+                                                    {card.description}
+                                                </p>
+                                            </div>
+
+                                            <div className="mt-5 pt-2">
+                                                <a
+                                                    href={card.href}
+                                                    className="inline-flex items-center gap-2 text-[14.5px] font-bold text-[#8B5A2B] transition group-hover:gap-3 hover:text-[#6F451E]"
+                                                >
+                                                    <span>Pelajari Selengkapnya</span>
+                                                    <ArrowRight className="h-4 w-4" aria-hidden="true" />
+                                                </a>
+                                            </div>
+                                        </div>
+                                    </div>
+                                );
+                            })}
+                        </div>
+
+                        <div className="mt-12 text-center">
+                            <Link
+                                href={user ? appHref : '/daftar'}
+                                className="inline-flex h-[48px] min-w-[240px] items-center justify-center gap-2 rounded-full bg-gradient-to-r from-[#8B5A2B] to-[#A86F38] px-8 text-[15px] font-bold text-white shadow-[0_10px_26px_rgba(139,90,43,0.28)] transition hover:from-[#7A4B22] hover:to-[#8B5A2B]"
+                            >
+                                <span>{user ? 'Masuk ke Aplikasi' : 'Coba Semua Fitur Gratis'}</span>
+                                <ArrowRight className="h-4 w-4" aria-hidden="true" />
+                            </Link>
+                        </div>
+                    </div>
+                </section>
+
+                {/* 3. COCOK UNTUK BERBAGAI KONSEP KEDAI KOPI */}
+                <section id="segmen" className="border-y border-[#EFE6DC] bg-[#FAF6F1] py-16 sm:py-20">
+                    <div className="mx-auto max-w-[1220px] px-4 sm:px-6 lg:px-8">
+                        <div className="mx-auto max-w-[680px] text-center">
+                            <h2 className="text-[28px] leading-tight font-extrabold tracking-[-0.02em] text-[#23140C] sm:text-[34px]">
+                                Cocok Untuk Berbagai Konsep Kedai Kopi
+                            </h2>
+                            <p className="mt-2.5 text-[15px] text-[#6D5746]">
+                                Baik kedai kopi rumahan, coffee bar cepat saji, maupun kafe dengan tempat duduk dan pastry.
+                            </p>
+                        </div>
+
+                        <div className="mt-10 grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-5">
+                            {CAFE_SEGMENTS.map((seg) => {
+                                const Icon = seg.icon;
+                                return (
+                                    <div
+                                        key={seg.title}
+                                        className="flex flex-col items-center rounded-[18px] border border-[#EAE0D5] bg-white px-5 py-7 text-center shadow-[0_4px_18px_rgba(35,20,12,0.04)] transition duration-200 hover:-translate-y-1 hover:border-[#CFAF8C] hover:shadow-[0_14px_30px_rgba(122,75,34,0.12)]"
+                                    >
+                                        <div className="flex h-14 w-14 items-center justify-center rounded-2xl bg-[#F6EDE3] text-[#8B5A2B]">
+                                            <Icon className="h-7 w-7" aria-hidden="true" />
+                                        </div>
+                                        <h3 className="mt-4 text-[16px] font-extrabold text-[#23140C]">{seg.title}</h3>
+                                        <p className="mt-1.5 text-[13px] leading-relaxed text-[#6E5847]">{seg.subtitle}</p>
+                                    </div>
+                                );
+                            })}
+                        </div>
+                    </div>
+                </section>
+
+                {/* 4. VISUAL HOTSPOT INTERAKTIF ("BERKEMBANG BERSAMA KASIRKOPI") */}
+                <section id="ekosistem" className="bg-white py-16 sm:py-20">
+                    <div className="mx-auto max-w-[1220px] px-4 sm:px-6 lg:px-8">
+                        <div className="mx-auto max-w-[680px] text-center">
+                            <h2 className="text-[28px] leading-tight font-extrabold tracking-[-0.02em] text-[#23140C] sm:text-[34px]">
+                                Berkembang Bersama KasirKopi
+                            </h2>
+                            <p className="mt-2.5 text-[15px] text-[#6D5746]">
+                                Klik titik fitur pada tampilan kedai di bawah untuk melihat bagaimana setiap modul saling terhubung.
+                            </p>
+                        </div>
+
+                        {/* Desktop Visual Hotspot */}
+                        <div className="relative mt-10 hidden overflow-hidden rounded-[26px] border border-[#EAE0D5] bg-[#23140C] shadow-[0_24px_60px_rgba(35,20,12,0.16)] md:block">
+                            <img
+                                src="/images/landing/owner-tablet-cafe.jpg"
+                                alt="Ekosistem fitur KasirKopi di dalam operasional kedai kopi"
+                                className="aspect-[16/9] w-full object-cover opacity-90"
+                            />
+                            <div
+                                aria-hidden="true"
+                                className="absolute inset-0 bg-gradient-to-t from-[#1E120A]/75 via-[#1E120A]/15 to-transparent"
+                            />
+
+                            {/* 5 Tombol Hotspot Melayang */}
+                            {HOTSPOTS.map((spot) => {
+                                const isActive = activeHotspot === spot.id;
+                                return (
+                                    <button
+                                        key={spot.id}
+                                        type="button"
+                                        onClick={() => setActiveHotspot(spot.id)}
+                                        className={`compact-control absolute ${spot.position} inline-flex items-center gap-2 rounded-full px-4 py-2.5 text-[13.5px] font-bold shadow-[0_10px_25px_rgba(24,12,5,0.28)] transition ${
+                                            isActive
+                                                ? 'scale-105 bg-[#8B5A2B] text-white ring-4 ring-white/40'
+                                                : 'bg-white/95 text-[#7A4B22] hover:bg-white'
+                                        }`}
+                                    >
+                                        <PlusCircle className="h-4 w-4 shrink-0" aria-hidden="true" />
+                                        <span>{spot.label}</span>
+                                    </button>
+                                );
+                            })}
+
+                            {/* Panel Detail Hotspot Aktif */}
+                            <div className="absolute right-6 bottom-6 left-6 flex flex-col justify-between gap-4 rounded-2xl border border-white/20 bg-white/95 p-5 shadow-xl backdrop-blur-md lg:flex-row lg:items-center">
+                                <div className="max-w-[700px]">
+                                    <span className="inline-block rounded-full bg-[#F5EAE0] px-2.5 py-0.5 text-[11px] font-bold text-[#7A4B22]">
+                                        {currentHotspotObj.plan}
+                                    </span>
+                                    <h3 className="mt-1.5 text-[18px] font-extrabold text-[#23140C]">
+                                        {currentHotspotObj.title}
+                                    </h3>
+                                    <p className="mt-1 text-[14px] text-[#5D4939]">{currentHotspotObj.description}</p>
+                                </div>
+                                <a
+                                    href="#paket"
+                                    className="inline-flex h-[42px] shrink-0 items-center justify-center gap-2 rounded-full bg-[#8B5A2B] px-5 text-[13.5px] font-bold text-white transition hover:bg-[#6F451E]"
+                                >
+                                    <span>Lihat Paket</span>
+                                    <ArrowRight className="h-4 w-4" aria-hidden="true" />
+                                </a>
+                            </div>
+                        </div>
+
+                        {/* Tampilan Adaptif Mobile untuk Hotspot */}
+                        <div className="mt-8 space-y-3 md:hidden">
+                            <div className="overflow-hidden rounded-2xl border border-[#EAE0D5]">
+                                <img
+                                    src="/images/landing/owner-tablet-cafe.jpg"
+                                    alt="Suasana pemilik kafe menggunakan KasirKopi"
+                                    className="aspect-[16/10] w-full object-cover"
+                                />
+                            </div>
+                            <div className="flex flex-wrap gap-2">
+                                {HOTSPOTS.map((spot) => (
+                                    <button
+                                        key={spot.id}
+                                        type="button"
+                                        onClick={() => setActiveHotspot(spot.id)}
+                                        className={`compact-control rounded-full px-3.5 py-2 text-[12.5px] font-bold transition ${
+                                            activeHotspot === spot.id
+                                                ? 'bg-[#8B5A2B] text-white'
+                                                : 'border border-[#E5D7C7] bg-[#FAF6F1] text-[#5C4432]'
+                                        }`}
+                                    >
+                                        {spot.label}
+                                    </button>
+                                ))}
+                            </div>
+                            <div className="rounded-2xl border border-[#EAE0D5] bg-[#FAF6F1] p-4">
+                                <span className="text-[11px] font-bold text-[#8B5A2B]">{currentHotspotObj.plan}</span>
+                                <h3 className="mt-1 text-[16px] font-extrabold text-[#23140C]">{currentHotspotObj.title}</h3>
+                                <p className="mt-1 text-[13.5px] text-[#5D4939]">{currentHotspotObj.description}</p>
+                            </div>
+                        </div>
+                    </div>
+                </section>
+
+                {/* 5. TAB MODUL BERBENTUK PILL (GAYA KASIR PINTAR #pills-tab) */}
+                <section id="modul" className="border-t border-[#EFE6DC] bg-[#FAF6F1] py-16 sm:py-20">
+                    <div className="mx-auto max-w-[1220px] px-4 sm:px-6 lg:px-8">
+                        <div className="mx-auto max-w-[720px] text-center">
+                            <h2 className="text-[28px] leading-tight font-extrabold tracking-[-0.02em] text-[#23140C] sm:text-[34px]">
+                                Aplikasi Kasir Yang Didesain Untuk Setiap Aspek Kafe
+                            </h2>
+                            <p className="mt-2.5 text-[15px] text-[#6D5746]">
+                                Pilih modul di bawah untuk melihat rincian manfaat bagi operasional harian kedai Anda.
+                            </p>
+                        </div>
+
+                        {/* Bar Pill Tabs */}
+                        <div
+                            role="tablist"
+                            aria-label="Aspek aplikasi KasirKopi"
+                            className="mt-9 flex flex-wrap justify-center gap-2 rounded-2xl border border-[#EAE0D5] bg-white p-2 shadow-xs"
+                        >
+                            {MODULE_TABS.map((tab) => {
+                                const active = activeModule === tab.key;
+                                return (
+                                    <button
+                                        key={tab.key}
+                                        type="button"
+                                        role="tab"
+                                        aria-selected={active}
+                                        onClick={() => setActiveModule(tab.key)}
+                                        className={`compact-control rounded-full px-5 py-2.5 text-[13.5px] font-bold transition ${
+                                            active
+                                                ? 'bg-[#8B5A2B] text-white shadow-sm'
+                                                : 'text-[#5C4635] hover:bg-[#FAF4EC] hover:text-[#23140C]'
+                                        }`}
+                                    >
+                                        {tab.label}
+                                    </button>
+                                );
+                            })}
+                        </div>
+
+                        {/* Konten Tab: Foto Kiri + Checklist Kanan */}
+                        <div className="mt-8 grid grid-cols-1 items-center gap-8 rounded-[24px] border border-[#EAE0D5] bg-white p-6 shadow-[0_12px_36px_rgba(35,20,12,0.06)] sm:p-8 lg:grid-cols-12 lg:p-10">
+                            <div className="lg:col-span-6">
+                                <div className="overflow-hidden rounded-[20px] bg-[#EFE6DC]">
+                                    <img
+                                        src={currentModule.image}
+                                        alt={currentModule.title}
+                                        className="aspect-[16/11] w-full object-cover"
+                                    />
+                                </div>
+                            </div>
+
+                            <div className="lg:col-span-6">
+                                <span className="inline-flex items-center gap-2 rounded-full bg-[#F6EDE3] px-3 py-1 text-[12px] font-bold text-[#7A4B22]">
+                                    <currentModule.icon className="h-3.5 w-3.5" aria-hidden="true" />
+                                    <span>{currentModule.badge}</span>
+                                </span>
+                                <h3 className="mt-3 text-[23px] leading-snug font-extrabold text-[#23140C] sm:text-[26px]">
+                                    {currentModule.title}
+                                </h3>
+
+                                <ul className="mt-5 space-y-3.5">
+                                    {currentModule.points.map((pt) => (
+                                        <li key={pt} className="flex items-start gap-3 text-[15px] text-[#554132]">
+                                            <CheckCircle2
+                                                className="mt-0.5 h-5 w-5 shrink-0 text-[#8B5A2B]"
+                                                aria-hidden="true"
+                                            />
+                                            <span>{pt}</span>
+                                        </li>
+                                    ))}
+                                </ul>
+
+                                <div className="mt-7">
+                                    <Link
+                                        href={user ? appHref : '/daftar'}
+                                        className="inline-flex items-center gap-2 text-[15px] font-bold text-[#8B5A2B] hover:text-[#6F451E]"
+                                    >
+                                        <span>Mulai gunakan sekarang</span>
+                                        <ArrowRight className="h-4 w-4" aria-hidden="true" />
+                                    </Link>
+                                </div>
+                            </div>
+                        </div>
+
+                        {/* Banner Penawaran (bg-offer gaya Kasir Pintar) */}
+                        <div className="mt-10 flex flex-col items-start justify-between gap-5 rounded-[24px] border border-[#E5D3BF] bg-gradient-to-r from-[#F3E4D2] via-[#F8EFE4] to-[#EFE0CE] p-7 sm:p-9 lg:flex-row lg:items-center">
+                            <div>
+                                <h3 className="text-[22px] font-extrabold text-[#23140C] sm:text-[25px]">
+                                    Lihat Penawaran Terbaik Paket KasirKopi
+                                </h3>
+                                <p className="mt-1.5 text-[15px] text-[#5F4938]">
+                                    Diskon bulan pertama hingga 15% atau hemat 20% dengan pembayaran 12 bulan di muka.
                                 </p>
-                                <h2 className="mt-3 text-[28px] leading-[1.15] font-extrabold tracking-[-0.025em] text-[#1C1410] sm:text-[38px]">
-                                    Mulai gratis selamanya, tingkatkan sesuai skala kedai.
+                            </div>
+                            <a
+                                href="#paket"
+                                className="inline-flex h-[48px] shrink-0 items-center justify-center gap-2 rounded-full bg-gradient-to-r from-[#8B5A2B] to-[#A66D36] px-7 text-[15px] font-bold text-white shadow-sm transition hover:from-[#7A4B22] hover:to-[#8B5A2B]"
+                            >
+                                <span>Lihat Penawaran</span>
+                                <ArrowRight className="h-4 w-4" aria-hidden="true" />
+                            </a>
+                        </div>
+                    </div>
+                </section>
+
+                {/* 6. HARGA PAKET RESMI PRD (PEMULA · STARTER · BISNIS) */}
+                <section id="paket" className="bg-white py-16 sm:py-20">
+                    <div className="mx-auto max-w-[1220px] px-4 sm:px-6 lg:px-8">
+                        <div className="flex flex-col items-center justify-between gap-5 text-center lg:flex-row lg:items-end lg:text-left">
+                            <div className="max-w-[580px]">
+                                <h2 className="text-[28px] leading-tight font-extrabold tracking-[-0.02em] text-[#23140C] sm:text-[34px]">
+                                    Pilih Paket Sesuai Kebutuhan Kafe Anda
                                 </h2>
-                                <p className="mt-3 text-[15px] text-stone-600">
-                                    Bebas dipakai lewat web maupun aplikasi Android tanpa batasan jumlah transaksi.
+                                <p className="mt-2.5 text-[15px] text-[#6D5746]">
+                                    Semua paket dapat dipakai di web maupun aplikasi Android tanpa batasan jumlah transaksi.
                                 </p>
                             </div>
 
-                            <div className="inline-flex rounded-lg border border-stone-200 bg-white p-1 text-[13px] font-semibold">
+                            <div className="inline-flex rounded-full border border-[#E5D6C5] bg-[#FAF6F1] p-1 text-[13px] font-bold">
                                 {[
                                     { key: 'monthly', label: 'Bulanan' },
                                     { key: 'semiannual', label: '6 Bulan (-10%)' },
@@ -497,10 +1088,10 @@ export default function Landing() {
                                         key={opt.key}
                                         type="button"
                                         onClick={() => setBillingCycle(opt.key)}
-                                        className={`compact-control rounded-md px-3.5 py-2 transition ${
+                                        className={`compact-control rounded-full px-4 py-2 transition ${
                                             billingCycle === opt.key
-                                                ? 'bg-[#1C1410] text-white'
-                                                : 'text-stone-600 hover:text-[#1C1410]'
+                                                ? 'bg-[#8B5A2B] text-white shadow-xs'
+                                                : 'text-[#5C4635] hover:text-[#23140C]'
                                         }`}
                                     >
                                         {opt.label}
@@ -509,56 +1100,51 @@ export default function Landing() {
                             </div>
                         </div>
 
-                        <div className="mt-12 grid grid-cols-1 gap-6 lg:grid-cols-3">
+                        <div className="mt-10 grid grid-cols-1 gap-6 lg:grid-cols-3">
                             {PACKAGES.map((pkg) => {
                                 const priceInfo = pkg.prices[billingCycle];
                                 return (
                                     <div
                                         key={pkg.key}
-                                        className={`flex flex-col justify-between rounded-2xl bg-white p-7 sm:p-8 ${
+                                        className={`flex flex-col justify-between rounded-[22px] p-7 transition ${
                                             pkg.featured
-                                                ? 'border border-[#1C1410] shadow-[0_24px_60px_-24px_rgba(28,20,16,0.2)] ring-1 ring-[#1C1410]/10'
-                                                : 'border border-stone-200/90'
+                                                ? 'border-2 border-[#8B5A2B] bg-[#FFFDF9] shadow-[0_20px_50px_rgba(139,90,43,0.16)]'
+                                                : 'border border-[#EAE0D5] bg-white shadow-[0_6px_22px_rgba(35,20,12,0.04)]'
                                         }`}
                                     >
                                         <div>
                                             <div className="flex items-center justify-between gap-2">
-                                                <h3 className="text-[20px] font-bold tracking-tight text-[#1C1410]">
-                                                    {pkg.name}
-                                                </h3>
+                                                <h3 className="text-[22px] font-extrabold text-[#23140C]">{pkg.name}</h3>
                                                 {pkg.badge && (
-                                                    <span className="rounded-md bg-[#F5EDE4] px-2.5 py-1 text-[11px] font-semibold text-[#8B5A2B]">
+                                                    <span className="rounded-full bg-[#8B5A2B] px-3 py-1 text-[11px] font-bold text-white">
                                                         {pkg.badge}
                                                     </span>
                                                 )}
                                             </div>
-                                            <p className="mt-2.5 text-[13.5px] leading-relaxed text-stone-600">
-                                                {pkg.tagline}
-                                            </p>
+                                            <p className="mt-2 text-[13.5px] leading-relaxed text-[#6E5847]">{pkg.tagline}</p>
 
-                                            <div className="mt-6 border-y border-stone-100 py-6">
+                                            <div className="mt-5 border-y border-[#F0E6DC] py-5">
                                                 <div className="flex items-baseline gap-1">
-                                                    <span className="text-[34px] leading-none font-extrabold tracking-[-0.03em] tabular-nums text-[#1C1410]">
+                                                    <span className="text-[34px] leading-none font-extrabold tracking-tight tabular-nums text-[#23140C]">
                                                         {priceInfo.main}
                                                     </span>
                                                     {priceInfo.unit && (
-                                                        <span className="text-[13.5px] font-medium text-stone-500">
+                                                        <span className="text-[13.5px] font-semibold text-[#7C6553]">
                                                             {priceInfo.unit}
                                                         </span>
                                                     )}
                                                 </div>
-                                                <p className="mt-2 text-[12.5px] font-medium text-[#9A6838]">
-                                                    {priceInfo.sub}
-                                                </p>
-                                                <p className="mt-1 text-[12px] font-medium text-stone-500">
-                                                    {pkg.users}
-                                                </p>
+                                                <p className="mt-2 text-[12.5px] font-bold text-[#8B5A2B]">{priceInfo.sub}</p>
+                                                <p className="mt-1 text-[12.5px] font-semibold text-[#6D5746]">{pkg.users}</p>
                                             </div>
 
-                                            <ul className="mt-6 space-y-3 text-[13.5px] text-stone-700">
+                                            <ul className="mt-5 space-y-2.5 text-[14px] text-[#463325]">
                                                 {pkg.features.map((feat) => (
                                                     <li key={feat} className="flex items-start gap-2.5">
-                                                        <Check className="mt-0.5 h-4 w-4 shrink-0 text-[#9A6838]" aria-hidden="true" />
+                                                        <CheckCircle2
+                                                            className="mt-0.5 h-4 w-4 shrink-0 text-[#8B5A2B]"
+                                                            aria-hidden="true"
+                                                        />
                                                         <span>{feat}</span>
                                                     </li>
                                                 ))}
@@ -567,10 +1153,10 @@ export default function Landing() {
 
                                         <Link
                                             href={user ? appHref : '/daftar'}
-                                            className={`mt-8 flex h-[44px] w-full items-center justify-center rounded-lg text-[14px] font-semibold transition ${
+                                            className={`mt-7 flex h-[46px] w-full items-center justify-center rounded-full text-[14.5px] font-bold transition ${
                                                 pkg.featured
-                                                    ? 'bg-[#1C1410] text-white hover:bg-[#32241D]'
-                                                    : 'border border-stone-300 bg-white text-[#1C1410] hover:border-stone-400 hover:bg-stone-50'
+                                                    ? 'bg-gradient-to-r from-[#8B5A2B] to-[#A66D36] text-white shadow-sm hover:from-[#7A4B22] hover:to-[#8B5A2B]'
+                                                    : 'border border-[#8B5A2B] bg-white text-[#8B5A2B] hover:bg-[#8B5A2B] hover:text-white'
                                             }`}
                                         >
                                             {pkg.cta}
@@ -580,17 +1166,18 @@ export default function Landing() {
                             })}
                         </div>
 
-                        <div className="mt-10 text-center">
+                        {/* Tombol Perbandingan Lengkap */}
+                        <div className="mt-9 text-center">
                             <button
                                 type="button"
                                 onClick={() => setShowComparison((prev) => !prev)}
-                                className="inline-flex items-center gap-2 text-[13.5px] font-semibold text-stone-700 underline decoration-stone-300 underline-offset-8 transition hover:text-[#1C1410] hover:decoration-[#1C1410]"
+                                className="inline-flex items-center gap-2 rounded-full border border-[#DFCEBC] bg-[#FAF6F1] px-6 py-2.5 text-[13.5px] font-bold text-[#6F451E] transition hover:bg-[#F3E8DC]"
                             >
                                 <span>
-                                    {showComparison ? 'Sembunyikan perbandingan fitur' : 'Lihat perbandingan fitur lengkap'}
+                                    {showComparison ? 'Sembunyikan Perbandingan Fitur' : 'Lihat Perbandingan Fitur Lengkap'}
                                 </span>
                                 <ChevronDown
-                                    className={`h-4 w-4 transition-transform duration-150 ${showComparison ? 'rotate-180' : ''}`}
+                                    className={`h-4 w-4 transition-transform ${showComparison ? 'rotate-180' : ''}`}
                                     aria-hidden="true"
                                 />
                             </button>
@@ -601,27 +1188,27 @@ export default function Landing() {
                                 role="region"
                                 aria-label="Tabel perbandingan fitur paket KasirKopi"
                                 tabIndex={0}
-                                className="mt-8 overflow-x-auto rounded-2xl border border-stone-200 bg-white"
+                                className="mt-6 overflow-x-auto rounded-[20px] border border-[#EAE0D5] bg-white shadow-xs"
                             >
                                 <table className="w-full min-w-[620px] border-collapse text-left text-[13.5px]">
                                     <thead>
-                                        <tr className="border-b border-stone-200 text-[12px] font-semibold tracking-wider text-stone-500 uppercase">
-                                            <th className="px-6 py-4">Fitur</th>
+                                        <tr className="border-b border-[#EAE0D5] bg-[#FAF6F1] text-[12px] font-bold text-[#6E5847] uppercase">
+                                            <th className="px-6 py-4">Fitur KasirKopi</th>
                                             <th className="px-4 py-4 text-center">Pemula</th>
-                                            <th className="px-4 py-4 text-center text-[#1C1410]">Starter</th>
+                                            <th className="px-4 py-4 text-center text-[#8B5A2B]">Starter</th>
                                             <th className="px-4 py-4 text-center">Bisnis</th>
                                         </tr>
                                     </thead>
-                                    <tbody className="divide-y divide-stone-100">
+                                    <tbody className="divide-y divide-[#F2E9DF]">
                                         {COMPARISON_ROWS.map((row) => (
-                                            <tr key={row.feature}>
-                                                <td className="px-6 py-3.5 font-medium text-stone-800">{row.feature}</td>
+                                            <tr key={row.feature} className="hover:bg-[#FCF9F5]">
+                                                <td className="px-6 py-3.5 font-semibold text-[#23140C]">{row.feature}</td>
                                                 {['pemula', 'starter', 'bisnis'].map((tier) => (
                                                     <td key={tier} className="px-4 py-3.5 text-center">
                                                         {row[tier] ? (
-                                                            <Check className="mx-auto h-4 w-4 text-[#1C1410]" aria-label="Termasuk" />
+                                                            <Check className="mx-auto h-4 w-4 text-[#15803D]" aria-label="Termasuk" />
                                                         ) : (
-                                                            <span className="inline-flex items-center gap-1 text-[12px] text-stone-400">
+                                                            <span className="inline-flex items-center gap-1 text-[12px] text-[#9A8574]">
                                                                 <Lock className="h-3 w-3" aria-hidden="true" />
                                                                 Terkunci
                                                             </span>
@@ -637,44 +1224,46 @@ export default function Landing() {
                     </div>
                 </section>
 
-                {/* TANYA JAWAB BERSIH */}
-                <section id="faq" className="bg-white py-16 sm:py-24">
-                    <div className="mx-auto grid max-w-[1200px] grid-cols-1 gap-10 px-5 sm:px-8 lg:grid-cols-12">
-                        <div className="lg:col-span-4">
-                            <p className="text-[12px] font-semibold tracking-[0.14em] text-[#9A6838] uppercase">
-                                Tanya Jawab
-                            </p>
-                            <h2 className="mt-3 text-[28px] leading-[1.15] font-extrabold tracking-[-0.025em] text-[#1C1410] sm:text-[32px]">
-                                Pertanyaan umum sebelum memulai.
+                {/* 7. TANYA JAWAB (FAQ) */}
+                <section id="faq" className="border-t border-[#EFE6DC] bg-[#FAF6F1] py-16 sm:py-20">
+                    <div className="mx-auto max-w-[880px] px-4 sm:px-6 lg:px-8">
+                        <div className="text-center">
+                            <h2 className="text-[28px] leading-tight font-extrabold tracking-[-0.02em] text-[#23140C] sm:text-[34px]">
+                                Pertanyaan Yang Sering Diajukan
                             </h2>
-                            <p className="mt-3 text-[14.5px] leading-relaxed text-stone-600">
-                                Anda dapat langsung mencoba Paket Pemula secara gratis tanpa komitmen apa pun.
+                            <p className="mt-2.5 text-[15px] text-[#6D5746]">
+                                Jawaban singkat mengenai paket gratis, pembayaran, perangkat, dan keamanan akun.
                             </p>
                         </div>
 
-                        <div className="divide-y divide-stone-200 border-y border-stone-200 lg:col-span-8">
+                        <div className="mt-10 space-y-3">
                             {FAQS.map((item, idx) => {
                                 const isOpen = openFaq === idx;
                                 return (
-                                    <div key={item.q}>
+                                    <div
+                                        key={item.q}
+                                        className="overflow-hidden rounded-2xl border border-[#EAE0D5] bg-white shadow-2xs"
+                                    >
                                         <button
                                             type="button"
                                             onClick={() => setOpenFaq(isOpen ? -1 : idx)}
                                             aria-expanded={isOpen}
-                                            className="flex w-full items-center justify-between gap-4 py-5 text-left"
+                                            className="flex w-full items-center justify-between gap-4 px-6 py-4 text-left"
                                         >
-                                            <span className="text-[15.5px] font-semibold text-[#1C1410]">{item.q}</span>
+                                            <span className="text-[15px] font-bold text-[#23140C] sm:text-[16px]">
+                                                {item.q}
+                                            </span>
                                             <ChevronDown
-                                                className={`h-5 w-5 shrink-0 text-stone-400 transition-transform duration-150 ${
-                                                    isOpen ? 'rotate-180 text-[#1C1410]' : ''
+                                                className={`h-5 w-5 shrink-0 text-[#8B5A2B] transition-transform duration-150 ${
+                                                    isOpen ? 'rotate-180' : ''
                                                 }`}
                                                 aria-hidden="true"
                                             />
                                         </button>
                                         {isOpen && (
-                                            <p className="pb-6 pr-8 text-[14.5px] leading-[1.7] text-stone-600">
+                                            <div className="border-t border-[#F3EAE0] px-6 py-4 text-[14.5px] leading-relaxed text-[#5E4A3A]">
                                                 {item.a}
-                                            </p>
+                                            </div>
                                         )}
                                     </div>
                                 );
@@ -683,67 +1272,136 @@ export default function Landing() {
                     </div>
                 </section>
 
-                {/* AJAKAN PENUTUP BERSIH & ELEGAN */}
-                <section className="border-t border-stone-200/80 bg-[#1C1410] py-16 text-white sm:py-20">
-                    <div className="mx-auto flex max-w-[1200px] flex-col items-start justify-between gap-8 px-5 sm:px-8 lg:flex-row lg:items-center">
-                        <div className="max-w-[580px]">
-                            <p className="text-[12px] font-semibold tracking-[0.14em] text-[#D7A36B] uppercase">
-                                Siap Digunakan Hari Ini
-                            </p>
-                            <h2 className="mt-3 text-[28px] leading-[1.15] font-extrabold tracking-[-0.025em] sm:text-[36px]">
-                                Mulai rapikan operasional kasir kedai kopi Anda sekarang.
+                {/* 8. BANNER AJAKAN BAWAH (GAYA CTA PENUTUP KASIR PINTAR · TEMA KOPI TERANG) */}
+                <section className="relative overflow-hidden bg-gradient-to-r from-[#F4E6D6] via-[#FAF3EA] to-[#EEDAC4] py-16 sm:py-20">
+                    <div className="mx-auto grid max-w-[1220px] grid-cols-1 items-center gap-10 px-4 sm:px-6 lg:grid-cols-12 lg:px-8">
+                        <div className="lg:col-span-6">
+                            <h2 className="text-[32px] leading-[1.15] font-extrabold tracking-[-0.02em] text-[#23140C] sm:text-[40px]">
+                                Mulai Bisnis Kafe Lebih Rapi Bersama KasirKopi
                             </h2>
-                            <p className="mt-3 text-[15px] leading-relaxed text-stone-300">
-                                Daftar outlet Anda dalam 3 langkah singkat dan mulai gratis selamanya di Paket Pemula.
+                            <p className="mt-4 text-[16px] leading-relaxed text-[#5B4535]">
+                                Jalankan operasional kasir lebih cepat dan terkendali. Daftar akun outlet Anda dan gunakan Paket Pemula <strong>gratis selamanya</strong> tanpa syarat.
                             </p>
+                            <div className="mt-7 flex flex-wrap items-center gap-3.5">
+                                <Link
+                                    href={user ? appHref : '/daftar'}
+                                    className="inline-flex h-[50px] items-center justify-center gap-2 rounded-full bg-gradient-to-r from-[#8B5A2B] to-[#A86F38] px-8 text-[15.5px] font-bold text-white shadow-[0_12px_28px_rgba(139,90,43,0.3)] transition hover:from-[#7A4B22] hover:to-[#8B5A2B]"
+                                >
+                                    <span>{user ? 'Buka Aplikasi' : 'Coba Gratis Sekarang'}</span>
+                                    <ArrowRight className="h-4 w-4" aria-hidden="true" />
+                                </Link>
+                                {!user && (
+                                    <Link
+                                        href="/masuk"
+                                        className="inline-flex h-[50px] items-center justify-center rounded-full border border-[#8B5A2B] bg-white px-7 text-[15px] font-bold text-[#8B5A2B] transition hover:bg-[#8B5A2B] hover:text-white"
+                                    >
+                                        Masuk Akun
+                                    </Link>
+                                )}
+                            </div>
                         </div>
 
-                        <div className="flex w-full flex-col gap-3 sm:w-auto sm:flex-row">
-                            <Link
-                                href={user ? appHref : '/daftar'}
-                                className="inline-flex h-[48px] items-center justify-center gap-2 rounded-lg bg-white px-6 text-[14.5px] font-semibold text-[#1C1410] transition hover:bg-stone-100"
-                            >
-                                <span>{user ? 'Buka Aplikasi' : 'Daftar Outlet Gratis'}</span>
-                                <ArrowRight className="h-4 w-4" aria-hidden="true" />
-                            </Link>
-                            {!user && (
-                                <Link
-                                    href="/masuk"
-                                    className="inline-flex h-[48px] items-center justify-center rounded-lg border border-white/25 px-6 text-[14.5px] font-semibold text-white transition hover:bg-white/10"
-                                >
-                                    Masuk
-                                </Link>
-                            )}
+                        <div className="lg:col-span-6">
+                            <div className="overflow-hidden rounded-[24px] border-4 border-white shadow-[0_22px_50px_rgba(35,20,12,0.14)]">
+                                <img
+                                    src="/images/landing/receipt-thermal-craft.jpg"
+                                    alt="Es kopi susu gula aren dan printer struk thermal 58 mm KasirKopi"
+                                    className="aspect-[16/10] w-full object-cover"
+                                />
+                            </div>
                         </div>
                     </div>
                 </section>
             </main>
 
-            {/* Footer Ringkas & Rapi */}
-            <footer className="bg-white py-10">
-                <div className="mx-auto flex max-w-[1200px] flex-col justify-between gap-6 px-5 sm:flex-row sm:items-center sm:px-8">
-                    <div>
-                        <BrandLogo size={23} textClassName="text-[16.5px]" />
-                        <p className="mt-2 text-[13px] text-stone-500">
-                            Sistem kasir khusus kafe dan kedai kopi Indonesia.
-                        </p>
+            {/* 9. FOOTER COKLAT KOPI MULTI-KOLOM (GAYA KASIR PINTAR) */}
+            <footer className="bg-[#5C3718] text-white">
+                <div className="mx-auto max-w-[1220px] px-4 py-14 sm:px-6 lg:px-8">
+                    <div className="grid grid-cols-1 gap-10 sm:grid-cols-2 lg:grid-cols-12">
+                        <div className="lg:col-span-4">
+                            <BrandLogo size={28} textClassName="text-[20px]" inverted />
+                            <p className="mt-4 max-w-[320px] text-[13.5px] leading-relaxed text-[#EAD8C5]">
+                                Aplikasi kasir (POS) khusus kafe dan kedai kopi Indonesia — cepat di meja bar, dana langsung ke rekening Anda, dan laporan harian selalu jelas.
+                            </p>
+                        </div>
+
+                        <div className="lg:col-span-2">
+                            <h3 className="text-[14.5px] font-bold text-white">KasirKopi</h3>
+                            <ul className="mt-3.5 space-y-2.5 text-[13.5px] text-[#E6D2BC]">
+                                <li>
+                                    <a href="#fitur" className="transition hover:text-white">
+                                        Fitur Lengkap
+                                    </a>
+                                </li>
+                                <li>
+                                    <a href="#segmen" className="transition hover:text-white">
+                                        Untuk Kedai Kopi
+                                    </a>
+                                </li>
+                                <li>
+                                    <a href="#ekosistem" className="transition hover:text-white">
+                                        Ekosistem
+                                    </a>
+                                </li>
+                                <li>
+                                    <a href="#faq" className="transition hover:text-white">
+                                        Tanya Jawab
+                                    </a>
+                                </li>
+                            </ul>
+                        </div>
+
+                        <div className="lg:col-span-3">
+                            <h3 className="text-[14.5px] font-bold text-white">Modul Utama</h3>
+                            <ul className="mt-3.5 space-y-2.5 text-[13.5px] text-[#E6D2BC]">
+                                <li>
+                                    <a href="#modul" className="transition hover:text-white">
+                                        Layar Kasir &amp; Keranjang
+                                    </a>
+                                </li>
+                                <li>
+                                    <a href="#modul" className="transition hover:text-white">
+                                        Tunai, QRIS Statis &amp; Transfer
+                                    </a>
+                                </li>
+                                <li>
+                                    <a href="#modul" className="transition hover:text-white">
+                                        Struk Thermal 58 mm &amp; WhatsApp
+                                    </a>
+                                </li>
+                                <li>
+                                    <a href="#paket" className="transition hover:text-white">
+                                        Toko Online, Member &amp; KDS
+                                    </a>
+                                </li>
+                            </ul>
+                        </div>
+
+                        <div className="lg:col-span-3">
+                            <h3 className="text-[14.5px] font-bold text-white">Mulai Sekarang</h3>
+                            <p className="mt-3.5 text-[13.5px] leading-relaxed text-[#E6D2BC]">
+                                Paket Pemula gratis selamanya. Siap dipakai di browser HP, tablet, maupun komputer.
+                            </p>
+                            <div className="mt-4 flex flex-wrap gap-2.5">
+                                <Link
+                                    href="/daftar"
+                                    className="inline-flex h-[40px] items-center rounded-full bg-white px-5 text-[13px] font-extrabold text-[#5C3718] transition hover:bg-[#FDF6EE]"
+                                >
+                                    Daftar Gratis
+                                </Link>
+                                <Link
+                                    href="/masuk"
+                                    className="inline-flex h-[40px] items-center rounded-full border border-white/40 px-5 text-[13px] font-bold text-white transition hover:bg-white/10"
+                                >
+                                    Masuk
+                                </Link>
+                            </div>
+                        </div>
                     </div>
-                    <div className="flex flex-wrap items-center gap-6 text-[13px] font-medium text-stone-600">
-                        <a href="#keunggulan" className="hover:text-[#1C1410]">
-                            Keunggulan
-                        </a>
-                        <a href="#operasional" className="hover:text-[#1C1410]">
-                            Operasional
-                        </a>
-                        <a href="#paket" className="hover:text-[#1C1410]">
-                            Harga Paket
-                        </a>
-                        <Link href="/masuk" className="hover:text-[#1C1410]">
-                            Masuk
-                        </Link>
-                        <Link href="/daftar" className="font-semibold text-[#1C1410] hover:underline">
-                            Mulai Gratis
-                        </Link>
+
+                    <div className="mt-12 flex flex-col items-center justify-between gap-3 border-t border-white/15 pt-6 text-[13px] text-[#DEC7B0] sm:flex-row">
+                        <p>Hak Cipta &copy; 2026 KasirKopi. Dirancang untuk kafe dan kedai kopi Indonesia.</p>
+                        <p>Web (Fase 1) &middot; Aplikasi Android (Fase 2)</p>
                     </div>
                 </div>
             </footer>
