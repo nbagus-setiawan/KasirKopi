@@ -22,7 +22,7 @@ class SubscriptionPaymentTest extends TestCase
         $response->assertRedirect('/masuk');
     }
 
-    public function test_guest_can_open_starter_checkout_and_submit_payment_proof_without_auto_login(): void
+    public function test_guest_can_submit_starter_checkout_with_buyer_identity_only(): void
     {
         Storage::fake('public');
 
@@ -46,16 +46,16 @@ class SubscriptionPaymentTest extends TestCase
         $invoice = SubscriptionInvoice::where('email', 'budi@kopisenja.id')->firstOrFail();
 
         $response->assertRedirect("/paket/status/{$invoice->id}");
-        $this->assertGuest(); // Belum auto-login; menunggu konfirmasi admin & email notifikasi login
+        $this->assertGuest();
         $this->assertSame('starter', $invoice->plan);
         $this->assertSame('semiannual', $invoice->billing_cycle);
+        $this->assertSame('081234567890', $invoice->buyer_phone);
         $this->assertSame(810000, $invoice->base_amount);
         $this->assertSame(810234, $invoice->total_amount);
         $this->assertSame(SubscriptionInvoice::STATUS_WAITING, $invoice->status);
         $this->assertNotNull($invoice->pending_unique_key);
         Storage::disk('public')->assertExists($invoice->proof_image_path);
 
-        // Halaman status tagihan dapat dilihat oleh sesi pengirim
         $this->get("/paket/status/{$invoice->id}")->assertOk();
     }
 
@@ -84,7 +84,6 @@ class SubscriptionPaymentTest extends TestCase
         $response->assertRedirect("/paket/status/{$invoice->id}");
         $this->assertSame(212500 + 512, $invoice->total_amount);
 
-        // Konfirmasi oleh admin mengaktifkan paket outlet & mengosongkan kunci kode unik
         app(SubscriptionService::class)->confirmInvoice($invoice);
 
         $invoice->refresh();

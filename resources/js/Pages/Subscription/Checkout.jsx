@@ -1,16 +1,21 @@
-import { useRef, useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { Head, Link, useForm, usePage } from '@inertiajs/react';
 import {
     ArrowLeft,
+    ArrowRight,
+    Building2,
     Check,
     CheckCircle2,
     Copy,
     CreditCard,
     Image as ImageIcon,
     Landmark,
+    Lock,
     Mail,
+    Phone,
     ShieldCheck,
     Upload,
+    User as UserIcon,
     Wallet,
 } from 'lucide-react';
 import BrandLogo from '../../Components/BrandLogo';
@@ -18,10 +23,42 @@ import { formatRupiah } from '../../utils/format';
 import { kasirToast } from '../../utils/swal';
 
 const CYCLE_OPTIONS = [
-    { key: 'monthly', label: 'Bulanan' },
-    { key: 'semiannual', label: '6 Bulan (-10%)' },
-    { key: 'annual', label: '12 Bulan (-20%)' },
+    { key: 'monthly', label: '1 Bulan', badge: 'Promo Bln 1' },
+    { key: 'semiannual', label: '6 Bulan', badge: 'Hemat 10%' },
+    { key: 'annual', label: '12 Bulan', badge: 'Hemat 20%' },
 ];
+
+const PLAN_HIGHLIGHTS = {
+    starter: [
+        '1 Pemilik + Akun Kasir karyawan',
+        'Diskon transaksi & logo di struk 58 mm',
+        'Laporan harian, stok opsional, & shift kasir',
+        'Link toko online, ekspor/impor, & chat admin',
+    ],
+    bisnis: [
+        '1 Pemilik + hingga 10 Akun Kasir',
+        'Seluruh fitur Starter + laporan profit (HPP)',
+        'Member pelanggan, poin belanja, & voucher',
+        'Kitchen Display System (KDS) & chat prioritas',
+    ],
+};
+
+const CHANNEL_STYLE = {
+    dana: { code: 'DANA', color: 'bg-[#E8F4FD] text-[#0B66C3]', icon: Wallet },
+    seabank: { code: 'SB', color: 'bg-[#FFF0E5] text-[#D45500]', icon: CreditCard },
+    bni: { code: 'BNI', color: 'bg-[#FFF3E0] text-[#B45309]', icon: Landmark },
+};
+
+function splitRupiahWithUnique(totalAmount) {
+    const formatted = formatRupiah(totalAmount);
+    if (formatted.length <= 3) {
+        return { prefix: '', tail: formatted };
+    }
+    return {
+        prefix: formatted.slice(0, -3),
+        tail: formatted.slice(-3),
+    };
+}
 
 export default function SubscriptionCheckout({
     initialPlan = 'starter',
@@ -36,6 +73,8 @@ export default function SubscriptionCheckout({
     const isLoggedInOwner = Boolean(user && user.role === 'owner');
 
     const proofInputRef = useRef(null);
+    const [step, setStep] = useState(1);
+    const [stepError, setStepError] = useState('');
     const [proofPreview, setProofPreview] = useState(null);
 
     const { data, setData, post, processing, errors } = useForm({
@@ -43,12 +82,21 @@ export default function SubscriptionCheckout({
         billing_cycle: initialCycle,
         payment_channel: channels[0]?.key || 'dana',
         unique_code: suggestedUniqueCode,
-        proof_image: null,
         owner_name: user?.name || '',
         email: user?.email || '',
         buyer_phone: '',
         outlet_name: outlet?.name || '',
+        proof_image: null,
     });
+
+    // Jika backend mengembalikan error pada kolom identitas pembeli, kembali ke Langkah 1 otomatis
+    useEffect(() => {
+        if (errors.owner_name || errors.email || errors.buyer_phone || errors.outlet_name) {
+            setStep(1);
+        } else if (errors.proof_image || errors.payment_channel) {
+            setStep(2);
+        }
+    }, [errors]);
 
     const activePackage = paidPackages[data.plan] || paidPackages.starter;
     const activeCycle = activePackage?.cycles?.[data.billing_cycle] || activePackage?.cycles?.monthly;
@@ -59,6 +107,7 @@ export default function SubscriptionCheckout({
     const discountAmount = Math.max(0, normalAmount - promoAmount);
     const uniqueCode = Number(data.unique_code || 0);
     const exactTotal = promoAmount + uniqueCode;
+    const splitExact = splitRupiahWithUnique(exactTotal);
 
     const handleCopy = async (text, label) => {
         try {
@@ -67,6 +116,30 @@ export default function SubscriptionCheckout({
         } catch {
             kasirToast.fire({ icon: 'info', iconColor: '#8B5A2B', title: `Silakan salin manual: ${text}` });
         }
+    };
+
+    const handleContinueToPayment = () => {
+        setStepError('');
+
+        if (!data.owner_name.trim()) {
+            setStepError('Masukkan nama lengkap pembeli terlebih dahulu.');
+            return;
+        }
+        if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(data.email.trim())) {
+            setStepError('Masukkan alamat email aktif yang valid untuk menerima notifikasi aktivasi.');
+            return;
+        }
+        if (data.buyer_phone.replace(/\D/g, '').length < 9) {
+            setStepError('Masukkan nomor WhatsApp aktif minimal 9 digit.');
+            return;
+        }
+        if (!data.outlet_name.trim()) {
+            setStepError('Masukkan nama kedai atau kafe Anda.');
+            return;
+        }
+
+        setStep(2);
+        window.scrollTo({ top: 0, behavior: 'smooth' });
     };
 
     const handleSelectProof = (e) => {
@@ -80,6 +153,11 @@ export default function SubscriptionCheckout({
 
     const handleSubmit = (e) => {
         e.preventDefault();
+        if (step === 1) {
+            handleContinueToPayment();
+            return;
+        }
+
         post('/paket/bayar', {
             forceFormData: true,
             preserveScroll: true,
@@ -87,417 +165,635 @@ export default function SubscriptionCheckout({
     };
 
     return (
-        <div className="min-h-dvh bg-[#FAF6F1] text-[#23140C]">
-            <Head title={`Pembayaran Paket ${activePackage?.name || 'Starter'}`} />
+        <div className="min-h-dvh bg-[#F6F4F0] text-[#1D130D]">
+            <Head title={`Checkout Paket ${activePackage?.name || 'Starter'}`} />
 
-            {/* Header Ringkas */}
-            <header className="sticky top-0 z-30 border-b border-[#EAE0D5] bg-white/95 backdrop-blur-md">
-                <div className="mx-auto flex h-[66px] max-w-[1140px] items-center justify-between gap-4 px-4 sm:px-6">
-                    <Link href="/" className="inline-flex items-center gap-2 focus:outline-none">
-                        <BrandLogo size={26} textClassName="text-[18.5px]" />
+            {/* Header Checkout Bersih dengan Indikator 3 Langkah */}
+            <header className="sticky top-0 z-30 border-b border-[#E6DDD3] bg-white/95 backdrop-blur-md">
+                <div className="mx-auto flex h-[68px] max-w-[1160px] items-center justify-between gap-4 px-4 sm:px-6">
+                    <Link href="/" className="inline-flex shrink-0 items-center focus:outline-none">
+                        <BrandLogo size={25} textClassName="text-[18px]" />
                     </Link>
 
-                    <div className="flex items-center gap-3">
-                        <Link
-                            href={isLoggedInOwner ? '/dashboard' : '/'}
-                            className="inline-flex items-center gap-1.5 rounded-lg px-3 py-2 text-[13.5px] font-semibold text-[#5E4A3A] transition hover:bg-[#FAF4EC] hover:text-[#23140C]"
-                        >
-                            <ArrowLeft className="h-4 w-4" aria-hidden="true" />
-                            <span>{isLoggedInOwner ? 'Kembali ke Dashboard' : 'Kembali ke Beranda'}</span>
-                        </Link>
-                    </div>
+                    {/* Indikator Langkah Desktop */}
+                    <ol className="hidden items-center gap-3 text-[13px] md:flex" aria-label="Tahapan pembayaran">
+                        {[
+                            { num: 1, label: 'Identitas Pembeli' },
+                            { num: 2, label: 'Transfer & Bukti' },
+                            { num: 3, label: 'Konfirmasi' },
+                        ].map((item, idx) => {
+                            const done = step > item.num;
+                            const active = step === item.num;
+                            return (
+                                <li key={item.num} className="flex items-center gap-3">
+                                    <div className="flex items-center gap-2">
+                                        <span
+                                            className={`flex h-6 w-6 items-center justify-center rounded-full text-[11.5px] font-bold ${
+                                                done
+                                                    ? 'bg-[#15803D] text-white'
+                                                    : active
+                                                      ? 'bg-[#7C4D25] text-white'
+                                                      : 'bg-[#EDE6DD] text-[#8B7665]'
+                                            }`}
+                                        >
+                                            {done ? <Check className="h-3.5 w-3.5" aria-hidden="true" /> : item.num}
+                                        </span>
+                                        <span
+                                            className={`font-semibold ${
+                                                active || done ? 'text-[#1D130D]' : 'text-[#968374]'
+                                            }`}
+                                        >
+                                            {item.label}
+                                        </span>
+                                    </div>
+                                    {idx < 2 && <span className="h-px w-8 bg-[#DDD2C5]" aria-hidden="true" />}
+                                </li>
+                            );
+                        })}
+                    </ol>
+
+                    <Link
+                        href={isLoggedInOwner ? '/dashboard' : '/'}
+                        className="inline-flex items-center gap-1.5 rounded-lg px-3 py-2 text-[13px] font-semibold text-[#5E4A3A] transition hover:bg-[#F5EFE8] hover:text-[#1D130D]"
+                    >
+                        <ArrowLeft className="h-4 w-4" aria-hidden="true" />
+                        <span className="hidden sm:inline">{isLoggedInOwner ? 'Dashboard' : 'Beranda'}</span>
+                    </Link>
+                </div>
+
+                {/* Indikator Langkah Mobile */}
+                <div className="flex items-center justify-center gap-2 border-t border-[#F0E8DF] bg-[#FCFBF9] px-4 py-2 text-[12px] font-semibold md:hidden">
+                    <span className={step === 1 ? 'text-[#7C4D25]' : 'text-[#15803D]'}>1. Identitas</span>
+                    <span className="text-[#C9B9A7]">&rarr;</span>
+                    <span className={step === 2 ? 'text-[#7C4D25]' : 'text-[#968374]'}>2. Transfer &amp; Bukti</span>
+                    <span className="text-[#C9B9A7]">&rarr;</span>
+                    <span className="text-[#968374]">3. Konfirmasi</span>
                 </div>
             </header>
 
-            <main className="mx-auto max-w-[1140px] px-4 py-7 sm:px-6 sm:py-10">
-                <div className="mb-6">
-                    <span className="inline-flex items-center gap-1.5 rounded-full bg-[#F4E8DC] px-3 py-1 text-[11.5px] font-bold text-[#7A4B22]">
-                        <ShieldCheck className="h-3.5 w-3.5" aria-hidden="true" />
-                        <span>{isLoggedInOwner ? 'Upgrade Paket Outlet' : 'Pendaftaran & Aktivasi Paket Berbayar'}</span>
-                    </span>
-                    <h1 className="mt-2.5 text-[24px] leading-tight font-extrabold tracking-[-0.02em] text-[#23140C] sm:text-[30px]">
-                        Pembayaran Paket {activePackage?.name}
-                    </h1>
-                    <p className="mt-1 text-[14px] text-[#6E5847]">
-                        Transfer sesuai nominal persis beserta kode unik 3 digit, lalu unggah bukti transfer. Setelah dikonfirmasi admin, notifikasi tautan login akan dikirim ke email Anda.
-                    </p>
-                </div>
-
-                <form onSubmit={handleSubmit} className="grid grid-cols-1 gap-6 lg:grid-cols-12 lg:items-start">
-                    {/* KOLOM KIRI: Langkah Pengisian & Transfer */}
+            <main className="mx-auto max-w-[1160px] px-4 py-7 sm:px-6 sm:py-10">
+                <form onSubmit={handleSubmit} className="grid grid-cols-1 gap-7 lg:grid-cols-12 lg:items-start">
+                    {/* PANEL KIRI (7 COL): LANGKAH AKTIF */}
                     <div className="space-y-5 lg:col-span-7">
-                        {/* 1. Pilih Paket & Periode */}
-                        <section className="rounded-2xl border border-[#EAE0D5] bg-white p-5 shadow-2xs sm:p-6">
-                            <h2 className="text-[16px] font-extrabold text-[#23140C]">1. Pilih Paket &amp; Periode</h2>
+                        {step === 1 ? (
+                            <>
+                                {/* Pilihan Paket & Durasi */}
+                                <section className="rounded-2xl border border-[#E6DDD3] bg-white p-5 shadow-[0_2px_12px_rgba(29,19,13,0.03)] sm:p-6">
+                                    <div className="flex flex-wrap items-center justify-between gap-2">
+                                        <div>
+                                            <h1 className="text-[18px] font-extrabold tracking-tight text-[#1D130D]">
+                                                Paket &amp; Durasi Langganan
+                                            </h1>
+                                            <p className="mt-0.5 text-[13px] text-[#7A6453]">
+                                                Pilih paket bisnis dan periode bayar yang paling hemat untuk kedai Anda.
+                                            </p>
+                                        </div>
+                                        {isLoggedInOwner && (
+                                            <span className="rounded-full bg-[#F5ECE2] px-3 py-1 text-[11.5px] font-bold text-[#7C4D25]">
+                                                Upgrade Outlet Aktif
+                                            </span>
+                                        )}
+                                    </div>
 
-                            <div className="mt-4 grid grid-cols-1 gap-3 sm:grid-cols-2">
-                                {['starter', 'bisnis'].map((planKey) => {
-                                    const pkg = paidPackages[planKey];
-                                    const selected = data.plan === planKey;
-                                    const monthlyPromo = pkg?.cycles?.monthly?.promo_price || 0;
-                                    return (
-                                        <button
-                                            key={planKey}
-                                            type="button"
-                                            onClick={() => setData('plan', planKey)}
-                                            className={`flex flex-col rounded-xl border-2 p-4 text-left transition ${
-                                                selected
-                                                    ? 'border-[#8B5A2B] bg-[#FCF8F3]'
-                                                    : 'border-[#ECE2D6] bg-white hover:border-[#D5C2AE]'
-                                            }`}
-                                        >
-                                            <div className="flex items-center justify-between gap-2">
-                                                <span className="text-[16px] font-extrabold text-[#23140C]">{pkg?.name}</span>
-                                                <span
-                                                    className={`flex h-5 w-5 items-center justify-center rounded-full border ${
+                                    {/* Kartu Pilih Starter vs Bisnis */}
+                                    <div className="mt-4 grid grid-cols-1 gap-3 sm:grid-cols-2">
+                                        {['starter', 'bisnis'].map((planKey) => {
+                                            const pkg = paidPackages[planKey];
+                                            const selected = data.plan === planKey;
+                                            const cyclePrice = pkg?.cycles?.[data.billing_cycle]?.promo_price || 0;
+                                            const cycleNormal = pkg?.cycles?.[data.billing_cycle]?.normal_price || 0;
+
+                                            return (
+                                                <button
+                                                    key={planKey}
+                                                    type="button"
+                                                    onClick={() => setData('plan', planKey)}
+                                                    className={`relative flex flex-col justify-between rounded-xl border-2 p-4 text-left transition ${
                                                         selected
-                                                            ? 'border-[#8B5A2B] bg-[#8B5A2B] text-white'
-                                                            : 'border-[#D5C2AE]'
+                                                            ? 'border-[#7C4D25] bg-[#FCF8F3]'
+                                                            : 'border-[#EAE2D9] bg-white hover:border-[#CFC0B0]'
                                                     }`}
                                                 >
-                                                    {selected && <Check className="h-3 w-3" aria-hidden="true" />}
-                                                </span>
-                                            </div>
-                                            <span className="mt-1 text-[12.5px] font-medium text-[#6E5847]">
-                                                {planKey === 'starter'
-                                                    ? '1 Pemilik + Akun Kasir · Diskon, Struk Logo, Stok, Toko Online'
-                                                    : '1 Pemilik + 10 Kasir · Semua Starter + HPP Profit, Member, KDS'}
-                                            </span>
-                                            <span className="mt-2.5 text-[14px] font-extrabold tabular-nums text-[#8B5A2B]">
-                                                Mulai {formatRupiah(monthlyPromo)}/bln pertama
-                                            </span>
-                                        </button>
-                                    );
-                                })}
-                            </div>
+                                                    <div>
+                                                        <div className="flex items-center justify-between gap-2">
+                                                            <span className="text-[16px] font-extrabold text-[#1D130D]">
+                                                                Paket {pkg?.name}
+                                                            </span>
+                                                            <span
+                                                                className={`flex h-5 w-5 items-center justify-center rounded-full border ${
+                                                                    selected
+                                                                        ? 'border-[#7C4D25] bg-[#7C4D25] text-white'
+                                                                        : 'border-[#CFC0B0]'
+                                                                }`}
+                                                            >
+                                                                {selected && <Check className="h-3 w-3" aria-hidden="true" />}
+                                                            </span>
+                                                        </div>
+                                                        <p className="mt-1 text-[12px] text-[#6E5847]">
+                                                            {planKey === 'starter'
+                                                                ? 'Untuk kedai aktif dengan akun kasir & laporan harian'
+                                                                : 'Untuk kafe ramai dengan hingga 10 kasir, HPP, & KDS'}
+                                                        </p>
+                                                    </div>
 
-                            <div className="mt-4">
-                                <div className="mb-2 text-[12.5px] font-bold text-[#4F3929]">Periode Langganan</div>
-                                <div className="grid grid-cols-1 gap-2 sm:grid-cols-3">
-                                    {CYCLE_OPTIONS.map((opt) => {
-                                        const active = data.billing_cycle === opt.key;
-                                        return (
-                                            <button
-                                                key={opt.key}
-                                                type="button"
-                                                onClick={() => setData('billing_cycle', opt.key)}
-                                                className={`h-[42px] rounded-xl border text-[13px] font-bold transition ${
-                                                    active
-                                                        ? 'border-[#8B5A2B] bg-[#8B5A2B] text-white'
-                                                        : 'border-[#E2D4C4] bg-[#FAF6F1] text-[#4E3A2B] hover:bg-[#F3EAE0]'
-                                                }`}
-                                            >
-                                                {opt.label}
-                                            </button>
-                                        );
-                                    })}
-                                </div>
-                            </div>
-                        </section>
-
-                        {/* 2. Data Pembeli & Email Penerima Notifikasi */}
-                        <section className="rounded-2xl border border-[#EAE0D5] bg-white p-5 shadow-2xs sm:p-6">
-                            <div className="flex flex-wrap items-center justify-between gap-2">
-                                <h2 className="text-[16px] font-extrabold text-[#23140C]">
-                                    2. {isLoggedInOwner ? 'Data Outlet & Kontak Konfirmasi' : 'Data Pembeli & Kedai'}
-                                </h2>
-                                {!isLoggedInOwner && (
-                                    <Link
-                                        href="/masuk"
-                                        className="text-[12.5px] font-bold text-[#8B5A2B] underline underline-offset-4 hover:text-[#6F451E]"
-                                    >
-                                        Sudah punya akun? Masuk untuk upgrade
-                                    </Link>
-                                )}
-                            </div>
-
-                            {isLoggedInOwner && (
-                                <div className="mt-4 flex items-start gap-3 rounded-xl border border-[#E6DACB] bg-[#FAF6F1] p-3.5 text-[13px]">
-                                    <CheckCircle2 className="mt-0.5 h-5 w-5 shrink-0 text-[#15803D]" aria-hidden="true" />
-                                    <div className="text-[#5E4A3A]">
-                                        Upgrade untuk outlet <strong className="font-extrabold text-[#23140C]">{outlet?.name}</strong> ({user?.email}). Lengkapi nomor WhatsApp aktif di bawah agar tim admin mudah menghubungi bila perlu.
-                                    </div>
-                                </div>
-                            )}
-
-                            <div className="mt-4 space-y-3.5">
-                                <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
-                                    <div>
-                                        <label htmlFor="owner_name" className="mb-1 block text-[12.5px] font-bold text-[#3D271A]">
-                                            Nama Lengkap Pemilik
-                                        </label>
-                                        <input
-                                            id="owner_name"
-                                            type="text"
-                                            required
-                                            value={data.owner_name}
-                                            onChange={(e) => setData('owner_name', e.target.value)}
-                                            placeholder="Contoh: Andi Pratama"
-                                            className="h-[44px] w-full rounded-xl border border-[#D9C8B6] bg-[#FCF9F5] px-3.5 text-[14px] outline-none focus:border-[#8B5A2B] focus:bg-white"
-                                        />
-                                        {errors.owner_name && (
-                                            <p className="mt-1 text-[12px] font-semibold text-[#DC2626]">{errors.owner_name}</p>
-                                        )}
+                                                    <div className="mt-3.5 flex items-baseline gap-2 border-t border-[#EFE7DD] pt-3">
+                                                        <span className="text-[16px] font-extrabold tabular-nums text-[#7C4D25]">
+                                                            {formatRupiah(cyclePrice)}
+                                                        </span>
+                                                        <span className="text-[12px] line-through tabular-nums text-[#9B897A]">
+                                                            {formatRupiah(cycleNormal)}
+                                                        </span>
+                                                    </div>
+                                                </button>
+                                            );
+                                        })}
                                     </div>
 
-                                    <div>
-                                        <label htmlFor="email" className="mb-1 block text-[12.5px] font-bold text-[#3D271A]">
-                                            Email Aktif (Notifikasi Login)
-                                        </label>
-                                        <input
-                                            id="email"
-                                            type="email"
-                                            required
-                                            readOnly={isLoggedInOwner}
-                                            value={data.email}
-                                            onChange={(e) => setData('email', e.target.value)}
-                                            placeholder="nama@gmail.com"
-                                            className={`h-[44px] w-full rounded-xl border border-[#D9C8B6] px-3.5 text-[14px] outline-none focus:border-[#8B5A2B] ${
-                                                isLoggedInOwner ? 'bg-[#F3ECE3] text-[#5E4A3A]' : 'bg-[#FCF9F5] focus:bg-white'
-                                            }`}
-                                        />
-                                        {errors.email && (
-                                            <p className="mt-1 text-[12px] font-semibold text-[#DC2626]">{errors.email}</p>
-                                        )}
+                                    {/* Pilih Durasi */}
+                                    <div className="mt-4">
+                                        <div className="mb-2 text-[12.5px] font-bold text-[#4A3628]">Pilih Durasi</div>
+                                        <div className="grid grid-cols-3 gap-2.5">
+                                            {CYCLE_OPTIONS.map((opt) => {
+                                                const active = data.billing_cycle === opt.key;
+                                                return (
+                                                    <button
+                                                        key={opt.key}
+                                                        type="button"
+                                                        onClick={() => setData('billing_cycle', opt.key)}
+                                                        className={`flex flex-col items-center justify-center rounded-xl border px-2 py-2.5 text-center transition ${
+                                                            active
+                                                                ? 'border-[#7C4D25] bg-[#7C4D25] text-white shadow-xs'
+                                                                : 'border-[#E4D8CA] bg-[#FAF7F2] text-[#3D271A] hover:bg-[#F2EAE0]'
+                                                        }`}
+                                                    >
+                                                        <span className="text-[13.5px] font-bold">{opt.label}</span>
+                                                        <span
+                                                            className={`mt-0.5 text-[10.5px] font-semibold ${
+                                                                active ? 'text-[#FCE2C4]' : 'text-[#8B5A2B]'
+                                                            }`}
+                                                        >
+                                                            {opt.badge}
+                                                        </span>
+                                                    </button>
+                                                );
+                                            })}
+                                        </div>
                                     </div>
-                                </div>
+                                </section>
 
-                                <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
-                                    <div>
-                                        <label htmlFor="buyer_phone" className="mb-1 block text-[12.5px] font-bold text-[#3D271A]">
-                                            Nomor WhatsApp Aktif
-                                        </label>
-                                        <input
-                                            id="buyer_phone"
-                                            type="tel"
-                                            inputMode="tel"
-                                            required
-                                            value={data.buyer_phone}
-                                            onChange={(e) => setData('buyer_phone', e.target.value.replace(/[^\d+\-\s]/g, '').slice(0, 20))}
-                                            placeholder="Contoh: 081234567890"
-                                            className="h-[44px] w-full rounded-xl border border-[#D9C8B6] bg-[#FCF9F5] px-3.5 text-[14px] tabular-nums outline-none focus:border-[#8B5A2B] focus:bg-white"
-                                        />
-                                        {errors.buyer_phone && (
-                                            <p className="mt-1 text-[12px] font-semibold text-[#DC2626]">{errors.buyer_phone}</p>
-                                        )}
-                                    </div>
-
-                                    <div>
-                                        <label htmlFor="outlet_name" className="mb-1 block text-[12.5px] font-bold text-[#3D271A]">
-                                            Nama Kedai / Kafe
-                                        </label>
-                                        <input
-                                            id="outlet_name"
-                                            type="text"
-                                            required
-                                            value={data.outlet_name}
-                                            onChange={(e) => setData('outlet_name', e.target.value)}
-                                            placeholder="Contoh: Kafe Putak"
-                                            className="h-[44px] w-full rounded-xl border border-[#D9C8B6] bg-[#FCF9F5] px-3.5 text-[14px] outline-none focus:border-[#8B5A2B] focus:bg-white"
-                                        />
-                                        {errors.outlet_name && (
-                                            <p className="mt-1 text-[12px] font-semibold text-[#DC2626]">{errors.outlet_name}</p>
-                                        )}
-                                    </div>
-                                </div>
-                            </div>
-                        </section>
-
-                        {/* 3. Tujuan Transfer Resmi (DANA, SeaBank, BNI) & Unggah Bukti */}
-                        <section className="rounded-2xl border border-[#EAE0D5] bg-white p-5 shadow-2xs sm:p-6">
-                            <h2 className="text-[16px] font-extrabold text-[#23140C]">
-                                3. Pilih Tujuan Transfer &amp; Unggah Bukti
-                            </h2>
-                            <p className="mt-1 text-[13px] text-[#6E5847]">
-                                Pembayaran paket hanya melalui transfer ke salah satu tujuan resmi berikut.
-                            </p>
-
-                            <div className="mt-4 grid grid-cols-1 gap-2.5 sm:grid-cols-3">
-                                {channels.map((ch) => {
-                                    const active = data.payment_channel === ch.key;
-                                    const Icon = ch.key === 'dana' ? Wallet : ch.key === 'seabank' ? CreditCard : Landmark;
-                                    return (
-                                        <button
-                                            key={ch.key}
-                                            type="button"
-                                            onClick={() => setData('payment_channel', ch.key)}
-                                            className={`flex flex-col items-start rounded-xl border-2 p-3.5 text-left transition ${
-                                                active
-                                                    ? 'border-[#8B5A2B] bg-[#FCF8F3]'
-                                                    : 'border-[#ECE2D6] bg-white hover:border-[#D5C2AE]'
-                                            }`}
-                                        >
-                                            <Icon className="h-5 w-5 text-[#8B5A2B]" aria-hidden="true" />
-                                            <span className="mt-2 text-[14.5px] font-extrabold text-[#23140C]">{ch.label}</span>
-                                            <span className="text-[11.5px] font-medium text-[#7C6553]">{ch.type}</span>
-                                        </button>
-                                    );
-                                })}
-                            </div>
-
-                            {activeChannel && (
-                                <div className="mt-4 rounded-xl border border-[#E5D6C5] bg-[#FAF6F1] p-4">
-                                    <div className="flex flex-wrap items-center justify-between gap-3">
+                                {/* Data Identitas Pembeli (Bukan Form Login/Password!) */}
+                                <section className="rounded-2xl border border-[#E6DDD3] bg-white p-5 shadow-[0_2px_12px_rgba(29,19,13,0.03)] sm:p-6">
+                                    <div className="flex flex-wrap items-start justify-between gap-2">
                                         <div>
-                                            <div className="text-[11.5px] font-bold tracking-wide text-[#8B5A2B] uppercase">
-                                                Tujuan Transfer ({activeChannel.label})
+                                            <h2 className="text-[18px] font-extrabold tracking-tight text-[#1D130D]">
+                                                Data Identitas Pembeli
+                                            </h2>
+                                            <p className="mt-0.5 text-[13px] text-[#7A6453]">
+                                                Digunakan untuk penerbitan invoice dan pengiriman notifikasi aktivasi ke email Anda.
+                                            </p>
+                                        </div>
+                                        {isLoggedInOwner && (
+                                            <span className="inline-flex items-center gap-1 rounded-md bg-[#DCFCE7] px-2.5 py-1 text-[11px] font-bold text-[#15803D]">
+                                                <CheckCircle2 className="h-3.5 w-3.5" aria-hidden="true" />
+                                                Terisi Otomatis
+                                            </span>
+                                        )}
+                                    </div>
+
+                                    {stepError && (
+                                        <div className="mt-4 rounded-xl border border-[#FECACA] bg-[#FEF2F2] px-4 py-3 text-[13px] font-semibold text-[#B91C1C]">
+                                            {stepError}
+                                        </div>
+                                    )}
+
+                                    <div className="mt-5 grid grid-cols-1 gap-4 sm:grid-cols-2">
+                                        <div>
+                                            <label
+                                                htmlFor="buyer_name"
+                                                className="mb-1.5 block text-[12.5px] font-bold text-[#3A271B]"
+                                            >
+                                                Nama Lengkap Pembeli
+                                            </label>
+                                            <div className="relative">
+                                                <UserIcon
+                                                    className="pointer-events-none absolute top-1/2 left-3.5 h-4 w-4 -translate-y-1/2 text-[#9B8675]"
+                                                    aria-hidden="true"
+                                                />
+                                                <input
+                                                    id="buyer_name"
+                                                    type="text"
+                                                    required
+                                                    value={data.owner_name}
+                                                    onChange={(e) => setData('owner_name', e.target.value)}
+                                                    placeholder="Contoh: Andi Pratama"
+                                                    className="h-[46px] w-full rounded-xl border border-[#DCD0C3] bg-[#FCFBF9] pr-3.5 pl-10 text-[14px] font-medium text-[#1D130D] outline-none transition focus:border-[#7C4D25] focus:bg-white focus:ring-2 focus:ring-[#7C4D25]/15"
+                                                />
                                             </div>
-                                            <div className="mt-1 text-[19px] font-extrabold tracking-tight tabular-nums text-[#23140C]">
-                                                {activeChannel.number}
+                                            {errors.owner_name && (
+                                                <p className="mt-1 text-[12px] font-semibold text-[#DC2626]">{errors.owner_name}</p>
+                                            )}
+                                        </div>
+
+                                        <div>
+                                            <label
+                                                htmlFor="buyer_email"
+                                                className="mb-1.5 block text-[12.5px] font-bold text-[#3A271B]"
+                                            >
+                                                Alamat Email Aktif
+                                            </label>
+                                            <div className="relative">
+                                                <Mail
+                                                    className="pointer-events-none absolute top-1/2 left-3.5 h-4 w-4 -translate-y-1/2 text-[#9B8675]"
+                                                    aria-hidden="true"
+                                                />
+                                                <input
+                                                    id="buyer_email"
+                                                    type="email"
+                                                    required
+                                                    readOnly={isLoggedInOwner}
+                                                    value={data.email}
+                                                    onChange={(e) => setData('email', e.target.value)}
+                                                    placeholder="nama@gmail.com"
+                                                    className={`h-[46px] w-full rounded-xl border border-[#DCD0C3] pr-3.5 pl-10 text-[14px] font-medium text-[#1D130D] outline-none transition focus:border-[#7C4D25] focus:ring-2 focus:ring-[#7C4D25]/15 ${
+                                                        isLoggedInOwner ? 'bg-[#F5F1EC] text-[#6E5847]' : 'bg-[#FCFBF9] focus:bg-white'
+                                                    }`}
+                                                />
                                             </div>
-                                            <div className="text-[13px] font-semibold text-[#5E4A3A]">
-                                                a.n. {activeChannel.account_name}
+                                            <p className="mt-1 text-[11.5px] text-[#8B7665]">
+                                                Notifikasi aktivasi &amp; tautan login dikirim ke email ini.
+                                            </p>
+                                            {errors.email && (
+                                                <p className="mt-1 text-[12px] font-semibold text-[#DC2626]">{errors.email}</p>
+                                            )}
+                                        </div>
+
+                                        <div>
+                                            <label
+                                                htmlFor="buyer_phone"
+                                                className="mb-1.5 block text-[12.5px] font-bold text-[#3A271B]"
+                                            >
+                                                Nomor WhatsApp Aktif
+                                            </label>
+                                            <div className="relative">
+                                                <Phone
+                                                    className="pointer-events-none absolute top-1/2 left-3.5 h-4 w-4 -translate-y-1/2 text-[#9B8675]"
+                                                    aria-hidden="true"
+                                                />
+                                                <input
+                                                    id="buyer_phone"
+                                                    type="tel"
+                                                    inputMode="tel"
+                                                    required
+                                                    value={data.buyer_phone}
+                                                    onChange={(e) =>
+                                                        setData('buyer_phone', e.target.value.replace(/[^0-9+\-\s]/g, '').slice(0, 20))
+                                                    }
+                                                    placeholder="Contoh: 081234567890"
+                                                    className="h-[46px] w-full rounded-xl border border-[#DCD0C3] bg-[#FCFBF9] pr-3.5 pl-10 text-[14px] font-medium tabular-nums text-[#1D130D] outline-none transition focus:border-[#7C4D25] focus:bg-white focus:ring-2 focus:ring-[#7C4D25]/15"
+                                                />
+                                            </div>
+                                            {errors.buyer_phone && (
+                                                <p className="mt-1 text-[12px] font-semibold text-[#DC2626]">{errors.buyer_phone}</p>
+                                            )}
+                                        </div>
+
+                                        <div>
+                                            <label
+                                                htmlFor="buyer_outlet"
+                                                className="mb-1.5 block text-[12.5px] font-bold text-[#3A271B]"
+                                            >
+                                                Nama Kedai / Kafe
+                                            </label>
+                                            <div className="relative">
+                                                <Building2
+                                                    className="pointer-events-none absolute top-1/2 left-3.5 h-4 w-4 -translate-y-1/2 text-[#9B8675]"
+                                                    aria-hidden="true"
+                                                />
+                                                <input
+                                                    id="buyer_outlet"
+                                                    type="text"
+                                                    required
+                                                    value={data.outlet_name}
+                                                    onChange={(e) => setData('outlet_name', e.target.value)}
+                                                    placeholder="Contoh: Kafe Putak"
+                                                    className="h-[46px] w-full rounded-xl border border-[#DCD0C3] bg-[#FCFBF9] pr-3.5 pl-10 text-[14px] font-medium text-[#1D130D] outline-none transition focus:border-[#7C4D25] focus:bg-white focus:ring-2 focus:ring-[#7C4D25]/15"
+                                                />
+                                            </div>
+                                            {errors.outlet_name && (
+                                                <p className="mt-1 text-[12px] font-semibold text-[#DC2626]">{errors.outlet_name}</p>
+                                            )}
+                                        </div>
+                                    </div>
+
+                                    <div className="mt-6 flex flex-col justify-between gap-3 border-t border-[#F0E8DF] pt-5 sm:flex-row sm:items-center">
+                                        <p className="text-[12.5px] text-[#7A6453]">
+                                            Tidak perlu membuat password sekarang. Akses login diaktifkan setelah verifikasi.
+                                        </p>
+                                        <button
+                                            type="button"
+                                            onClick={handleContinueToPayment}
+                                            className="inline-flex h-[46px] shrink-0 items-center justify-center gap-2 rounded-xl bg-[#1D130D] px-6 text-[14px] font-bold text-white transition hover:bg-[#35241A]"
+                                        >
+                                            <span>Lanjut ke Pembayaran</span>
+                                            <ArrowRight className="h-4 w-4" aria-hidden="true" />
+                                        </button>
+                                    </div>
+                                </section>
+                            </>
+                        ) : (
+                            <>
+                                {/* Ringkasan Identitas Ringkas di Langkah 2 */}
+                                <div className="flex flex-wrap items-center justify-between gap-3 rounded-2xl border border-[#E6DDD3] bg-white px-5 py-4">
+                                    <div className="min-w-0 text-[13.5px]">
+                                        <div className="font-bold text-[#1D130D]">
+                                            {data.owner_name} · <span className="text-[#7C4D25]">{data.outlet_name}</span>
+                                        </div>
+                                        <div className="mt-0.5 truncate text-[12.5px] text-[#7A6453]">
+                                            {data.email} · WA {data.buyer_phone}
+                                        </div>
+                                    </div>
+                                    <button
+                                        type="button"
+                                        onClick={() => setStep(1)}
+                                        className="compact-control rounded-lg border border-[#DFD2C4] bg-[#FAF7F2] px-3.5 py-1.5 text-[12.5px] font-bold text-[#5E4A3A] transition hover:bg-[#F0E7DC]"
+                                    >
+                                        Ubah Data
+                                    </button>
+                                </div>
+
+                                {/* Kartu Instruksi Transfer Profesional */}
+                                <section className="rounded-2xl border border-[#E6DDD3] bg-white p-5 shadow-[0_2px_12px_rgba(29,19,13,0.03)] sm:p-6">
+                                    <h2 className="text-[18px] font-extrabold tracking-tight text-[#1D130D]">
+                                        Instruksi Transfer Pembayaran
+                                    </h2>
+                                    <p className="mt-0.5 text-[13px] text-[#7A6453]">
+                                        Pilih salah satu rekening resmi KasirKopi dan transfer sesuai nominal persis di bawah.
+                                    </p>
+
+                                    {/* Pilih Kanal Transfer (DANA, SeaBank, BNI) */}
+                                    <div className="mt-4 grid grid-cols-3 gap-2.5">
+                                        {channels.map((ch) => {
+                                            const active = data.payment_channel === ch.key;
+                                            const meta = CHANNEL_STYLE[ch.key] || CHANNEL_STYLE.bni;
+                                            return (
+                                                <button
+                                                    key={ch.key}
+                                                    type="button"
+                                                    onClick={() => setData('payment_channel', ch.key)}
+                                                    className={`flex flex-col items-start rounded-xl border-2 p-3.5 text-left transition ${
+                                                        active
+                                                            ? 'border-[#7C4D25] bg-[#FCF8F3]'
+                                                            : 'border-[#EAE2D9] bg-white hover:border-[#CFC0B0]'
+                                                    }`}
+                                                >
+                                                    <span
+                                                        className={`rounded-md px-2 py-0.5 text-[11px] font-extrabold ${meta.color}`}
+                                                    >
+                                                        {meta.code}
+                                                    </span>
+                                                    <span className="mt-2 text-[14.5px] font-extrabold text-[#1D130D]">
+                                                        {ch.label}
+                                                    </span>
+                                                    <span className="text-[11px] font-medium text-[#8B7665]">{ch.type}</span>
+                                                </button>
+                                            );
+                                        })}
+                                    </div>
+
+                                    {/* Detail Rekening + Nominal Persis */}
+                                    {activeChannel && (
+                                        <div className="mt-5 divide-y divide-[#ECE3D9] rounded-xl border border-[#E3D6C7] bg-[#FCF9F5]">
+                                            <div className="flex flex-wrap items-center justify-between gap-3 p-4">
+                                                <div>
+                                                    <div className="text-[11.5px] font-bold tracking-wide text-[#8B7665] uppercase">
+                                                        Nomor Tujuan ({activeChannel.label})
+                                                    </div>
+                                                    <div className="mt-1 text-[20px] font-extrabold tracking-tight tabular-nums text-[#1D130D]">
+                                                        {activeChannel.number}
+                                                    </div>
+                                                    <div className="text-[13px] font-semibold text-[#5E4A3A]">
+                                                        a.n. {activeChannel.account_name}
+                                                    </div>
+                                                </div>
+                                                <button
+                                                    type="button"
+                                                    onClick={() =>
+                                                        handleCopy(activeChannel.number, `Nomor ${activeChannel.label}`)
+                                                    }
+                                                    className="compact-control inline-flex h-10 items-center gap-1.5 rounded-lg border border-[#D8C8B6] bg-white px-3.5 text-[12.5px] font-bold text-[#3A271B] shadow-2xs transition hover:bg-[#F5EFE8]"
+                                                >
+                                                    <Copy className="h-3.5 w-3.5" aria-hidden="true" />
+                                                    <span>Salin Nomor</span>
+                                                </button>
+                                            </div>
+
+                                            <div className="flex flex-wrap items-center justify-between gap-3 p-4">
+                                                <div>
+                                                    <div className="text-[11.5px] font-bold tracking-wide text-[#8B7665] uppercase">
+                                                        Nominal Transfer Persis
+                                                    </div>
+                                                    <div className="mt-1 flex items-baseline text-[26px] leading-none font-extrabold tracking-tight tabular-nums text-[#1D130D]">
+                                                        <span>{splitExact.prefix}</span>
+                                                        <span className="ml-0.5 rounded-md bg-[#FEF3C7] px-1.5 py-0.5 text-[#92400E] ring-1 ring-[#F59E0B]/40">
+                                                            {splitExact.tail}
+                                                        </span>
+                                                    </div>
+                                                    <p className="mt-2 text-[12px] font-medium text-[#7C4D25]">
+                                                        Transfer tepat hingga 3 digit terakhir ({String(uniqueCode).padStart(3, '0')}) agar verifikasi lebih cepat.
+                                                    </p>
+                                                </div>
+                                                <button
+                                                    type="button"
+                                                    onClick={() => handleCopy(exactTotal, 'Nominal transfer persis')}
+                                                    className="compact-control inline-flex h-10 items-center gap-1.5 rounded-lg bg-[#7C4D25] px-4 text-[12.5px] font-bold text-white transition hover:bg-[#663E1C]"
+                                                >
+                                                    <Copy className="h-3.5 w-3.5" aria-hidden="true" />
+                                                    <span>Salin Nominal</span>
+                                                </button>
                                             </div>
                                         </div>
+                                    )}
+
+                                    {/* Unggah Bukti Pembayaran */}
+                                    <div className="mt-6">
+                                        <div className="mb-2 flex items-center justify-between">
+                                            <span className="text-[13px] font-bold text-[#1D130D]">
+                                                Unggah Bukti Transfer
+                                            </span>
+                                            <span className="text-[11.5px] font-medium text-[#8B7665]">
+                                                JPG / PNG / WebP · Maks. 2 MB
+                                            </span>
+                                        </div>
+
+                                        <input
+                                            ref={proofInputRef}
+                                            type="file"
+                                            accept="image/jpeg,image/png,image/webp"
+                                            onChange={handleSelectProof}
+                                            className="hidden"
+                                        />
+
+                                        <div
+                                            onClick={() => proofInputRef.current?.click()}
+                                            role="button"
+                                            tabIndex={0}
+                                            onKeyDown={(e) => {
+                                                if (e.key === 'Enter' || e.key === ' ') {
+                                                    e.preventDefault();
+                                                    proofInputRef.current?.click();
+                                                }
+                                            }}
+                                            className="flex cursor-pointer flex-col items-center justify-center rounded-2xl border-2 border-dashed border-[#D8C7B4] bg-[#FCFBF9] p-6 text-center transition hover:border-[#7C4D25] hover:bg-[#FAF5EE]"
+                                        >
+                                            {proofPreview ? (
+                                                <>
+                                                    <img
+                                                        src={proofPreview}
+                                                        alt="Pratinjau bukti transfer"
+                                                        className="max-h-[210px] w-auto rounded-xl border border-[#EAE0D5] bg-white object-contain p-1"
+                                                    />
+                                                    <span className="mt-3 inline-flex items-center gap-1.5 rounded-full bg-[#DCFCE7] px-3 py-1 text-[12px] font-bold text-[#15803D]">
+                                                        <Upload className="h-3.5 w-3.5" aria-hidden="true" />
+                                                        Ganti foto bukti transfer
+                                                    </span>
+                                                </>
+                                            ) : (
+                                                <>
+                                                    <div className="flex h-12 w-12 items-center justify-center rounded-xl bg-[#F4EAE0] text-[#7C4D25]">
+                                                        <ImageIcon className="h-6 w-6" aria-hidden="true" />
+                                                    </div>
+                                                    <p className="mt-3 text-[14px] font-bold text-[#1D130D]">
+                                                        Ketuk untuk memilih foto bukti transfer
+                                                    </p>
+                                                    <p className="mt-1 text-[12.5px] text-[#7A6453]">
+                                                        Pastikan tanggal, tujuan transfer, dan nominal persis terlihat jelas
+                                                    </p>
+                                                </>
+                                            )}
+                                        </div>
+
+                                        {errors.proof_image && (
+                                            <p className="mt-2 text-[12.5px] font-semibold text-[#DC2626]">
+                                                {errors.proof_image}
+                                            </p>
+                                        )}
+                                    </div>
+
+                                    <div className="mt-6 flex flex-col-reverse gap-3 border-t border-[#F0E8DF] pt-5 sm:flex-row sm:items-center sm:justify-between">
                                         <button
                                             type="button"
-                                            onClick={() => handleCopy(activeChannel.number, `Nomor ${activeChannel.label}`)}
-                                            className="compact-control inline-flex h-10 items-center gap-1.5 rounded-lg border border-[#D8C6B2] bg-white px-3.5 text-[12.5px] font-bold text-[#4A3222] hover:bg-[#F3EAE0]"
+                                            onClick={() => setStep(1)}
+                                            className="inline-flex h-[46px] items-center justify-center gap-1.5 rounded-xl border border-[#DDD0C1] bg-white px-5 text-[13.5px] font-bold text-[#4A3628] hover:bg-[#FAF6F1]"
                                         >
-                                            <Copy className="h-3.5 w-3.5" aria-hidden="true" />
-                                            <span>Salin Nomor</span>
+                                            <ArrowLeft className="h-4 w-4" aria-hidden="true" />
+                                            <span>Kembali</span>
+                                        </button>
+
+                                        <button
+                                            type="submit"
+                                            disabled={processing}
+                                            className="inline-flex h-[48px] flex-1 items-center justify-center gap-2 rounded-xl bg-[#7C4D25] px-6 text-[14.5px] font-extrabold text-white shadow-[0_10px_24px_-6px_rgba(124,77,37,0.45)] transition hover:bg-[#663E1C] disabled:opacity-60 sm:flex-initial"
+                                        >
+                                            <Check className="h-4 w-4" aria-hidden="true" />
+                                            <span>
+                                                {processing ? 'Mengirim Bukti...' : 'Konfirmasi & Kirim Bukti Pembayaran'}
+                                            </span>
                                         </button>
                                     </div>
-                                </div>
-                            )}
-
-                            {/* Upload Bukti Transfer */}
-                            <div className="mt-5">
-                                <div className="mb-2 text-[12.5px] font-bold text-[#3D271A]">
-                                    Unggah Foto Bukti Transfer (JPG/PNG/WebP maks. 2 MB)
-                                </div>
-
-                                <input
-                                    ref={proofInputRef}
-                                    type="file"
-                                    accept="image/jpeg,image/png,image/webp"
-                                    onChange={handleSelectProof}
-                                    className="hidden"
-                                />
-
-                                <div
-                                    onClick={() => proofInputRef.current?.click()}
-                                    role="button"
-                                    tabIndex={0}
-                                    onKeyDown={(e) => {
-                                        if (e.key === 'Enter' || e.key === ' ') {
-                                            e.preventDefault();
-                                            proofInputRef.current?.click();
-                                        }
-                                    }}
-                                    className="flex cursor-pointer flex-col items-center justify-center rounded-2xl border-2 border-dashed border-[#D8C5B0] bg-[#FCF9F5] p-6 text-center transition hover:border-[#8B5A2B] hover:bg-[#FAF4EC]"
-                                >
-                                    {proofPreview ? (
-                                        <>
-                                            <img
-                                                src={proofPreview}
-                                                alt="Pratinjau bukti transfer"
-                                                className="max-h-[200px] w-auto rounded-xl border border-[#EAE0D5] bg-white object-contain p-1"
-                                            />
-                                            <span className="mt-3 inline-flex items-center gap-1.5 rounded-full bg-[#DCFCE7] px-3 py-1 text-[12px] font-bold text-[#15803D]">
-                                                <Upload className="h-3.5 w-3.5" aria-hidden="true" />
-                                                Ketuk untuk mengganti foto bukti
-                                            </span>
-                                        </>
-                                    ) : (
-                                        <>
-                                            <ImageIcon className="h-10 w-10 text-[#B07D4F]" aria-hidden="true" />
-                                            <p className="mt-2.5 text-[14px] font-bold text-[#23140C]">
-                                                Pilih Foto Bukti Transfer
-                                            </p>
-                                            <p className="mt-1 text-[12.5px] text-[#7C6553]">
-                                                Pastikan nominal transfer beserta 3 digit kode unik terlihat jelas
-                                            </p>
-                                        </>
-                                    )}
-                                </div>
-
-                                {errors.proof_image && (
-                                    <p className="mt-1.5 text-[12.5px] font-semibold text-[#DC2626]">{errors.proof_image}</p>
-                                )}
-                            </div>
-                        </section>
+                                </section>
+                            </>
+                        )}
                     </div>
 
-                    {/* KOLOM KANAN: Ringkasan Tagihan Sticky */}
-                    <aside className="lg:sticky lg:top-[84px] lg:col-span-5">
-                        <div className="overflow-hidden rounded-2xl border border-[#E5D6C5] bg-white shadow-[0_14px_40px_rgba(35,20,12,0.08)]">
-                            <div className="bg-gradient-to-br from-[#6F451E] to-[#986333] p-5 text-white">
-                                <div className="text-[11.5px] font-bold tracking-wider text-[#FBE4C8] uppercase">
-                                    Ringkasan Pembayaran
+                    {/* PANEL KANAN (5 COL): RINGKASAN PESANAN KOMERSIAL STICKY */}
+                    <aside className="lg:sticky lg:top-[88px] lg:col-span-5">
+                        <div className="overflow-hidden rounded-2xl border border-[#E6DDD3] bg-white shadow-[0_10px_34px_rgba(29,19,13,0.06)]">
+                            {/* Header Ringkasan */}
+                            <div className="border-b border-[#EFE7DD] bg-[#1D130D] px-6 py-5 text-white">
+                                <div className="flex items-center justify-between gap-2">
+                                    <span className="text-[11px] font-bold tracking-[0.12em] text-[#E3B786] uppercase">
+                                        Ringkasan Pesanan
+                                    </span>
+                                    <span className="rounded-md bg-white/10 px-2.5 py-0.5 text-[11px] font-semibold text-[#F6E8D8]">
+                                        {activeCycle?.discount_label}
+                                    </span>
                                 </div>
-                                <div className="mt-1 text-[20px] font-extrabold">
-                                    Paket {activePackage?.name} · {activeCycle?.label}
+                                <div className="mt-2 text-[21px] font-extrabold tracking-tight">
+                                    KasirKopi {activePackage?.name}
                                 </div>
-                                <div className="mt-0.5 text-[12.5px] text-white/85">{activeCycle?.discount_label}</div>
+                                <div className="mt-0.5 text-[13px] text-[#D7C6B6]">{activeCycle?.label}</div>
                             </div>
 
-                            <div className="p-5">
+                            {/* Manfaat Paket */}
+                            <div className="border-b border-[#F0E8DF] px-6 py-4">
+                                <div className="mb-2.5 text-[11.5px] font-bold tracking-wide text-[#8B7665] uppercase">
+                                    Termasuk dalam paket ini
+                                </div>
+                                <ul className="space-y-2 text-[13px] text-[#463326]">
+                                    {(PLAN_HIGHLIGHTS[data.plan] || PLAN_HIGHLIGHTS.starter).map((item) => (
+                                        <li key={item} className="flex items-start gap-2">
+                                            <CheckCircle2
+                                                className="mt-0.5 h-4 w-4 shrink-0 text-[#7C4D25]"
+                                                aria-hidden="true"
+                                            />
+                                            <span>{item}</span>
+                                        </li>
+                                    ))}
+                                </ul>
+                            </div>
+
+                            {/* Rincian Nominal */}
+                            <div className="px-6 py-5">
                                 <dl className="space-y-2.5 text-[13.5px]">
                                     <div className="flex justify-between">
-                                        <dt className="text-[#6E5847]">Harga Normal</dt>
-                                        <dd className="font-semibold line-through tabular-nums text-[#9A8574]">
+                                        <dt className="text-[#7A6453]">Harga Normal</dt>
+                                        <dd className="font-semibold line-through tabular-nums text-[#9B897A]">
                                             {formatRupiah(normalAmount)}
                                         </dd>
                                     </div>
                                     <div className="flex justify-between">
-                                        <dt className="text-[#6E5847]">Potongan Promo</dt>
+                                        <dt className="text-[#7A6453]">Potongan Promo</dt>
                                         <dd className="font-bold tabular-nums text-[#15803D]">
                                             -{formatRupiah(discountAmount)}
                                         </dd>
                                     </div>
                                     <div className="flex justify-between">
-                                        <dt className="text-[#6E5847]">Subtotal Paket</dt>
-                                        <dd className="font-bold tabular-nums text-[#23140C]">{formatRupiah(promoAmount)}</dd>
+                                        <dt className="text-[#7A6453]">Subtotal Paket</dt>
+                                        <dd className="font-bold tabular-nums text-[#1D130D]">{formatRupiah(promoAmount)}</dd>
                                     </div>
                                     <div className="flex justify-between">
-                                        <dt className="text-[#6E5847]">Kode Unik Verifikasi</dt>
-                                        <dd className="font-extrabold tabular-nums text-[#8B5A2B]">
+                                        <dt className="text-[#7A6453]">Kode Unik Verifikasi</dt>
+                                        <dd className="font-extrabold tabular-nums text-[#7C4D25]">
                                             +{String(uniqueCode).padStart(3, '0')}
                                         </dd>
                                     </div>
                                 </dl>
 
-                                <div className="mt-4 rounded-xl border border-[#E6D4BF] bg-[#FCF8F3] p-4">
-                                    <div className="flex items-center justify-between gap-2">
-                                        <div>
-                                            <div className="text-[11.5px] font-bold text-[#7A6453] uppercase">
-                                                Nominal Transfer Persis
-                                            </div>
-                                            <div className="mt-1 text-[26px] leading-none font-extrabold tracking-tight tabular-nums text-[#23140C]">
-                                                {formatRupiah(exactTotal)}
-                                            </div>
-                                        </div>
-                                        <button
-                                            type="button"
-                                            onClick={() => handleCopy(exactTotal, 'Nominal transfer persis')}
-                                            className="compact-control inline-flex h-9 items-center gap-1.5 rounded-lg border border-[#D8C6B2] bg-white px-3 text-[12px] font-bold text-[#4A3222] hover:bg-[#F3EAE0]"
-                                        >
-                                            <Copy className="h-3.5 w-3.5" aria-hidden="true" />
-                                            <span>Salin</span>
-                                        </button>
-                                    </div>
-                                    <p className="mt-2 text-[11.5px] font-medium text-[#8B5A2B]">
-                                        Mohon transfer tepat hingga 3 digit terakhir agar konfirmasi berjalan cepat.
-                                    </p>
-                                </div>
-
-                                <div className="mt-4 flex items-start gap-2.5 rounded-xl border border-[#EAE0D5] bg-[#FAF6F1] p-3.5 text-[12.5px] leading-relaxed text-[#5E4A3A]">
-                                    <Mail className="mt-0.5 h-4 w-4 shrink-0 text-[#8B5A2B]" aria-hidden="true" />
-                                    <span>
-                                        Setelah transfer dikonfirmasi admin, kami akan mengirim email berisi pemberitahuan aktivasi dan tautan{' '}
-                                        <strong className="font-bold text-[#23140C]">Silakan login di sini</strong>.
+                                <div className="mt-4 flex items-baseline justify-between border-t border-[#EFE7DD] pt-4">
+                                    <span className="text-[14px] font-bold text-[#1D130D]">Total Transfer</span>
+                                    <span className="text-[24px] font-extrabold tracking-tight tabular-nums text-[#1D130D]">
+                                        {formatRupiah(exactTotal)}
                                     </span>
                                 </div>
 
-                                <button
-                                    type="submit"
-                                    disabled={processing}
-                                    className="mt-5 flex h-[48px] w-full items-center justify-center gap-2 rounded-xl bg-gradient-to-b from-[#986333] to-[#7D4F25] text-[14.5px] font-extrabold text-white shadow-sm transition hover:from-[#8B5A2B] hover:to-[#6F451E] disabled:opacity-60"
-                                >
-                                    <Check className="h-4 w-4" aria-hidden="true" />
-                                    <span>{processing ? 'Mengirim Bukti...' : 'Kirim Bukti Pembayaran'}</span>
-                                </button>
+                                {/* Jaminan Alur Aktivasi Email */}
+                                <div className="mt-5 space-y-2.5 rounded-xl bg-[#FAF7F2] p-4 text-[12.5px] leading-relaxed text-[#5E4A3A]">
+                                    <div className="flex items-start gap-2.5">
+                                        <Mail className="mt-0.5 h-4 w-4 shrink-0 text-[#7C4D25]" aria-hidden="true" />
+                                        <span>
+                                            Setelah pembayaran diverifikasi admin, notifikasi aktivasi beserta tautan{' '}
+                                            <strong className="font-bold text-[#1D130D]">Silakan login di sini</strong> langsung dikirim ke email Anda.
+                                        </span>
+                                    </div>
+                                    <div className="flex items-start gap-2.5">
+                                        <ShieldCheck className="mt-0.5 h-4 w-4 shrink-0 text-[#15803D]" aria-hidden="true" />
+                                        <span>Verifikasi langsung melalui mutasi rekening resmi KasirKopi.</span>
+                                    </div>
+                                    <div className="flex items-start gap-2.5">
+                                        <Lock className="mt-0.5 h-4 w-4 shrink-0 text-[#8B7665]" aria-hidden="true" />
+                                        <span>Data transaksi dan identitas outlet Anda dijaga kerahasiaannya.</span>
+                                    </div>
+                                </div>
                             </div>
                         </div>
                     </aside>
