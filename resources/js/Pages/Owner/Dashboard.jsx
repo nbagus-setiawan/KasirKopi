@@ -5,7 +5,6 @@ import {
     ArrowDownRight,
     ArrowRight,
     ArrowUpRight,
-    BarChart3,
     CheckCircle2,
     Clock,
     Coffee,
@@ -13,9 +12,7 @@ import {
     ExternalLink,
     Flame,
     MonitorSmartphone,
-    Plus,
     ReceiptText,
-    Settings,
     ShoppingBag,
     Sparkles,
     TrendingUp,
@@ -160,63 +157,39 @@ export default function Dashboard({
             <Head title="Dashboard Owner" />
 
             <div className="space-y-5">
-                {/* 1. BARIS SAMBUTAN RINGKAS & AKSES CEPAT (TERANG, TANPA DUPLIKASI HEADER) */}
-                <section className="flex flex-col justify-between gap-4 rounded-2xl border border-[#E2D6C7] bg-white px-5 py-4 shadow-[0_2px_12px_-4px_rgba(31,20,14,0.06)] sm:px-6 lg:flex-row lg:items-center">
+                {/* 1. BARIS SAPAAN BERSIH (TANPA TOMBOL DUPLIKAT SIDEBAR) */}
+                <div className="flex flex-wrap items-center justify-between gap-3">
                     <div className="min-w-0">
-                        <div className="flex flex-wrap items-center gap-2">
-                            <h2 className="text-[20px] leading-tight font-extrabold tracking-tight text-[#1A110B] sm:text-[22px]">
-                                {greeting}, {firstName}
-                            </h2>
-                            <span className="inline-flex items-center gap-1 rounded-full border border-[#E2CEB6] bg-[#FAF4EB] px-2.5 py-0.5 text-[11.5px] font-extrabold text-[#7C4D25]">
-                                <Sparkles className="h-3 w-3 text-[#C97A2B]" aria-hidden="true" />
-                                <span>Paket {planLabel}</span>
-                                {summary.subscription_expires_label && (
-                                    <span className="font-semibold text-[#8B7564]">
-                                        · s.d. {summary.subscription_expires_label}
-                                    </span>
-                                )}
-                            </span>
-                            {planKey === 'pemula' && (
-                                <Link
-                                    href="/paket/bayar?paket=starter&periode=monthly"
-                                    className="inline-flex items-center gap-1 rounded-full bg-[#D98A2B] px-2.5 py-0.5 text-[11.5px] font-extrabold text-white transition hover:bg-[#BD731E]"
-                                >
-                                    <span>Upgrade Starter</span>
-                                    <ArrowRight className="h-3 w-3" aria-hidden="true" />
-                                </Link>
-                            )}
-                        </div>
-                        <p className="mt-1 text-[13px] text-[#6E5644]">
+                        <h2 className="text-[20px] leading-tight font-extrabold tracking-tight text-[#1A110B] sm:text-[22px]">
+                            {greeting}, {firstName}
+                        </h2>
+                        <p className="mt-0.5 text-[13px] font-medium text-[#6E5644]">
                             Ringkasan operasional <strong className="font-bold text-[#1A110B]">{outlet?.name}</strong> ·{' '}
                             {todayLabel}
                         </p>
                     </div>
 
-                    {/* Aksi Cepat Sekunder (Buka Kasir utama ada 1x di Header Atas) */}
                     <div className="flex flex-wrap items-center gap-2">
-                        <Link
-                            href="/menu"
-                            className="inline-flex h-[40px] items-center gap-1.5 rounded-xl border border-[#E2D6C7] bg-[#FAF6F0] px-3.5 text-[12.5px] font-bold text-[#2B1C14] transition hover:border-[#C9B196] hover:bg-[#F3E9DC]"
-                        >
-                            <Plus className="h-4 w-4 text-[#8B5A2B]" aria-hidden="true" />
-                            <span>Tambah Menu</span>
-                        </Link>
-                        <Link
-                            href="/laporan"
-                            className="inline-flex h-[40px] items-center gap-1.5 rounded-xl border border-[#E2D6C7] bg-[#FAF6F0] px-3.5 text-[12.5px] font-bold text-[#2B1C14] transition hover:border-[#C9B196] hover:bg-[#F3E9DC]"
-                        >
-                            <BarChart3 className="h-4 w-4 text-[#8B5A2B]" aria-hidden="true" />
-                            <span>Laporan Harian</span>
-                        </Link>
-                        <Link
-                            href="/pengaturan"
-                            className="inline-flex h-[40px] items-center gap-1.5 rounded-xl border border-[#E2D6C7] bg-[#FAF6F0] px-3.5 text-[12.5px] font-bold text-[#2B1C14] transition hover:border-[#C9B196] hover:bg-[#F3E9DC]"
-                        >
-                            <Settings className="h-4 w-4 text-[#8B5A2B]" aria-hidden="true" />
-                            <span>Pengaturan</span>
-                        </Link>
+                        <span className="inline-flex items-center gap-1.5 rounded-full border border-[#DFCEB9] bg-white px-3 py-1 text-[12px] font-extrabold text-[#7C4D25] shadow-2xs">
+                            <Sparkles className="h-3.5 w-3.5 text-[#C97A2B]" aria-hidden="true" />
+                            <span>Paket {planLabel}</span>
+                            {summary.subscription_expires_label && (
+                                <span className="font-semibold text-[#8B7564]">
+                                    · s.d. {summary.subscription_expires_label}
+                                </span>
+                            )}
+                        </span>
+                        {planKey === 'pemula' && (
+                            <Link
+                                href="/paket/bayar?paket=starter&periode=monthly"
+                                className="inline-flex items-center gap-1 rounded-full bg-[#D98A2B] px-3 py-1 text-[12px] font-extrabold text-white shadow-2xs transition hover:bg-[#BD731E]"
+                            >
+                                <span>Upgrade Starter</span>
+                                <ArrowRight className="h-3 w-3" aria-hidden="true" />
+                            </Link>
+                        )}
                     </div>
-                </section>
+                </div>
 
                 {/* PENGINGAT STOK MENIPIS (HANYA TAMPIL JIKA ADA MENU MENIPIS) */}
                 {lowStockMenus.length > 0 && (
@@ -351,30 +324,28 @@ export default function Dashboard({
                 {/* 3. GRAFIK PENJUALAN INTERAKTIF & DONAT METODE BAYAR */}
                 <section className="grid grid-cols-1 gap-5 xl:grid-cols-12">
                     {/* Kiri (7 col): Grafik Tren 7 Hari & Per Jam */}
-                    <div className="rounded-2xl border border-[#E5D8C8] bg-white p-5 shadow-[0_4px_20px_-8px_rgba(30,20,14,0.06)] sm:p-6 xl:col-span-7">
+                    <div className="rounded-2xl border border-[#E2D6C7] bg-white p-5 shadow-[0_4px_20px_-8px_rgba(30,20,14,0.06)] sm:p-6 xl:col-span-7">
                         <div className="flex flex-col justify-between gap-3 sm:flex-row sm:items-center">
                             <div>
-                                <h3 className="text-[16.5px] font-extrabold tracking-tight text-[#1D130D]">
+                                <h3 className="text-[16.5px] font-extrabold tracking-tight text-[#1A110B]">
                                     {chartTab === '7days' ? 'Tren Omzet 7 Hari Terakhir' : 'Distribusi Penjualan Per Jam'}
                                 </h3>
-                                <p className="mt-0.5 text-[12.5px] text-[#7A6453]">
+                                <p className="mt-0.5 text-[12.5px] text-[#7A6250]">
                                     {chartTab === '7days'
-                                        ? `Total 7 hari: ${formatRupiah(summary.week_revenue_total)} dari ${summary.week_tx_total} transaksi`
-                                        : summary.peak_hour_label
-                                          ? `Jam paling ramai hari ini: ${summary.peak_hour_label}`
-                                          : 'Arahkan kursor atau ketuk batang untuk melihat detail jam'}
+                                        ? 'Perkembangan omzet harian selama 1 minggu terakhir'
+                                        : 'Pola jam ramai transaksi selesai hari ini'}
                                 </p>
                             </div>
 
                             {/* Segmented Pill Toggle */}
-                            <div className="inline-flex self-start rounded-xl bg-[#F4EDE5] p-1 sm:self-auto">
+                            <div className="inline-flex self-start rounded-xl border border-[#E6DACB] bg-[#F5EFE8] p-1 sm:self-auto">
                                 <button
                                     type="button"
                                     onClick={() => setChartTab('7days')}
-                                    className={`compact-control rounded-lg px-3 py-1.5 text-[12px] font-bold transition ${
+                                    className={`compact-control rounded-lg px-3.5 py-1.5 text-[12px] font-bold transition ${
                                         chartTab === '7days'
-                                            ? 'bg-white text-[#1D130D] shadow-2xs'
-                                            : 'text-[#7A6453] hover:text-[#1D130D]'
+                                            ? 'bg-[#8B5A2B] text-white shadow-2xs'
+                                            : 'text-[#6E5644] hover:text-[#1A110B]'
                                     }`}
                                 >
                                     7 Hari
@@ -382,10 +353,10 @@ export default function Dashboard({
                                 <button
                                     type="button"
                                     onClick={() => setChartTab('hourly')}
-                                    className={`compact-control rounded-lg px-3 py-1.5 text-[12px] font-bold transition ${
+                                    className={`compact-control rounded-lg px-3.5 py-1.5 text-[12px] font-bold transition ${
                                         chartTab === 'hourly'
-                                            ? 'bg-white text-[#1D130D] shadow-2xs'
-                                            : 'text-[#7A6453] hover:text-[#1D130D]'
+                                            ? 'bg-[#8B5A2B] text-white shadow-2xs'
+                                            : 'text-[#6E5644] hover:text-[#1A110B]'
                                     }`}
                                 >
                                     Per Jam
@@ -393,22 +364,58 @@ export default function Dashboard({
                             </div>
                         </div>
 
-                        <div className="mt-5">
+                        {/* Strip 3 Metrik Ringkas Grafik */}
+                        {(() => {
+                            const bestDay = salesTrend7Days.reduce(
+                                (best, d) => ((d.revenue || 0) > (best?.revenue || 0) ? d : best),
+                                null,
+                            );
+                            const avg7Days = Math.round((summary.week_revenue_total || 0) / 7);
+                            const metrics =
+                                chartTab === '7days'
+                                    ? [
+                                          { label: 'Total 7 Hari', value: formatRupiah(summary.week_revenue_total) },
+                                          { label: 'Rata-Rata / Hari', value: formatRupiah(avg7Days) },
+                                          {
+                                              label: 'Hari Tertinggi',
+                                              value:
+                                                  bestDay && bestDay.revenue > 0
+                                                      ? `${bestDay.short_day} · ${formatRupiah(bestDay.revenue)}`
+                                                      : '-',
+                                          },
+                                      ]
+                                    : [
+                                          { label: 'Omzet Hari Ini', value: formatRupiah(totalRevenue) },
+                                          { label: 'Transaksi Selesai', value: `${summary.completed_count} struk` },
+                                          {
+                                              label: 'Jam Paling Ramai',
+                                              value: summary.peak_hour_label || '-',
+                                          },
+                                      ];
+
+                            return (
+                                <div className="mt-4 grid grid-cols-3 divide-x divide-[#EFE7DD] rounded-xl border border-[#EFE7DD] bg-[#FCF9F5] py-2.5">
+                                    {metrics.map((m) => (
+                                        <div key={m.label} className="px-3 sm:px-4">
+                                            <div className="truncate text-[10.5px] font-bold tracking-wide text-[#7A6250] uppercase">
+                                                {m.label}
+                                            </div>
+                                            <div className="mt-0.5 truncate text-[13.5px] font-extrabold tabular-nums text-[#1A110B] sm:text-[14.5px]">
+                                                {m.value}
+                                            </div>
+                                        </div>
+                                    ))}
+                                </div>
+                            );
+                        })()}
+
+                        <div className="mt-4">
                             {chartTab === '7days' ? (
                                 <SalesAreaChart data={salesTrend7Days} />
                             ) : (
                                 <HourlySalesBarChart data={hourlySalesToday} />
                             )}
                         </div>
-
-                        {summary.week_revenue_total === 0 && (
-                            <div className="mt-2 flex flex-wrap items-center justify-between gap-2 rounded-xl bg-[#FAF6F0] px-4 py-2.5 text-[12.5px] text-[#6E5847]">
-                                <span>Grafik otomatis terisi segera setelah transaksi pertama dicatat di kasir.</span>
-                                <Link href="/kasir" className="font-bold text-[#7C4D25] hover:underline">
-                                    Catat Transaksi &rarr;
-                                </Link>
-                            </div>
-                        )}
                     </div>
 
                     {/* Kanan (5 col): Grafik Donat Metode Pembayaran */}
