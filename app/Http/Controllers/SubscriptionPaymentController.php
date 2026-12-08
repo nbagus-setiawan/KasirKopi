@@ -276,7 +276,7 @@ class SubscriptionPaymentController extends Controller
                     ->orWhere('email', $user->email);
             })
             ->latest()
-            ->limit(15)
+            ->limit(5)
             ->get()
             ->map(function (SubscriptionInvoice $inv) use ($tz, $shortTz, $channels) {
                 $pricing = $this->subscriptionService->resolvePricing($inv->plan, $inv->billing_cycle);

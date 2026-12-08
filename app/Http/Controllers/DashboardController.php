@@ -178,7 +178,7 @@ class DashboardController extends Controller
                 'total_revenue' => (int) $row->total_revenue,
             ]);
 
-        $recentTransactions = $todayTransactions->take(6)->map(fn (Transaction $tx) => [
+        $recentTransactions = $todayTransactions->take(5)->map(fn (Transaction $tx) => [
             'id' => $tx->id,
             'invoice_number' => $tx->invoice_number,
             'time_label' => OutletTime::toOutlet($tx->transacted_at, $tz)->format('H:i').' '.$outlet->timezoneShort(),

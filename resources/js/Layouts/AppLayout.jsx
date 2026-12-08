@@ -47,7 +47,14 @@ function readInitialCollapsed() {
     }
 }
 
-export default function AppLayout({ title, subtitle, headerActions, fullBleed = false, children }) {
+export default function AppLayout({
+    title,
+    breadcrumbLabel,
+    subtitle,
+    headerActions,
+    fullBleed = false,
+    children,
+}) {
     const { auth, flash } = usePage().props;
     const currentUrl = usePage().url;
     const [drawerOpen, setDrawerOpen] = useState(false);
@@ -781,7 +788,9 @@ export default function AppLayout({ title, subtitle, headerActions, fullBleed = 
                                     </span>
                                 </>
                             )}
-                            <span className="truncate font-extrabold text-[#1A110B]">{title || 'KasirKopi'}</span>
+                            <span className="truncate font-extrabold text-[#1A110B]">
+                                {breadcrumbLabel || title || 'KasirKopi'}
+                            </span>
                         </nav>
                     </div>
 

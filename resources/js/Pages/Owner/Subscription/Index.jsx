@@ -302,9 +302,9 @@ export default function SubscriptionManageIndex({ currentSubscription, paidPacka
                     <div className="flex items-center gap-2.5 border-b border-[#EFE7DD] px-6 py-4">
                         <ReceiptText className="h-5 w-5 text-[#8B5A2B]" aria-hidden="true" />
                         <div>
-                            <h3 className="text-[16px] font-extrabold text-[#1A110B]">Riwayat Tagihan Langganan</h3>
+                            <h3 className="text-[16px] font-extrabold text-[#1A110B]">5 Tagihan Langganan Terbaru</h3>
                             <p className="text-[12px] text-[#7A6250]">
-                                Daftar seluruh invoice pembayaran paket yang pernah diajukan outlet Anda.
+                                Menampilkan 5 invoice pembayaran paket terbaru untuk outlet Anda.
                             </p>
                         </div>
                     </div>

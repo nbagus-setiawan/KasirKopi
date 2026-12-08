@@ -7,7 +7,6 @@ import {
     ArrowUpRight,
     CheckCircle2,
     Clock,
-    Coffee,
     CreditCard,
     ExternalLink,
     Flame,
@@ -16,7 +15,6 @@ import {
     ShoppingBag,
     Sparkles,
     TrendingUp,
-    Users,
 } from 'lucide-react';
 import AppLayout from '../../Layouts/AppLayout';
 import { HourlySalesBarChart, PaymentDonutChart, SalesAreaChart } from '../../Components/DashboardCharts';
@@ -143,6 +141,7 @@ export default function Dashboard({
     return (
         <AppLayout
             title={`${greeting}, ${firstName}`}
+            breadcrumbLabel="Dashboard"
             subtitle={`Ringkasan operasional ${outlet?.name || 'Outlet Anda'} · ${todayLabel}`}
             headerActions={
                 <>
@@ -422,16 +421,16 @@ export default function Dashboard({
                     </div>
                 </section>
 
-                {/* 4. TRANSAKSI TERBARU & MENU TERLARIS + KESIAPAN OUTLET */}
+                {/* 4. 5 TRANSAKSI TERBARU & 5 MENU TERLARIS (TINGGI SEIMBANG, TANPA RUANG KOSONG) */}
                 <section className="grid grid-cols-1 gap-5 xl:grid-cols-12">
-                    {/* Kiri (7 col): Transaksi Terbaru Hari Ini */}
-                    <div className="rounded-2xl border border-[#E5D8C8] bg-white p-5 shadow-[0_4px_20px_-8px_rgba(30,20,14,0.06)] sm:p-6 xl:col-span-7">
+                    {/* Kiri (7 col): 5 Transaksi Terbaru Hari Ini */}
+                    <div className="flex flex-col rounded-2xl border border-[#E2D6C7] bg-white p-5 shadow-[0_4px_20px_-8px_rgba(30,20,14,0.06)] sm:p-6 xl:col-span-7">
                         <div className="mb-4 flex items-center justify-between gap-2">
                             <div>
-                                <h3 className="text-[16.5px] font-extrabold tracking-tight text-[#1D130D]">
-                                    Transaksi Terbaru Hari Ini
+                                <h3 className="text-[16px] font-extrabold tracking-tight text-[#1A110B]">
+                                    5 Transaksi Terbaru Hari Ini
                                 </h3>
-                                <p className="mt-0.5 text-[12.5px] text-[#7A6453]">
+                                <p className="mt-0.5 text-[12.5px] text-[#7A6250]">
                                     Klik transaksi untuk melihat atau mencetak ulang struk 58 mm
                                 </p>
                             </div>
@@ -445,29 +444,22 @@ export default function Dashboard({
                         </div>
 
                         {recentTransactions.length === 0 ? (
-                            <div className="flex flex-col items-center justify-center rounded-2xl border border-dashed border-[#DFD1C2] bg-[#FCF9F5] px-6 py-10 text-center">
-                                <div className="flex h-12 w-12 items-center justify-center rounded-2xl bg-[#F3E9DD] text-[#7C4D25]">
-                                    <ReceiptText className="h-6 w-6" aria-hidden="true" />
+                            <div className="flex flex-1 flex-col items-center justify-center rounded-xl border border-dashed border-[#DFD1C2] bg-[#FCF9F5] px-6 py-8 text-center">
+                                <div className="flex h-11 w-11 items-center justify-center rounded-xl bg-[#F3E9DD] text-[#8B5A2B]">
+                                    <ReceiptText className="h-5 w-5" aria-hidden="true" />
                                 </div>
-                                <div className="mt-3 text-[14.5px] font-extrabold text-[#1D130D]">
+                                <div className="mt-3 text-[14px] font-extrabold text-[#1A110B]">
                                     Belum ada transaksi hari ini
                                 </div>
-                                <p className="mt-1 max-w-[320px] text-[12.5px] leading-relaxed text-[#7A6453]">
-                                    Pesanan yang dicatat di Layar Kasir akan langsung muncul secara otomatis di sini.
+                                <p className="mt-1 max-w-[300px] text-[12.5px] leading-relaxed text-[#7A6250]">
+                                    5 pesanan terakhir dari Layar Kasir akan otomatis tampil di sini.
                                 </p>
-                                <Link
-                                    href="/kasir"
-                                    className="mt-4 inline-flex h-[42px] items-center gap-2 rounded-xl bg-[#7C4D25] px-4.5 text-[13px] font-bold text-white transition hover:bg-[#663E1C]"
-                                >
-                                    <MonitorSmartphone className="h-4 w-4" aria-hidden="true" />
-                                    <span>Mulai Transaksi Pertama</span>
-                                </Link>
                             </div>
                         ) : (
                             <>
                                 {/* Tampilan Kartu Rapi di HP */}
                                 <div className="space-y-2.5 sm:hidden">
-                                    {recentTransactions.map((tx) => (
+                                    {recentTransactions.slice(0, 5).map((tx) => (
                                         <Link
                                             key={tx.id}
                                             href={`/struk/${tx.id}`}
@@ -475,15 +467,15 @@ export default function Dashboard({
                                         >
                                             <div className="flex items-start justify-between gap-2">
                                                 <div className="min-w-0">
-                                                    <div className="font-extrabold tabular-nums text-[#1D130D]">
+                                                    <div className="font-extrabold tabular-nums text-[#1A110B]">
                                                         {tx.invoice_number}
                                                     </div>
-                                                    <div className="mt-0.5 text-[11.5px] text-[#8B7665]">
+                                                    <div className="mt-0.5 text-[11.5px] text-[#7A6250]">
                                                         {tx.time_label} · {tx.cashier_name}
                                                     </div>
                                                 </div>
                                                 <div className="text-right">
-                                                    <div className="text-[14px] font-extrabold tabular-nums text-[#1D130D]">
+                                                    <div className="text-[14px] font-extrabold tabular-nums text-[#1A110B]">
                                                         {formatRupiah(tx.total_amount)}
                                                     </div>
                                                     <span
@@ -509,7 +501,7 @@ export default function Dashboard({
                                 <div className="hidden overflow-x-auto sm:block">
                                     <table className="w-full border-collapse text-left text-[13px]">
                                         <thead>
-                                            <tr className="border-b border-[#EFE7DD] text-[11px] font-bold tracking-wider text-[#8B7665] uppercase">
+                                            <tr className="border-b border-[#EFE7DD] text-[11px] font-bold tracking-wider text-[#7A6250] uppercase">
                                                 <th className="py-2.5 pr-3">Invoice</th>
                                                 <th className="py-2.5 pr-3">Pesanan &amp; Kasir</th>
                                                 <th className="py-2.5 pr-3">Metode</th>
@@ -518,16 +510,13 @@ export default function Dashboard({
                                             </tr>
                                         </thead>
                                         <tbody className="divide-y divide-[#F4EDE5]">
-                                            {recentTransactions.map((tx) => (
-                                                <tr
-                                                    key={tx.id}
-                                                    className="group transition hover:bg-[#FAF6F0]"
-                                                >
+                                            {recentTransactions.slice(0, 5).map((tx) => (
+                                                <tr key={tx.id} className="group transition hover:bg-[#FAF6F0]">
                                                     <td className="py-3 pr-3">
-                                                        <div className="font-extrabold tabular-nums text-[#1D130D]">
+                                                        <div className="font-extrabold tabular-nums text-[#1A110B]">
                                                             {tx.invoice_number}
                                                         </div>
-                                                        <div className="mt-0.5 flex items-center gap-1 text-[11.5px] text-[#8B7665]">
+                                                        <div className="mt-0.5 flex items-center gap-1 text-[11.5px] text-[#7A6250]">
                                                             <Clock className="h-3 w-3" aria-hidden="true" />
                                                             <span className="tabular-nums">{tx.time_label}</span>
                                                         </div>
@@ -536,7 +525,7 @@ export default function Dashboard({
                                                         <div className="max-w-[230px] truncate font-semibold text-[#26170F]">
                                                             {tx.items_summary}
                                                         </div>
-                                                        <div className="mt-0.5 text-[11.5px] text-[#8B7665]">
+                                                        <div className="mt-0.5 text-[11.5px] text-[#7A6250]">
                                                             {tx.cashier_name} · {formatOrderType(tx.order_type)}
                                                         </div>
                                                     </td>
@@ -544,7 +533,7 @@ export default function Dashboard({
                                                         <PaymentBadge method={tx.payment_method} />
                                                     </td>
                                                     <td className="py-3 pr-3 text-right">
-                                                        <div className="font-extrabold tabular-nums text-[#1D130D]">
+                                                        <div className="font-extrabold tabular-nums text-[#1A110B]">
                                                             {formatRupiah(tx.total_amount)}
                                                         </div>
                                                         <div
@@ -560,7 +549,7 @@ export default function Dashboard({
                                                     <td className="py-3 text-right">
                                                         <Link
                                                             href={`/struk/${tx.id}`}
-                                                            className="compact-control inline-flex h-8 w-8 items-center justify-center rounded-lg border border-[#E6DACB] bg-white text-[#7C4D25] transition hover:border-[#7C4D25] hover:bg-[#7C4D25] hover:text-white"
+                                                            className="compact-control inline-flex h-8 w-8 items-center justify-center rounded-lg border border-[#E6DACB] bg-white text-[#7C4D25] transition hover:border-[#8B5A2B] hover:bg-[#8B5A2B] hover:text-white"
                                                             title="Buka struk transaksi"
                                                             aria-label={`Buka struk ${tx.invoice_number}`}
                                                         >
@@ -576,175 +565,146 @@ export default function Dashboard({
                         )}
                     </div>
 
-                    {/* Kanan (5 col): Menu Terlaris + Kesiapan Outlet Pintar */}
-                    <div className="space-y-5 xl:col-span-5">
-                        {/* 5 Menu Terlaris dengan Bar Kontribusi */}
-                        <div className="rounded-2xl border border-[#E5D8C8] bg-white p-5 shadow-[0_4px_20px_-8px_rgba(30,20,14,0.06)] sm:p-6">
-                            <div className="mb-4 flex items-center justify-between gap-2">
-                                <div className="flex items-center gap-2">
-                                    <div className="flex h-8 w-8 items-center justify-center rounded-lg bg-[#FEF3C7] text-[#B45309]">
-                                        <Flame className="h-4 w-4" aria-hidden="true" />
-                                    </div>
-                                    <div>
-                                        <h3 className="text-[15.5px] font-extrabold text-[#1D130D]">
-                                            Menu Terlaris Hari Ini
-                                        </h3>
-                                        <p className="text-[12px] text-[#7A6453]">Berdasarkan jumlah porsi terjual</p>
-                                    </div>
+                    {/* Kanan (5 col): 5 Menu Terlaris Hari Ini */}
+                    <div className="flex flex-col rounded-2xl border border-[#E2D6C7] bg-white p-5 shadow-[0_4px_20px_-8px_rgba(30,20,14,0.06)] sm:p-6 xl:col-span-5">
+                        <div className="mb-4 flex items-center justify-between gap-2">
+                            <div className="flex items-center gap-2.5">
+                                <div className="flex h-8 w-8 items-center justify-center rounded-lg bg-[#FEF3C7] text-[#B45309]">
+                                    <Flame className="h-4 w-4" aria-hidden="true" />
                                 </div>
-                                <Link href="/menu" className="text-[12px] font-bold text-[#7C4D25] hover:underline">
-                                    Menu
-                                </Link>
-                            </div>
-
-                            {topMenus.length === 0 ? (
-                                <div className="rounded-xl border border-dashed border-[#E3D5C5] bg-[#FCF9F5] p-6 text-center text-[12.5px] text-[#7A6453]">
-                                    Menu paling laris hari ini akan tampil otomatis setelah ada penjualan.
-                                </div>
-                            ) : (
-                                <div className="space-y-3.5">
-                                    {topMenus.map((item, idx) => {
-                                        const barPct = Math.max(12, Math.round((item.total_qty / maxTopQty) * 100));
-                                        return (
-                                            <div key={item.name}>
-                                                <div className="flex items-center justify-between gap-2 text-[13px]">
-                                                    <div className="flex min-w-0 items-center gap-2.5">
-                                                        <span
-                                                            className={`flex h-6 w-6 shrink-0 items-center justify-center rounded-md text-[11px] font-extrabold ${
-                                                                idx === 0
-                                                                    ? 'bg-[#D98A2B] text-white'
-                                                                    : 'bg-[#F3EAE0] text-[#6E4722]'
-                                                            }`}
-                                                        >
-                                                            {idx + 1}
-                                                        </span>
-                                                        <span className="truncate font-bold text-[#1D130D]">
-                                                            {item.name}
-                                                        </span>
-                                                    </div>
-                                                    <div className="shrink-0 text-right tabular-nums">
-                                                        <span className="font-extrabold text-[#1D130D]">
-                                                            {formatRupiah(item.total_revenue)}
-                                                        </span>
-                                                        <span className="ml-1.5 text-[11.5px] font-semibold text-[#8B7665]">
-                                                            ({item.total_qty}x)
-                                                        </span>
-                                                    </div>
-                                                </div>
-                                                <div className="mt-1.5 h-1.5 overflow-hidden rounded-full bg-[#F3ECE4]">
-                                                    <div
-                                                        className={`h-full rounded-full ${
-                                                            idx === 0 ? 'bg-[#8B5A2B]' : 'bg-[#CFA57B]'
-                                                        }`}
-                                                        style={{ width: `${barPct}%` }}
-                                                    />
-                                                </div>
-                                            </div>
-                                        );
-                                    })}
-                                </div>
-                            )}
-                        </div>
-
-                        {/* Kesiapan Outlet Pintar */}
-                        <div className="rounded-2xl border border-[#E5D8C8] bg-white p-5 shadow-[0_4px_20px_-8px_rgba(30,20,14,0.06)] sm:p-6">
-                            <div className="flex items-center justify-between gap-2">
                                 <div>
-                                    <h3 className="text-[15.5px] font-extrabold text-[#1D130D]">Kesiapan Outlet</h3>
-                                    <p className="mt-0.5 text-[12px] text-[#7A6453]">
-                                        {completedSetup === readinessItems.length
-                                            ? 'Seluruh kelengkapan operasional sudah siap.'
-                                            : `${completedSetup} dari ${readinessItems.length} kelengkapan siap pakai`}
-                                    </p>
+                                    <h3 className="text-[16px] font-extrabold text-[#1A110B]">
+                                        5 Menu Terlaris Hari Ini
+                                    </h3>
+                                    <p className="text-[12px] text-[#7A6250]">Urutan porsi terbanyak terjual</p>
                                 </div>
-                                <span
-                                    className={`rounded-full px-2.5 py-1 text-[11.5px] font-extrabold tabular-nums ${
-                                        completedSetup === readinessItems.length
-                                            ? 'bg-[#DCFCE7] text-[#15803D]'
-                                            : 'bg-[#FEF3C7] text-[#B45309]'
-                                    }`}
-                                >
-                                    {readinessPct}%
-                                </span>
                             </div>
+                            <Link
+                                href="/menu"
+                                className="inline-flex items-center gap-1 rounded-lg bg-[#FAF6F0] px-2.5 py-1.5 text-[12px] font-bold text-[#7C4D25] transition hover:bg-[#F1E6D8]"
+                            >
+                                <span>Menu</span>
+                                <ArrowRight className="h-3.5 w-3.5" aria-hidden="true" />
+                            </Link>
+                        </div>
 
-                            <div className="mt-3 h-2 overflow-hidden rounded-full bg-[#F2E9DF]">
-                                <div
-                                    className={`h-full rounded-full transition-all duration-500 ${
-                                        completedSetup === readinessItems.length ? 'bg-[#15803D]' : 'bg-[#8B5A2B]'
-                                    }`}
-                                    style={{ width: `${readinessPct}%` }}
-                                />
+                        {topMenus.length === 0 ? (
+                            <div className="flex flex-1 flex-col items-center justify-center rounded-xl border border-dashed border-[#DFD1C2] bg-[#FCF9F5] px-6 py-8 text-center">
+                                <div className="flex h-11 w-11 items-center justify-center rounded-xl bg-[#FEF3C7] text-[#B45309]">
+                                    <Flame className="h-5 w-5" aria-hidden="true" />
+                                </div>
+                                <div className="mt-3 text-[14px] font-extrabold text-[#1A110B]">
+                                    Belum ada menu terjual
+                                </div>
+                                <p className="mt-1 max-w-[260px] text-[12.5px] leading-relaxed text-[#7A6250]">
+                                    5 menu paling laris hari ini otomatis muncul setelah ada penjualan.
+                                </p>
                             </div>
-
-                            <ul className="mt-4 space-y-2">
-                                {readinessItems.map((item) => (
-                                    <li
-                                        key={item.key}
-                                        className="flex items-center justify-between gap-2 rounded-xl border border-[#F2EAE0] bg-[#FCFBF9] px-3.5 py-2.5 text-[12.5px]"
-                                    >
-                                        <div className="flex min-w-0 items-center gap-2.5">
-                                            {item.done ? (
-                                                <CheckCircle2
-                                                    className="h-4 w-4 shrink-0 text-[#15803D]"
-                                                    aria-hidden="true"
+                        ) : (
+                            <div className="space-y-3.5">
+                                {topMenus.slice(0, 5).map((item, idx) => {
+                                    const barPct = Math.max(12, Math.round((item.total_qty / maxTopQty) * 100));
+                                    return (
+                                        <div key={item.name}>
+                                            <div className="flex items-center justify-between gap-2 text-[13px]">
+                                                <div className="flex min-w-0 items-center gap-2.5">
+                                                    <span
+                                                        className={`flex h-6 w-6 shrink-0 items-center justify-center rounded-md text-[11px] font-extrabold ${
+                                                            idx === 0
+                                                                ? 'bg-[#D98A2B] text-white'
+                                                                : 'bg-[#F3EAE0] text-[#6E4722]'
+                                                        }`}
+                                                    >
+                                                        {idx + 1}
+                                                    </span>
+                                                    <span className="truncate font-bold text-[#1A110B]">
+                                                        {item.name}
+                                                    </span>
+                                                </div>
+                                                <div className="shrink-0 text-right tabular-nums">
+                                                    <span className="font-extrabold text-[#1A110B]">
+                                                        {formatRupiah(item.total_revenue)}
+                                                    </span>
+                                                    <span className="ml-1.5 text-[11.5px] font-semibold text-[#7A6250]">
+                                                        ({item.total_qty}x)
+                                                    </span>
+                                                </div>
+                                            </div>
+                                            <div className="mt-1.5 h-1.5 overflow-hidden rounded-full bg-[#F3ECE4]">
+                                                <div
+                                                    className={`h-full rounded-full ${
+                                                        idx === 0 ? 'bg-[#8B5A2B]' : 'bg-[#CFA57B]'
+                                                    }`}
+                                                    style={{ width: `${barPct}%` }}
                                                 />
-                                            ) : (
-                                                <span
-                                                    className="h-4 w-4 shrink-0 rounded-full border-2 border-[#D4B89B]"
-                                                    aria-hidden="true"
-                                                />
-                                            )}
-                                            <div className="min-w-0">
-                                                <div className="truncate font-bold text-[#1D130D]">{item.label}</div>
-                                                <div className="text-[11px] text-[#8B7665]">{item.meta}</div>
                                             </div>
                                         </div>
-
-                                        {!item.done ? (
-                                            <Link
-                                                href={item.href}
-                                                className="shrink-0 rounded-lg bg-[#F5ECE2] px-2.5 py-1 text-[11.5px] font-bold text-[#7C4D25] transition hover:bg-[#EBDEC9]"
-                                            >
-                                                {item.action}
-                                            </Link>
-                                        ) : (
-                                            <span className="shrink-0 text-[11px] font-bold text-[#15803D]">Siap</span>
-                                        )}
-                                    </li>
-                                ))}
-                            </ul>
-
-                            {/* Ringkasan Cepat Tim & Katalog */}
-                            <div className="mt-4 grid grid-cols-2 gap-2.5 border-t border-[#F2EAE0] pt-4">
-                                <Link
-                                    href="/menu"
-                                    className="flex items-center gap-2.5 rounded-xl bg-[#FAF6F0] px-3 py-2.5 transition hover:bg-[#F2E9DD]"
-                                >
-                                    <Coffee className="h-4 w-4 text-[#7C4D25]" aria-hidden="true" />
-                                    <div>
-                                        <div className="text-[13px] font-extrabold tabular-nums text-[#1D130D]">
-                                            {summary.active_menus_count}
-                                        </div>
-                                        <div className="text-[11px] text-[#7A6453]">Menu Aktif</div>
-                                    </div>
-                                </Link>
-                                <Link
-                                    href="/kasir-akun"
-                                    className="flex items-center gap-2.5 rounded-xl bg-[#FAF6F0] px-3 py-2.5 transition hover:bg-[#F2E9DD]"
-                                >
-                                    <Users className="h-4 w-4 text-[#15803D]" aria-hidden="true" />
-                                    <div>
-                                        <div className="text-[13px] font-extrabold tabular-nums text-[#1D130D]">
-                                            {summary.active_cashiers_count}
-                                        </div>
-                                        <div className="text-[11px] text-[#7A6453]">Akun Kasir</div>
-                                    </div>
-                                </Link>
+                                    );
+                                })}
                             </div>
-                        </div>
+                        )}
                     </div>
                 </section>
+
+                {/* 5. KESIAPAN OUTLET (HORIZONTAL RINGKAS 4 KOLOM — HANYA TAMPIL JIKA BELUM 100% LENGKAP) */}
+                {completedSetup < readinessItems.length && (
+                    <section className="rounded-2xl border border-[#E2D6C7] bg-white p-5 shadow-2xs sm:px-6">
+                        <div className="flex flex-wrap items-center justify-between gap-3">
+                            <div>
+                                <h3 className="text-[15.5px] font-extrabold text-[#1A110B]">
+                                    Lengkapi Kesiapan Outlet ({completedSetup}/{readinessItems.length})
+                                </h3>
+                                <p className="mt-0.5 text-[12px] text-[#7A6250]">
+                                    Selesaikan langkah singkat berikut agar kasir siap menerima semua metode pembayaran.
+                                </p>
+                            </div>
+                            <span className="rounded-full bg-[#FEF3C7] px-3 py-1 text-[11.5px] font-extrabold tabular-nums text-[#B45309]">
+                                {readinessPct}% Selesai
+                            </span>
+                        </div>
+
+                        <div className="mt-4 grid grid-cols-1 gap-3 sm:grid-cols-2 xl:grid-cols-4">
+                            {readinessItems.map((item) => (
+                                <Link
+                                    key={item.key}
+                                    href={item.href}
+                                    className={`flex items-center justify-between gap-3 rounded-xl border px-3.5 py-3 transition ${
+                                        item.done
+                                            ? 'border-[#BBF7D0] bg-[#F0FDF4]'
+                                            : 'border-[#EAE0D5] bg-[#FCF9F5] hover:border-[#C9B196] hover:bg-[#FAF4EB]'
+                                    }`}
+                                >
+                                    <div className="flex min-w-0 items-center gap-2.5">
+                                        {item.done ? (
+                                            <CheckCircle2
+                                                className="h-4 w-4 shrink-0 text-[#15803D]"
+                                                aria-hidden="true"
+                                            />
+                                        ) : (
+                                            <span
+                                                className="h-4 w-4 shrink-0 rounded-full border-2 border-[#D4B89B]"
+                                                aria-hidden="true"
+                                            />
+                                        )}
+                                        <div className="min-w-0">
+                                            <div className="truncate text-[12.5px] font-bold text-[#1A110B]">
+                                                {item.label}
+                                            </div>
+                                            <div className="text-[11px] text-[#7A6250]">{item.meta}</div>
+                                        </div>
+                                    </div>
+                                    <span
+                                        className={`shrink-0 text-[11.5px] font-extrabold ${
+                                            item.done ? 'text-[#15803D]' : 'text-[#8B5A2B]'
+                                        }`}
+                                    >
+                                        {item.done ? 'Siap' : item.action}
+                                    </span>
+                                </Link>
+                            ))}
+                        </div>
+                    </section>
+                )}
             </div>
         </AppLayout>
     );
