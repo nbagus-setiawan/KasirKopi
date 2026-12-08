@@ -105,10 +105,21 @@ export default function SubscriptionStatus({ invoice }) {
                                     {invoice.plan_name} · {invoice.cycle_label}
                                 </dd>
                             </div>
-                            <div className="flex justify-between gap-4 py-3">
+                            <div className="flex items-center justify-between gap-4 py-3">
                                 <dt className="text-[#7A6453]">Tujuan Transfer</dt>
-                                <dd className="text-right font-bold text-[#23140C]">
-                                    {invoice.channel_label} ({invoice.channel_number})
+                                <dd className="flex flex-wrap items-center justify-end gap-2 text-right font-bold text-[#23140C]">
+                                    {invoice.channel_logo && (
+                                        <img
+                                            src={invoice.channel_logo}
+                                            alt={`Logo ${invoice.channel_label}`}
+                                            className="h-[18px] w-auto max-w-[78px] object-contain"
+                                        />
+                                    )}
+                                    <span className="tabular-nums">
+                                        {invoice.channel_logo
+                                            ? invoice.channel_number
+                                            : `${invoice.channel_label} (${invoice.channel_number})`}
+                                    </span>
                                 </dd>
                             </div>
                             <div className="flex justify-between gap-4 py-3">

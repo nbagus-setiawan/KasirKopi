@@ -146,6 +146,7 @@ class SubscriptionPaymentController extends Controller
                 'rejection_reason' => $invoice->rejection_reason,
                 'proof_image_url' => $invoice->proofImageUrl(),
                 'channel_label' => $channelMeta['label'],
+                'channel_logo' => $channelMeta['logo'] ?? null,
                 'channel_number' => $channelMeta['number'],
                 'channel_account_name' => $channelMeta['account_name'],
                 'created_at_label' => OutletTime::toOutlet($invoice->created_at, $tz)->format('d/m/Y H:i').' '.$shortTz,

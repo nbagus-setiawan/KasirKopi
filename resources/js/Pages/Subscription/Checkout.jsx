@@ -7,16 +7,13 @@ import {
     Check,
     CheckCircle2,
     Copy,
-    CreditCard,
     Image as ImageIcon,
-    Landmark,
     Lock,
     Mail,
     Phone,
     ShieldCheck,
     Upload,
     User as UserIcon,
-    Wallet,
 } from 'lucide-react';
 import BrandLogo from '../../Components/BrandLogo';
 import { formatRupiah } from '../../utils/format';
@@ -41,12 +38,6 @@ const PLAN_HIGHLIGHTS = {
         'Member pelanggan, poin belanja, & voucher',
         'Kitchen Display System (KDS) & chat prioritas',
     ],
-};
-
-const CHANNEL_STYLE = {
-    dana: { code: 'DANA', color: 'bg-[#E8F4FD] text-[#0B66C3]', icon: Wallet },
-    seabank: { code: 'SB', color: 'bg-[#FFF0E5] text-[#D45500]', icon: CreditCard },
-    bni: { code: 'BNI', color: 'bg-[#FFF3E0] text-[#B45309]', icon: Landmark },
 };
 
 function splitRupiahWithUnique(totalAmount) {
@@ -531,30 +522,43 @@ export default function SubscriptionCheckout({
                                     </p>
 
                                     {/* Pilih Kanal Transfer (DANA, SeaBank, BNI) */}
-                                    <div className="mt-4 grid grid-cols-3 gap-2.5">
+                                    <div className="mt-4 grid grid-cols-1 gap-2.5 sm:grid-cols-3">
                                         {channels.map((ch) => {
                                             const active = data.payment_channel === ch.key;
-                                            const meta = CHANNEL_STYLE[ch.key] || CHANNEL_STYLE.bni;
+                                            const logoSrc = ch.logo || `/images/payments/${ch.key}.svg`;
                                             return (
                                                 <button
                                                     key={ch.key}
                                                     type="button"
                                                     onClick={() => setData('payment_channel', ch.key)}
-                                                    className={`flex flex-col items-start rounded-xl border-2 p-3.5 text-left transition ${
+                                                    className={`relative flex flex-row items-center justify-between rounded-xl border-2 px-4 py-3.5 text-left transition sm:flex-col sm:items-start sm:justify-between ${
                                                         active
-                                                            ? 'border-[#7C4D25] bg-[#FCF8F3]'
+                                                            ? 'border-[#7C4D25] bg-[#FCF8F3] shadow-[0_4px_14px_rgba(124,77,37,0.10)]'
                                                             : 'border-[#EAE2D9] bg-white hover:border-[#CFC0B0]'
                                                     }`}
                                                 >
-                                                    <span
-                                                        className={`rounded-md px-2 py-0.5 text-[11px] font-extrabold ${meta.color}`}
-                                                    >
-                                                        {meta.code}
-                                                    </span>
-                                                    <span className="mt-2 text-[14.5px] font-extrabold text-[#1D130D]">
-                                                        {ch.label}
-                                                    </span>
-                                                    <span className="text-[11px] font-medium text-[#8B7665]">{ch.type}</span>
+                                                    <div className="flex h-[30px] items-center">
+                                                        <img
+                                                            src={logoSrc}
+                                                            alt={`Logo ${ch.label}`}
+                                                            className="h-[22px] w-auto max-w-[104px] object-contain object-left sm:h-[24px]"
+                                                        />
+                                                    </div>
+
+                                                    <div className="flex items-center gap-2 sm:mt-2.5 sm:w-full sm:justify-between">
+                                                        <span className="text-[11.5px] font-semibold text-[#7A6453]">
+                                                            {ch.type}
+                                                        </span>
+                                                        <span
+                                                            className={`flex h-4 w-4 shrink-0 items-center justify-center rounded-full border ${
+                                                                active
+                                                                    ? 'border-[#7C4D25] bg-[#7C4D25] text-white'
+                                                                    : 'border-[#D3C4B4] bg-white'
+                                                            }`}
+                                                        >
+                                                            {active && <Check className="h-2.5 w-2.5" aria-hidden="true" />}
+                                                        </span>
+                                                    </div>
                                                 </button>
                                             );
                                         })}
@@ -565,10 +569,20 @@ export default function SubscriptionCheckout({
                                         <div className="mt-5 divide-y divide-[#ECE3D9] rounded-xl border border-[#E3D6C7] bg-[#FCF9F5]">
                                             <div className="flex flex-wrap items-center justify-between gap-3 p-4">
                                                 <div>
-                                                    <div className="text-[11.5px] font-bold tracking-wide text-[#8B7665] uppercase">
-                                                        Nomor Tujuan ({activeChannel.label})
+                                                    <div className="flex items-center gap-2.5">
+                                                        <img
+                                                            src={
+                                                                activeChannel.logo ||
+                                                                `/images/payments/${activeChannel.key}.svg`
+                                                            }
+                                                            alt={`Logo ${activeChannel.label}`}
+                                                            className="h-[20px] w-auto max-w-[92px] object-contain"
+                                                        />
+                                                        <span className="text-[11.5px] font-bold tracking-wide text-[#8B7665] uppercase">
+                                                            · {activeChannel.type}
+                                                        </span>
                                                     </div>
-                                                    <div className="mt-1 text-[20px] font-extrabold tracking-tight tabular-nums text-[#1D130D]">
+                                                    <div className="mt-2 text-[21px] font-extrabold tracking-tight tabular-nums text-[#1D130D]">
                                                         {activeChannel.number}
                                                     </div>
                                                     <div className="text-[13px] font-semibold text-[#5E4A3A]">
