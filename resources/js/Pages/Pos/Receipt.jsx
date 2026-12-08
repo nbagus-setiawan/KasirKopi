@@ -5,8 +5,8 @@ import {
     ArrowLeft,
     Check,
     CheckCircle2,
-    Copy,
     CreditCard,
+    Download,
     Plus,
     Printer,
     ReceiptText,
@@ -16,6 +16,8 @@ import {
 } from 'lucide-react';
 import AppLayout from '../../Layouts/AppLayout';
 import { formatOrderType, formatPaymentMethod, formatRupiah } from '../../utils/format';
+import { generateReceiptPngBlob, triggerDownloadBlob } from '../../utils/receiptImage';
+import { kasirSwal, kasirToast } from '../../utils/swal';
 
 function ThermalTearEdge({ flip = false }) {
     return (
@@ -33,84 +35,106 @@ function ThermalTearEdge({ flip = false }) {
     );
 }
 
-function buildWhatsAppReceiptText(receipt) {
-    const lines = [
-        `*${receipt.outlet.name}*`,
-        receipt.outlet.address ? receipt.outlet.address : null,
-        '--------------------------------',
-        `No. Invoice : ${receipt.invoice_number}`,
-        `Waktu       : ${receipt.date_time_label}`,
-        `Kasir       : ${receipt.cashier_name}`,
-        `Tipe        : ${formatOrderType(receipt.order_type)}`,
-        receipt.status === 'void' ? 'Status      : DIBATALKAN (VOID)' : null,
-        '--------------------------------',
-    ].filter(Boolean);
-
-    for (const item of receipt.items) {
-        lines.push(`${item.name}`);
-        lines.push(`  ${item.qty} x ${formatRupiah(item.price)} = ${formatRupiah(item.subtotal)}`);
-        if (item.notes) {
-            lines.push(`  Catatan: ${item.notes}`);
-        }
-    }
-
-    lines.push('--------------------------------');
-    if (receipt.discount_amount > 0) {
-        const discountLabel =
-            receipt.discount_type === 'percent' ? `Diskon (${receipt.discount_value}%)` : 'Diskon';
-        lines.push(`Subtotal : ${formatRupiah(receipt.subtotal_amount)}`);
-        lines.push(`${discountLabel} : -${formatRupiah(receipt.discount_amount)}`);
-    }
-    lines.push(`*TOTAL : ${formatRupiah(receipt.total_amount)}*`);
-    lines.push(`Metode : ${formatPaymentMethod(receipt.payment_method)}`);
-
-    if (receipt.payment_method === 'cash') {
-        lines.push(`Tunai  : ${formatRupiah(receipt.cash_received)}`);
-        lines.push(`Kembali: ${formatRupiah(receipt.change_amount)}`);
-    } else if (receipt.payment_account_info) {
-        lines.push(`Tujuan : ${receipt.payment_account_info}`);
-    }
-
-    if (receipt.outlet.receipt_footer) {
-        lines.push('--------------------------------');
-        lines.push(receipt.outlet.receipt_footer);
-    }
-
-    return lines.join('\n');
-}
-
 export default function Receipt({ receipt }) {
-    const [copied, setCopied] = useState(false);
+    const [sharingImage, setSharingImage] = useState(false);
+    const [downloadingImage, setDownloadingImage] = useState(false);
+    const [downloaded, setDownloaded] = useState(false);
+
     const isVoid = receipt.status === 'void';
     const totalQty = receipt.items.reduce((sum, item) => sum + item.qty, 0);
+    const pngFileName = `Struk-${receipt.invoice_number}.png`;
 
     const handlePrint = () => {
         window.print();
     };
 
-    const handleShareWhatsApp = () => {
-        const text = buildWhatsAppReceiptText(receipt);
-        if (navigator.share && /Android|iPhone|iPad/i.test(navigator.userAgent)) {
-            navigator
-                .share({
-                    title: `Struk ${receipt.invoice_number}`,
-                    text,
-                })
-                .catch(() => {
-                    window.open(`https://wa.me/?text=${encodeURIComponent(text)}`, '_blank', 'noopener,noreferrer');
-                });
+    const handleShareWhatsApp = async () => {
+        if (sharingImage) {
             return;
         }
 
-        window.open(`https://wa.me/?text=${encodeURIComponent(text)}`, '_blank', 'noopener,noreferrer');
+        setSharingImage(true);
+        try {
+            const blob = await generateReceiptPngBlob(receipt);
+            const file = new File([blob], pngFileName, { type: 'image/png' });
+
+            // HP / Tablet yang mendukung bagikan berkas gambar langsung ke WhatsApp
+            if (navigator.canShare && navigator.canShare({ files: [file] }) && navigator.share) {
+                try {
+                    await navigator.share({
+                        title: `Struk ${receipt.invoice_number}`,
+                        files: [file],
+                    });
+                    return;
+                } catch (err) {
+                    if (err?.name === 'AbortError') {
+                        return;
+                    }
+                }
+            }
+
+            // Desktop / browser yang tidak mendukung lampiran berkas langsung
+            let copiedImage = false;
+            if (navigator.clipboard && typeof window.ClipboardItem !== 'undefined') {
+                try {
+                    await navigator.clipboard.write([new window.ClipboardItem({ 'image/png': blob })]);
+                    copiedImage = true;
+                } catch {
+                    copiedImage = false;
+                }
+            }
+
+            triggerDownloadBlob(blob, pngFileName);
+
+            const result = await kasirSwal.fire({
+                icon: 'success',
+                title: 'Gambar Struk PNG Siap Dikirim',
+                html: copiedImage
+                    ? `Gambar struk <strong>${pngFileName}</strong> sudah otomatis disalin dan diunduh.<br/><br/>Buka WhatsApp Web lalu tekan <strong>Ctrl + V</strong> di chat pelanggan untuk langsung mengirim gambar struk.`
+                    : `Gambar struk <strong>${pngFileName}</strong> berhasil diunduh.<br/><br/>Buka WhatsApp Web lalu lampirkan gambar struk tersebut ke chat pelanggan.`,
+                showCancelButton: true,
+                confirmButtonText: 'Buka WhatsApp Web',
+                cancelButtonText: 'Tutup',
+            });
+
+            if (result.isConfirmed) {
+                window.open('https://web.whatsapp.com/', '_blank', 'noopener,noreferrer');
+            }
+        } catch {
+            kasirToast.fire({
+                icon: 'error',
+                iconColor: '#DC2626',
+                title: 'Gagal menyiapkan gambar struk. Silakan coba lagi.',
+            });
+        } finally {
+            setSharingImage(false);
+        }
     };
 
-    const handleCopyText = () => {
-        const text = buildWhatsAppReceiptText(receipt);
-        if (navigator.clipboard) {
-            navigator.clipboard.writeText(text);
-            setCopied(true);
-            setTimeout(() => setCopied(false), 2000);
+    const handleDownloadImage = async () => {
+        if (downloadingImage) {
+            return;
+        }
+
+        setDownloadingImage(true);
+        try {
+            const blob = await generateReceiptPngBlob(receipt);
+            triggerDownloadBlob(blob, pngFileName);
+            setDownloaded(true);
+            kasirToast.fire({
+                icon: 'success',
+                iconColor: '#15803D',
+                title: 'Gambar struk PNG berhasil diunduh.',
+            });
+            setTimeout(() => setDownloaded(false), 2200);
+        } catch {
+            kasirToast.fire({
+                icon: 'error',
+                iconColor: '#DC2626',
+                title: 'Gagal mengunduh gambar struk. Silakan coba lagi.',
+            });
+        } finally {
+            setDownloadingImage(false);
         }
     };
 
@@ -370,7 +394,7 @@ export default function Receipt({ receipt }) {
                             )}
                         </div>
 
-                        {/* Tombol Aksi Cetak & Bagikan */}
+                        {/* Tombol Aksi Cetak & Bagikan Gambar PNG */}
                         <div className="mt-5 space-y-2.5">
                             <button
                                 type="button"
@@ -384,27 +408,33 @@ export default function Receipt({ receipt }) {
                             <div className="grid grid-cols-1 gap-2.5 sm:grid-cols-2">
                                 <button
                                     type="button"
+                                    disabled={sharingImage}
                                     onClick={handleShareWhatsApp}
-                                    className="flex h-[46px] items-center justify-center gap-2 rounded-xl bg-[#16A34A] px-4 text-[13.5px] font-extrabold text-white shadow-2xs transition-all duration-200 hover:bg-[#15803D] active:scale-[0.99]"
+                                    className="flex h-[46px] items-center justify-center gap-2 rounded-xl bg-[#16A34A] px-4 text-[13.5px] font-extrabold text-white shadow-2xs transition-all duration-200 hover:bg-[#15803D] active:scale-[0.99] disabled:cursor-wait disabled:opacity-65"
                                 >
                                     <Share2 className="h-4 w-4" aria-hidden="true" />
-                                    <span>Bagikan ke WhatsApp</span>
+                                    <span>
+                                        {sharingImage ? 'Menyiapkan Gambar...' : 'Bagikan Struk ke WhatsApp'}
+                                    </span>
                                 </button>
 
                                 <button
                                     type="button"
-                                    onClick={handleCopyText}
-                                    className="flex h-[46px] items-center justify-center gap-2 rounded-xl border border-[#DFD1C2] bg-[#FCF9F5] px-4 text-[13.5px] font-bold text-[#3D271A] transition hover:border-[#C7A27E] hover:bg-[#F5ECE1] active:scale-[0.99]"
+                                    disabled={downloadingImage}
+                                    onClick={handleDownloadImage}
+                                    className="flex h-[46px] items-center justify-center gap-2 rounded-xl border border-[#DFD1C2] bg-[#FCF9F5] px-4 text-[13.5px] font-bold text-[#3D271A] transition hover:border-[#C7A27E] hover:bg-[#F5ECE1] active:scale-[0.99] disabled:cursor-wait disabled:opacity-65"
                                 >
-                                    {copied ? (
+                                    {downloaded ? (
                                         <>
                                             <Check className="h-4 w-4 text-[#15803D]" aria-hidden="true" />
-                                            <span className="text-[#15803D]">Teks Struk Disalin</span>
+                                            <span className="text-[#15803D]">Gambar PNG Diunduh</span>
                                         </>
                                     ) : (
                                         <>
-                                            <Copy className="h-4 w-4 text-[#8B5A2B]" aria-hidden="true" />
-                                            <span>Salin Teks Struk</span>
+                                            <Download className="h-4 w-4 text-[#8B5A2B]" aria-hidden="true" />
+                                            <span>
+                                                {downloadingImage ? 'Mengunduh...' : 'Unduh Gambar Struk (PNG)'}
+                                            </span>
                                         </>
                                     )}
                                 </button>
