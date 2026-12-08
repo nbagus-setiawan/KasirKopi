@@ -2,21 +2,30 @@
 
 namespace App\Services;
 
+use App\Mail\SubscriptionActivatedMail;
+use App\Mail\SubscriptionRejectedMail;
 use App\Models\SubscriptionInvoice;
 use App\Models\User;
 use App\Support\Money;
+use App\Support\OutletTime;
 use Illuminate\Database\QueryException;
 use Illuminate\Http\UploadedFile;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Log;
+use Illuminate\Support\Facades\Mail;
 use Illuminate\Validation\ValidationException;
+use Throwable;
 
 class SubscriptionService
 {
+    public function __construct(
+        private readonly TelegramSubscriptionService $telegramService,
+    ) {}
+
     /**
      * Ambil konfigurasi harga paket & periode berbayar (Starter / Bisnis).
      *
-     * @return array{plan: string, plan_name: string, cycle: string, cycle_label: string, normal_price: int, promo_price: int, discount_label: string}
+     * @return array{plan: string, plan_name: string, cycle: string, cycle_label: string, months: int, normal_price: int, promo_price: int, discount_label: string}
      */
     public function resolvePricing(string $plan, string $cycle): array
     {
@@ -38,6 +47,7 @@ class SubscriptionService
             'plan_name' => $packages[$plan]['name'],
             'cycle' => $cycle,
             'cycle_label' => $meta['label'],
+            'months' => (int) ($meta['months'] ?? 1),
             'normal_price' => (int) $meta['normal_price'],
             'promo_price' => (int) $meta['promo_price'],
             'discount_label' => (string) ($meta['discount_label'] ?? ''),
@@ -183,42 +193,161 @@ class SubscriptionService
             'next_email_notice' => 'Setelah dikonfirmasi admin, email aktivasi berisi tautan "Silakan login di sini" ('.url('/masuk').') akan dikirim ke '.$invoice->email,
         ]);
 
-        return $invoice;
+        $this->telegramService->notifyNewInvoice($invoice);
+
+        return $invoice->fresh();
     }
 
     /**
      * Konfirmasi pembayaran oleh Admin (dipakai webhook Telegram & aplikasi Admin Android Tahap 3).
-     * Mengaktifkan paket outlet, melepas kunci kode unik, dan mencatat email aktivasi berisi tautan login.
+     * Dilindungi lockForUpdate agar tekan ganda tidak mengaktifkan paket dua kali.
      */
-    public function confirmInvoice(SubscriptionInvoice $invoice): SubscriptionInvoice
-    {
-        return DB::transaction(function () use ($invoice) {
-            if ($invoice->status === SubscriptionInvoice::STATUS_CONFIRMED) {
-                return $invoice;
+    public function confirmInvoice(
+        SubscriptionInvoice $invoice,
+        ?string $reviewerTelegramId = null,
+        ?string $reviewerName = null,
+        ?bool &$alreadyProcessed = null,
+    ): SubscriptionInvoice {
+        $alreadyProcessed = false;
+        $expiresAtLabel = null;
+        $pricing = $this->resolvePricing($invoice->plan, $invoice->billing_cycle);
+
+        $updated = DB::transaction(function () use ($invoice, $reviewerTelegramId, $reviewerName, $pricing, &$alreadyProcessed, &$expiresAtLabel) {
+            /** @var SubscriptionInvoice $locked */
+            $locked = SubscriptionInvoice::query()
+                ->with('outlet')
+                ->whereKey($invoice->id)
+                ->lockForUpdate()
+                ->firstOrFail();
+
+            if ($locked->status !== SubscriptionInvoice::STATUS_WAITING) {
+                $alreadyProcessed = true;
+
+                return $locked;
             }
 
-            $invoice->update([
+            $locked->update([
                 'status' => SubscriptionInvoice::STATUS_CONFIRMED,
                 'pending_unique_key' => null,
                 'confirmed_at' => now(),
+                'reviewed_by_telegram_id' => $reviewerTelegramId,
+                'reviewed_by_name' => $reviewerName,
             ]);
 
-            if ($invoice->outlet) {
-                $invoice->outlet->update([
-                    'subscription_plan' => $invoice->plan,
+            if ($locked->outlet) {
+                $baseDate = ($locked->outlet->subscription_expires_at && $locked->outlet->subscription_expires_at->isFuture())
+                    ? $locked->outlet->subscription_expires_at->copy()
+                    : now();
+                $newExpiry = $baseDate->addMonths($pricing['months']);
+
+                $locked->outlet->update([
+                    'subscription_plan' => $locked->plan,
+                    'subscription_expires_at' => $newExpiry,
+                ]);
+
+                $tz = $locked->outlet->timezone ?: config('kasirkopi.default_timezone', 'Asia/Jakarta');
+                $expiresAtLabel = OutletTime::toOutlet($newExpiry, $tz)->format('d/m/Y H:i').' '.OutletTime::shortLabel($tz);
+            }
+
+            return $locked->fresh(['outlet']);
+        });
+
+        if (! $alreadyProcessed) {
+            try {
+                Mail::to($updated->email)->send(new SubscriptionActivatedMail(
+                    invoice: $updated,
+                    planName: $pricing['plan_name'],
+                    cycleLabel: $pricing['cycle_label'],
+                    expiresAtLabel: $expiresAtLabel,
+                ));
+            } catch (Throwable $e) {
+                Log::warning('[KasirKopi Mail] Gagal mengirim email aktivasi paket.', [
+                    'invoice_number' => $updated->invoice_number,
+                    'email' => $updated->email,
+                    'error' => $e->getMessage(),
                 ]);
             }
 
             Log::info('[KasirKopi Mail] Aktivasi paket berhasil — Silakan login di sini', [
-                'email' => $invoice->email,
-                'invoice_number' => $invoice->invoice_number,
-                'outlet' => $invoice->outlet_name,
-                'plan' => $invoice->plan,
+                'email' => $updated->email,
+                'invoice_number' => $updated->invoice_number,
+                'outlet' => $updated->outlet_name,
+                'plan' => $updated->plan,
+                'reviewed_by' => $reviewerName,
                 'login_url' => url('/masuk'),
-                'message' => 'Pembayaran paket '.$invoice->plan.' Anda telah dikonfirmasi. Silakan login di sini: '.url('/masuk'),
+                'message' => 'Pembayaran paket '.$pricing['plan_name'].' Anda telah dikonfirmasi. Silakan login di sini: '.url('/masuk'),
+            ]);
+        }
+
+        return $updated;
+    }
+
+    /**
+     * Penolakan pembayaran oleh Admin beserta alasan (dipakai webhook Telegram & aplikasi Admin Android).
+     * Dilindungi lockForUpdate agar tidak diproses dua kali.
+     */
+    public function rejectInvoice(
+        SubscriptionInvoice $invoice,
+        string $reason,
+        ?string $reviewerTelegramId = null,
+        ?string $reviewerName = null,
+        ?bool &$alreadyProcessed = null,
+    ): SubscriptionInvoice {
+        $alreadyProcessed = false;
+        $cleanReason = trim($reason) !== '' ? trim($reason) : 'Bukti transfer belum sesuai mutasi rekening.';
+        $pricing = $this->resolvePricing($invoice->plan, $invoice->billing_cycle);
+
+        $updated = DB::transaction(function () use ($invoice, $cleanReason, $reviewerTelegramId, $reviewerName, &$alreadyProcessed) {
+            /** @var SubscriptionInvoice $locked */
+            $locked = SubscriptionInvoice::query()
+                ->with('outlet')
+                ->whereKey($invoice->id)
+                ->lockForUpdate()
+                ->firstOrFail();
+
+            if ($locked->status !== SubscriptionInvoice::STATUS_WAITING) {
+                $alreadyProcessed = true;
+
+                return $locked;
+            }
+
+            $locked->update([
+                'status' => SubscriptionInvoice::STATUS_REJECTED,
+                'pending_unique_key' => null,
+                'rejection_reason' => $cleanReason,
+                'reviewed_by_telegram_id' => $reviewerTelegramId,
+                'reviewed_by_name' => $reviewerName,
+                'rejected_at' => now(),
             ]);
 
-            return $invoice->fresh();
+            return $locked->fresh(['outlet']);
         });
+
+        if (! $alreadyProcessed) {
+            try {
+                Mail::to($updated->email)->send(new SubscriptionRejectedMail(
+                    invoice: $updated,
+                    planName: $pricing['plan_name'],
+                    cycleLabel: $pricing['cycle_label'],
+                    reason: $cleanReason,
+                ));
+            } catch (Throwable $e) {
+                Log::warning('[KasirKopi Mail] Gagal mengirim email penolakan pembayaran.', [
+                    'invoice_number' => $updated->invoice_number,
+                    'email' => $updated->email,
+                    'error' => $e->getMessage(),
+                ]);
+            }
+
+            Log::info('[KasirKopi Mail] Pembayaran ditolak — Email alasan dikirim', [
+                'email' => $updated->email,
+                'invoice_number' => $updated->invoice_number,
+                'outlet' => $updated->outlet_name,
+                'reason' => $cleanReason,
+                'reviewed_by' => $reviewerName,
+            ]);
+        }
+
+        return $updated;
     }
 }

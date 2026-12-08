@@ -136,6 +136,7 @@ class SubscriptionPaymentController extends Controller
                 'buyer_phone' => $invoice->buyer_phone,
                 'outlet_name' => $invoice->outlet_name,
                 'plan' => $invoice->plan,
+                'billing_cycle' => $invoice->billing_cycle,
                 'plan_name' => $pricing['plan_name'],
                 'cycle_label' => $pricing['cycle_label'],
                 'normal_amount' => $invoice->normal_amount,

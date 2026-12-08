@@ -37,10 +37,14 @@ class SubscriptionInvoice extends Model
         'total_amount',
         'pending_unique_key',
         'proof_image_path',
+        'telegram_message_id',
         'status',
         'rejection_reason',
+        'reviewed_by_telegram_id',
+        'reviewed_by_name',
         'expires_at',
         'confirmed_at',
+        'rejected_at',
     ];
 
     protected function casts(): array
@@ -50,8 +54,10 @@ class SubscriptionInvoice extends Model
             'base_amount' => 'integer',
             'unique_code' => 'integer',
             'total_amount' => 'integer',
+            'telegram_message_id' => 'integer',
             'expires_at' => 'datetime',
             'confirmed_at' => 'datetime',
+            'rejected_at' => 'datetime',
         ];
     }
 

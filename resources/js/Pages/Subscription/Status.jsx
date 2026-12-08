@@ -1,5 +1,5 @@
 import { Head, Link, usePage } from '@inertiajs/react';
-import { ArrowRight, CheckCircle2, Clock, Home, Mail, ShieldCheck } from 'lucide-react';
+import { ArrowRight, CheckCircle2, Clock, Home, Mail, ShieldCheck, XCircle } from 'lucide-react';
 import BrandLogo from '../../Components/BrandLogo';
 import { formatRupiah } from '../../utils/format';
 
@@ -7,6 +7,7 @@ export default function SubscriptionStatus({ invoice }) {
     const { auth } = usePage().props;
     const user = auth?.user;
     const isConfirmed = invoice?.status === 'confirmed';
+    const isRejected = invoice?.status === 'rejected';
 
     return (
         <div className="min-h-dvh bg-[#FAF6F1] text-[#23140C]">
@@ -33,11 +34,17 @@ export default function SubscriptionStatus({ invoice }) {
                     <div className="border-b border-[#EFE6DC] bg-[#FCF8F3] px-6 py-8 text-center sm:px-10">
                         <div
                             className={`mx-auto flex h-14 w-14 items-center justify-center rounded-2xl ${
-                                isConfirmed ? 'bg-[#DCFCE7] text-[#15803D]' : 'bg-[#FEF3C7] text-[#B45309]'
+                                isConfirmed
+                                    ? 'bg-[#DCFCE7] text-[#15803D]'
+                                    : isRejected
+                                      ? 'bg-[#FEE2E2] text-[#B91C1C]'
+                                      : 'bg-[#FEF3C7] text-[#B45309]'
                             }`}
                         >
                             {isConfirmed ? (
                                 <CheckCircle2 className="h-7 w-7" aria-hidden="true" />
+                            ) : isRejected ? (
+                                <XCircle className="h-7 w-7" aria-hidden="true" />
                             ) : (
                                 <Clock className="h-7 w-7" aria-hidden="true" />
                             )}
@@ -45,39 +52,65 @@ export default function SubscriptionStatus({ invoice }) {
 
                         <span
                             className={`mt-4 inline-block rounded-full px-3.5 py-1 text-[12px] font-extrabold ${
-                                isConfirmed ? 'bg-[#DCFCE7] text-[#15803D]' : 'bg-[#FEF3C7] text-[#92400E]'
+                                isConfirmed
+                                    ? 'bg-[#DCFCE7] text-[#15803D]'
+                                    : isRejected
+                                      ? 'bg-[#FEE2E2] text-[#991B1B]'
+                                      : 'bg-[#FEF3C7] text-[#92400E]'
                             }`}
                         >
-                            {isConfirmed ? 'Paket Aktif' : 'Menunggu Konfirmasi Admin'}
+                            {isConfirmed
+                                ? 'Paket Aktif'
+                                : isRejected
+                                  ? 'Pembayaran Ditolak'
+                                  : 'Menunggu Konfirmasi Admin'}
                         </span>
 
                         <h1 className="mt-3 text-[24px] leading-tight font-extrabold text-[#23140C] sm:text-[28px]">
                             {isConfirmed
                                 ? `Paket ${invoice.plan_name} Berhasil Diaktifkan`
-                                : 'Bukti Pembayaran Berhasil Dikirim'}
+                                : isRejected
+                                  ? 'Bukti Pembayaran Belum Dapat Dikonfirmasi'
+                                  : 'Bukti Pembayaran Berhasil Dikirim'}
                         </h1>
                         <p className="mx-auto mt-2 max-w-[500px] text-[14.5px] leading-relaxed text-[#624E3E]">
                             {isConfirmed
                                 ? 'Akun dan paket outlet Anda sudah aktif. Silakan masuk untuk mulai menggunakan seluruh fitur paket.'
-                                : 'Tim admin sedang mencocokkan bukti transfer Anda dengan mutasi rekening tujuan.'}
+                                : isRejected
+                                  ? 'Silakan periksa alasan di bawah ini lalu unggah ulang bukti pembayaran yang sesuai.'
+                                  : 'Tim admin sedang mencocokkan bukti transfer Anda dengan mutasi rekening tujuan.'}
                         </p>
                     </div>
 
-                    {/* Kotak Pemberitahuan Email Notifikasi Login */}
+                    {/* Kotak Pemberitahuan Email / Alasan Penolakan */}
                     <div className="px-6 py-6 sm:px-10">
-                        <div className="flex items-start gap-3.5 rounded-2xl border border-[#E5D3BF] bg-[#FAF4EC] p-4">
-                            <div className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-white text-[#8B5A2B] shadow-2xs">
-                                <Mail className="h-5 w-5" aria-hidden="true" />
+                        {isRejected ? (
+                            <div className="flex items-start gap-3.5 rounded-2xl border border-[#FECACA] bg-[#FEF2F2] p-4">
+                                <div className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-white text-[#B91C1C] shadow-2xs">
+                                    <XCircle className="h-5 w-5" aria-hidden="true" />
+                                </div>
+                                <div className="text-[13.5px] leading-relaxed text-[#7F1D1D]">
+                                    <div className="font-extrabold text-[#991B1B]">Alasan Penolakan</div>
+                                    <p className="mt-1 font-medium">
+                                        {invoice.rejection_reason || 'Bukti transfer belum sesuai mutasi rekening.'}
+                                    </p>
+                                </div>
                             </div>
-                            <div className="text-[13.5px] leading-relaxed text-[#4E3A2B]">
-                                <div className="font-extrabold text-[#23140C]">Notifikasi Aktivasi via Email</div>
-                                <p className="mt-1">
-                                    Begitu pembayaran dikonfirmasi, kami akan mengirim email ke{' '}
-                                    <strong className="font-extrabold text-[#7A4B22]">{invoice.email}</strong> berisi pemberitahuan aktivasi berhasil dan tautan{' '}
-                                    <strong className="font-bold text-[#23140C]">Silakan login di sini</strong>.
-                                </p>
+                        ) : (
+                            <div className="flex items-start gap-3.5 rounded-2xl border border-[#E5D3BF] bg-[#FAF4EC] p-4">
+                                <div className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-white text-[#8B5A2B] shadow-2xs">
+                                    <Mail className="h-5 w-5" aria-hidden="true" />
+                                </div>
+                                <div className="text-[13.5px] leading-relaxed text-[#4E3A2B]">
+                                    <div className="font-extrabold text-[#23140C]">Notifikasi Aktivasi via Email</div>
+                                    <p className="mt-1">
+                                        Begitu pembayaran dikonfirmasi, kami akan mengirim email ke{' '}
+                                        <strong className="font-extrabold text-[#7A4B22]">{invoice.email}</strong> berisi pemberitahuan aktivasi berhasil dan tautan{' '}
+                                        <strong className="font-bold text-[#23140C]">Silakan login di sini</strong>.
+                                    </p>
+                                </div>
                             </div>
-                        </div>
+                        )}
 
                         {/* Rincian Tagihan */}
                         <dl className="mt-6 divide-y divide-[#F2E9DF] text-[13.5px]">
@@ -150,10 +183,22 @@ export default function SubscriptionStatus({ invoice }) {
 
                         <div className="mt-7 flex flex-col gap-3 sm:flex-row">
                             <Link
-                                href={user ? '/dashboard' : '/masuk'}
+                                href={
+                                    isRejected
+                                        ? `/paket/bayar?paket=${invoice.plan}&periode=${invoice.billing_cycle || 'monthly'}`
+                                        : user
+                                          ? '/dashboard'
+                                          : '/masuk'
+                                }
                                 className="inline-flex h-[46px] flex-1 items-center justify-center gap-2 rounded-xl bg-[#8B5A2B] px-5 text-[14px] font-bold text-white transition hover:bg-[#6F451E]"
                             >
-                                <span>{user ? 'Kembali ke Dashboard' : 'Ke Halaman Masuk'}</span>
+                                <span>
+                                    {isRejected
+                                        ? 'Unggah Ulang Bukti Pembayaran'
+                                        : user
+                                          ? 'Kembali ke Dashboard'
+                                          : 'Ke Halaman Masuk'}
+                                </span>
                                 <ArrowRight className="h-4 w-4" aria-hidden="true" />
                             </Link>
                             <Link

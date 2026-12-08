@@ -22,6 +22,7 @@ class Outlet extends Model
         'allow_discount',
         'max_discount_percent',
         'subscription_plan',
+        'subscription_expires_at',
     ];
 
     protected function casts(): array
@@ -29,6 +30,7 @@ class Outlet extends Model
         return [
             'allow_discount' => 'boolean',
             'max_discount_percent' => 'integer',
+            'subscription_expires_at' => 'datetime',
         ];
     }
 

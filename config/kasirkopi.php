@@ -145,4 +145,15 @@ return [
     ],
 
     'invoice_expiry_hours' => 24,
+
+    // Integrasi Bot Telegram Admin untuk konfirmasi pembayaran paket (Bagian 15 PRD)
+    'telegram' => [
+        'bot_token' => env('TELEGRAM_BOT_TOKEN', ''),
+        'admin_chat_id' => env('TELEGRAM_ADMIN_CHAT_ID', ''),
+        'admin_ids' => array_values(array_filter(array_map(
+            static fn (string $id): string => trim($id),
+            explode(',', (string) env('TELEGRAM_ADMIN_IDS', (string) env('TELEGRAM_ADMIN_CHAT_ID', ''))),
+        ))),
+        'webhook_secret' => env('TELEGRAM_WEBHOOK_SECRET', ''),
+    ],
 ];
