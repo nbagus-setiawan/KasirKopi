@@ -150,7 +150,7 @@ export default function Dashboard({
             headerActions={
                 <Link
                     href="/kasir"
-                    className="touch-target inline-flex min-h-[42px] items-center gap-2 rounded-xl bg-[#7C4D25] px-4 py-2 text-[13.5px] font-bold text-white shadow-sm transition hover:bg-[#663E1C]"
+                    className="compact-control inline-flex h-[40px] items-center gap-2 rounded-xl bg-[#8B5A2B] px-4 text-[13px] font-extrabold text-white shadow-[0_6px_14px_-5px_rgba(139,90,43,0.55)] transition hover:bg-[#70461E]"
                 >
                     <MonitorSmartphone className="h-4 w-4" aria-hidden="true" />
                     <span>Buka Kasir</span>
@@ -159,80 +159,62 @@ export default function Dashboard({
         >
             <Head title="Dashboard Owner" />
 
-            <div className="space-y-6">
-                {/* 1. BANNER SAMBUTAN & AKSI CEPAT */}
-                <section className="relative overflow-hidden rounded-[22px] bg-[#1E140E] px-6 py-6 text-white shadow-[0_16px_40px_-18px_rgba(30,20,14,0.45)] sm:px-7 sm:py-7">
-                    {/* Aksen cahaya hangat halus */}
-                    <div
-                        className="pointer-events-none absolute -top-20 -right-14 h-64 w-64 rounded-full bg-[#C68642]/22 blur-3xl"
-                        aria-hidden="true"
-                    />
-                    <div
-                        className="pointer-events-none absolute -bottom-24 left-1/3 h-52 w-52 rounded-full bg-[#8B5A2B]/18 blur-3xl"
-                        aria-hidden="true"
-                    />
-
-                    <div className="relative flex flex-col justify-between gap-5 lg:flex-row lg:items-center">
-                        <div className="min-w-0">
-                            <div className="flex flex-wrap items-center gap-2">
-                                <span className="inline-flex items-center gap-1.5 rounded-full bg-white/12 px-3 py-1 text-[11.5px] font-bold text-[#F5D6B4]">
-                                    <Sparkles className="h-3.5 w-3.5" aria-hidden="true" />
-                                    <span>Paket {planLabel}</span>
-                                    {summary.subscription_expires_label && (
-                                        <span className="text-white/70">· s.d. {summary.subscription_expires_label}</span>
-                                    )}
-                                </span>
-                                {planKey === 'pemula' && (
-                                    <Link
-                                        href="/paket/bayar?paket=starter&periode=monthly"
-                                        className="inline-flex items-center gap-1 rounded-full bg-[#D98A2B] px-3 py-1 text-[11.5px] font-extrabold text-[#1E140E] transition hover:bg-[#E89B3C]"
-                                    >
-                                        <span>Upgrade Starter</span>
-                                        <ArrowRight className="h-3 w-3" aria-hidden="true" />
-                                    </Link>
-                                )}
-                            </div>
-
-                            <h2 className="mt-3 text-[22px] leading-tight font-extrabold tracking-tight text-white sm:text-[26px]">
+            <div className="space-y-5">
+                {/* 1. BARIS SAMBUTAN RINGKAS & AKSES CEPAT (TERANG, TANPA DUPLIKASI HEADER) */}
+                <section className="flex flex-col justify-between gap-4 rounded-2xl border border-[#E2D6C7] bg-white px-5 py-4 shadow-[0_2px_12px_-4px_rgba(31,20,14,0.06)] sm:px-6 lg:flex-row lg:items-center">
+                    <div className="min-w-0">
+                        <div className="flex flex-wrap items-center gap-2">
+                            <h2 className="text-[20px] leading-tight font-extrabold tracking-tight text-[#1A110B] sm:text-[22px]">
                                 {greeting}, {firstName}
                             </h2>
-                            <p className="mt-1 text-[13.5px] text-white/72">
-                                Pantau performa penjualan <strong className="font-semibold text-white">{outlet?.name}</strong> secara langsung — {todayLabel}.
-                            </p>
+                            <span className="inline-flex items-center gap-1 rounded-full border border-[#E2CEB6] bg-[#FAF4EB] px-2.5 py-0.5 text-[11.5px] font-extrabold text-[#7C4D25]">
+                                <Sparkles className="h-3 w-3 text-[#C97A2B]" aria-hidden="true" />
+                                <span>Paket {planLabel}</span>
+                                {summary.subscription_expires_label && (
+                                    <span className="font-semibold text-[#8B7564]">
+                                        · s.d. {summary.subscription_expires_label}
+                                    </span>
+                                )}
+                            </span>
+                            {planKey === 'pemula' && (
+                                <Link
+                                    href="/paket/bayar?paket=starter&periode=monthly"
+                                    className="inline-flex items-center gap-1 rounded-full bg-[#D98A2B] px-2.5 py-0.5 text-[11.5px] font-extrabold text-white transition hover:bg-[#BD731E]"
+                                >
+                                    <span>Upgrade Starter</span>
+                                    <ArrowRight className="h-3 w-3" aria-hidden="true" />
+                                </Link>
+                            )}
                         </div>
+                        <p className="mt-1 text-[13px] text-[#6E5644]">
+                            Ringkasan operasional <strong className="font-bold text-[#1A110B]">{outlet?.name}</strong> ·{' '}
+                            {todayLabel}
+                        </p>
+                    </div>
 
-                        {/* Bar Aksi Cepat */}
-                        <div className="flex flex-wrap items-center gap-2.5">
-                            <Link
-                                href="/kasir"
-                                className="inline-flex h-[44px] items-center gap-2 rounded-xl bg-[#D98A2B] px-4.5 text-[13.5px] font-extrabold text-[#1E140E] shadow-sm transition hover:bg-[#E7993A]"
-                            >
-                                <MonitorSmartphone className="h-4 w-4" aria-hidden="true" />
-                                <span>Buka Layar Kasir</span>
-                            </Link>
-                            <Link
-                                href="/menu"
-                                className="inline-flex h-[44px] items-center gap-1.5 rounded-xl border border-white/16 bg-white/8 px-3.5 text-[13px] font-bold text-white transition hover:bg-white/14"
-                            >
-                                <Plus className="h-4 w-4" aria-hidden="true" />
-                                <span>Menu</span>
-                            </Link>
-                            <Link
-                                href="/laporan"
-                                className="inline-flex h-[44px] items-center gap-1.5 rounded-xl border border-white/16 bg-white/8 px-3.5 text-[13px] font-bold text-white transition hover:bg-white/14"
-                            >
-                                <BarChart3 className="h-4 w-4" aria-hidden="true" />
-                                <span>Laporan</span>
-                            </Link>
-                            <Link
-                                href="/pengaturan"
-                                className="inline-flex h-[44px] items-center justify-center rounded-xl border border-white/16 bg-white/8 px-3 text-white transition hover:bg-white/14"
-                                aria-label="Pengaturan Outlet"
-                                title="Pengaturan Outlet"
-                            >
-                                <Settings className="h-4 w-4" aria-hidden="true" />
-                            </Link>
-                        </div>
+                    {/* Aksi Cepat Sekunder (Buka Kasir utama ada 1x di Header Atas) */}
+                    <div className="flex flex-wrap items-center gap-2">
+                        <Link
+                            href="/menu"
+                            className="inline-flex h-[40px] items-center gap-1.5 rounded-xl border border-[#E2D6C7] bg-[#FAF6F0] px-3.5 text-[12.5px] font-bold text-[#2B1C14] transition hover:border-[#C9B196] hover:bg-[#F3E9DC]"
+                        >
+                            <Plus className="h-4 w-4 text-[#8B5A2B]" aria-hidden="true" />
+                            <span>Tambah Menu</span>
+                        </Link>
+                        <Link
+                            href="/laporan"
+                            className="inline-flex h-[40px] items-center gap-1.5 rounded-xl border border-[#E2D6C7] bg-[#FAF6F0] px-3.5 text-[12.5px] font-bold text-[#2B1C14] transition hover:border-[#C9B196] hover:bg-[#F3E9DC]"
+                        >
+                            <BarChart3 className="h-4 w-4 text-[#8B5A2B]" aria-hidden="true" />
+                            <span>Laporan Harian</span>
+                        </Link>
+                        <Link
+                            href="/pengaturan"
+                            className="inline-flex h-[40px] items-center gap-1.5 rounded-xl border border-[#E2D6C7] bg-[#FAF6F0] px-3.5 text-[12.5px] font-bold text-[#2B1C14] transition hover:border-[#C9B196] hover:bg-[#F3E9DC]"
+                        >
+                            <Settings className="h-4 w-4 text-[#8B5A2B]" aria-hidden="true" />
+                            <span>Pengaturan</span>
+                        </Link>
                     </div>
                 </section>
 
@@ -268,22 +250,22 @@ export default function Dashboard({
 
                 {/* 2. EMPAT KARTU KPI BISNIS UTAMA */}
                 <section className="grid grid-cols-1 gap-4 sm:grid-cols-2 xl:grid-cols-4">
-                    {/* KPI 1: Omzet Hari Ini */}
-                    <div className="group rounded-2xl border border-[#E5D8C8] bg-white p-5 shadow-[0_4px_20px_-8px_rgba(30,20,14,0.08)] transition hover:-translate-y-0.5 hover:border-[#C9B196]">
+                    {/* KPI 1: Omzet Hari Ini (Sorotan Kopi Terang Hangat) */}
+                    <div className="group rounded-2xl border border-[#D8BFA1] bg-gradient-to-br from-[#FFFFFF] via-[#FFFBF5] to-[#FBF1E3] p-5 shadow-[0_4px_20px_-8px_rgba(139,90,43,0.16)] transition hover:-translate-y-0.5 hover:border-[#B98F62]">
                         <div className="flex items-center justify-between gap-2">
-                            <span className="text-[12px] font-bold tracking-wide text-[#7A6453] uppercase">
+                            <span className="text-[12px] font-extrabold tracking-wide text-[#7C4D25] uppercase">
                                 Omzet Hari Ini
                             </span>
-                            <div className="flex h-9 w-9 items-center justify-center rounded-xl bg-[#F5ECE2] text-[#7C4D25]">
+                            <div className="flex h-9 w-9 items-center justify-center rounded-xl bg-[#8B5A2B] text-white shadow-2xs">
                                 <TrendingUp className="h-[18px] w-[18px]" aria-hidden="true" />
                             </div>
                         </div>
-                        <div className="mt-3 text-[26px] leading-none font-extrabold tracking-tight tabular-nums text-[#1D130D]">
+                        <div className="mt-3 text-[26px] leading-none font-extrabold tracking-tight tabular-nums text-[#1A110B]">
                             {formatRupiah(totalRevenue)}
                         </div>
                         <div className="mt-3 flex flex-wrap items-center justify-between gap-2">
                             <DeltaBadge pct={summary.revenue_delta_pct} />
-                            <span className="text-[11.5px] font-medium tabular-nums text-[#8B7665]">
+                            <span className="text-[11.5px] font-semibold tabular-nums text-[#7A6250]">
                                 Kemarin {formatRupiah(summary.yesterday_revenue)}
                             </span>
                         </div>
