@@ -10,14 +10,19 @@ use App\Http\Controllers\OutletSettingController;
 use App\Http\Controllers\PosController;
 use App\Http\Controllers\ReportController;
 use App\Http\Controllers\StockController;
+use App\Http\Controllers\SubscriptionPaymentController;
 use App\Http\Controllers\TransactionHistoryController;
 use Illuminate\Support\Facades\Route;
-
 use Inertia\Inertia;
 
 Route::get('/', function () {
     return Inertia::render('Landing');
 })->name('home');
+
+// Pembayaran & Upgrade Paket Starter / Bisnis (dapat diakses pengunjung baru maupun Owner yang sudah login)
+Route::get('/paket/bayar', [SubscriptionPaymentController::class, 'showCheckout'])->name('subscription.checkout');
+Route::post('/paket/bayar', [SubscriptionPaymentController::class, 'store'])->name('subscription.store');
+Route::get('/paket/status/{invoice}', [SubscriptionPaymentController::class, 'showStatus'])->name('subscription.status');
 
 Route::middleware('guest')->group(function () {
     Route::get('/masuk', [LoginController::class, 'show'])->name('login');

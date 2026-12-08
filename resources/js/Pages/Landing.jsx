@@ -23,6 +23,7 @@ import {
     X,
 } from 'lucide-react';
 import BrandLogo from '../Components/BrandLogo';
+import { showLockedFeatureAlert } from '../utils/swal';
 
 const HERO_SLIDES = [
     {
@@ -1229,18 +1230,43 @@ export default function Landing() {
                                                 </ul>
                                             </div>
 
-                                            <Link
-                                                href={user ? appHref : '/daftar'}
-                                                className={`mt-7 flex h-[46px] w-full items-center justify-center rounded-full text-[14.5px] font-bold transition ${
-                                                    isCoffee
-                                                        ? 'bg-gradient-to-r from-[#8B5A2B] to-[#A66D36] text-white shadow-sm hover:from-[#7A4B22] hover:to-[#8B5A2B]'
-                                                        : isEspresso
-                                                          ? 'bg-[#2B190F] text-white hover:bg-[#3F2618]'
-                                                          : 'border-2 border-[#8B5A2B] bg-white text-[#8B5A2B] hover:bg-[#8B5A2B] hover:text-white'
-                                                }`}
-                                            >
-                                                {pkg.cta}
-                                            </Link>
+                                            {pkg.key === 'pemula' ? (
+                                                <Link
+                                                    href={user ? appHref : '/masuk'}
+                                                    className="mt-7 flex h-[46px] w-full items-center justify-center rounded-full border-2 border-[#8B5A2B] bg-white text-[14.5px] font-bold text-[#8B5A2B] transition hover:bg-[#8B5A2B] hover:text-white"
+                                                >
+                                                    {user ? 'Masuk ke Aplikasi' : pkg.cta}
+                                                </Link>
+                                            ) : user?.role === 'kasir' ? (
+                                                <button
+                                                    type="button"
+                                                    onClick={() =>
+                                                        showLockedFeatureAlert({
+                                                            featureName: `Paket ${pkg.name}`,
+                                                            requiredPlan: pkg.name,
+                                                            isKasir: true,
+                                                        })
+                                                    }
+                                                    className={`mt-7 flex h-[46px] w-full items-center justify-center rounded-full text-[14.5px] font-bold transition ${
+                                                        isCoffee
+                                                            ? 'bg-gradient-to-r from-[#8B5A2B] to-[#A66D36] text-white shadow-sm hover:from-[#7A4B22] hover:to-[#8B5A2B]'
+                                                            : 'bg-[#2B190F] text-white hover:bg-[#3F2618]'
+                                                    }`}
+                                                >
+                                                    {pkg.cta}
+                                                </button>
+                                            ) : (
+                                                <Link
+                                                    href={`/paket/bayar?paket=${pkg.key}&periode=${billingCycle}`}
+                                                    className={`mt-7 flex h-[46px] w-full items-center justify-center rounded-full text-[14.5px] font-bold transition ${
+                                                        isCoffee
+                                                            ? 'bg-gradient-to-r from-[#8B5A2B] to-[#A66D36] text-white shadow-sm hover:from-[#7A4B22] hover:to-[#8B5A2B]'
+                                                            : 'bg-[#2B190F] text-white hover:bg-[#3F2618]'
+                                                    }`}
+                                                >
+                                                    {pkg.cta}
+                                                </Link>
+                                            )}
                                         </div>
                                     </div>
                                 );

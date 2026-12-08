@@ -71,12 +71,21 @@ export function showPackagesInfoAlert({ currentPlan = 'pemula' } = {}) {
         </div>
     `;
 
-    return kasirSwal.fire({
-        title: 'Paket Langganan KasirKopi',
-        html,
-        width: 560,
-        confirmButtonText: 'Tutup',
-    });
+    return kasirSwal
+        .fire({
+            title: 'Paket Langganan KasirKopi',
+            html,
+            width: 560,
+            showCancelButton: true,
+            confirmButtonText: 'Upgrade Paket',
+            cancelButtonText: 'Tutup',
+        })
+        .then((result) => {
+            if (result.isConfirmed && typeof window !== 'undefined') {
+                const targetPlan = activeKey === 'starter' ? 'bisnis' : 'starter';
+                window.location.href = `/paket/bayar?paket=${targetPlan}`;
+            }
+        });
 }
 
 /**
