@@ -61,6 +61,7 @@ class OutletSettingController extends Controller
             'qris_image' => ['required', 'image', 'mimes:jpg,jpeg,png,webp', 'max:2048'],
         ], [
             'qris_image.required' => 'Pilih file gambar QRIS terlebih dahulu.',
+            'qris_image.uploaded' => 'Gambar QRIS gagal diunggah karena ukurannya terlalu besar. Pastikan ukuran maksimal 2 MB.',
             'qris_image.image' => 'File yang diunggah harus berupa gambar.',
             'qris_image.mimes' => 'Format gambar QRIS yang didukung: JPG, PNG, atau WebP.',
             'qris_image.max' => 'Ukuran gambar QRIS maksimal 2 MB.',
@@ -84,6 +85,7 @@ class OutletSettingController extends Controller
             'receipt_logo' => ['required', 'image', 'mimes:jpg,jpeg,png,webp', 'max:1024'],
         ], [
             'receipt_logo.required' => 'Pilih file logo struk terlebih dahulu.',
+            'receipt_logo.uploaded' => 'Logo struk gagal diunggah karena ukurannya terlalu besar. Pastikan ukuran maksimal 1 MB.',
             'receipt_logo.image' => 'File yang diunggah harus berupa gambar.',
             'receipt_logo.mimes' => 'Format logo yang didukung: JPG, PNG, atau WebP.',
             'receipt_logo.max' => 'Ukuran logo maksimal 1 MB.',

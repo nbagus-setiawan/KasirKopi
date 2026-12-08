@@ -133,13 +133,82 @@ export default function SubscriptionCheckout({
         window.scrollTo({ top: 0, behavior: 'smooth' });
     };
 
-    const handleSelectProof = (e) => {
+    const [proofError, setProofError] = useState('');
+
+    const compressProofImage = (file) =>
+        new Promise((resolve) => {
+            // Jika sudah di bawah 1,2 MB, gunakan langsung tanpa ubah kualitas
+            if (file.size <= 1.2 * 1024 * 1024) {
+                resolve(file);
+                return;
+            }
+
+            const img = new Image();
+            const objectUrl = URL.createObjectURL(file);
+            img.onload = () => {
+                URL.revokeObjectURL(objectUrl);
+                const maxDim = 1600;
+                let { width, height } = img;
+                if (width > maxDim || height > maxDim) {
+                    const ratio = Math.min(maxDim / width, maxDim / height);
+                    width = Math.round(width * ratio);
+                    height = Math.round(height * ratio);
+                }
+
+                const canvas = document.createElement('canvas');
+                canvas.width = width;
+                canvas.height = height;
+                const ctx = canvas.getContext('2d');
+                if (!ctx) {
+                    resolve(file);
+                    return;
+                }
+                ctx.fillStyle = '#FFFFFF';
+                ctx.fillRect(0, 0, width, height);
+                ctx.drawImage(img, 0, 0, width, height);
+
+                canvas.toBlob(
+                    (blob) => {
+                        if (!blob) {
+                            resolve(file);
+                            return;
+                        }
+                        const cleanName = file.name.replace(/\.[^.]+$/, '') + '.jpg';
+                        resolve(new File([blob], cleanName, { type: 'image/jpeg', lastModified: Date.now() }));
+                    },
+                    'image/jpeg',
+                    0.82,
+                );
+            };
+            img.onerror = () => {
+                URL.revokeObjectURL(objectUrl);
+                resolve(file);
+            };
+            img.src = objectUrl;
+        });
+
+    const handleSelectProof = async (e) => {
         const file = e.target.files?.[0];
         if (!file) {
             return;
         }
-        setData('proof_image', file);
-        setProofPreview(URL.createObjectURL(file));
+
+        const allowedTypes = ['image/jpeg', 'image/png', 'image/webp'];
+        if (!allowedTypes.includes(file.type)) {
+            setProofError('Format gambar tidak didukung. Pilih foto bukti transfer berformat JPG, PNG, atau WebP.');
+            return;
+        }
+
+        setProofError('');
+        const readyFile = await compressProofImage(file);
+
+        if (readyFile.size > 2 * 1024 * 1024) {
+            setProofError('Ukuran foto bukti transfer masih melebihi 2 MB. Pilih gambar dengan ukuran lebih kecil.');
+            return;
+        }
+
+        setData('proof_image', readyFile);
+        setProofPreview(URL.createObjectURL(readyFile));
     };
 
     const handleSubmit = (e) => {
@@ -149,6 +218,12 @@ export default function SubscriptionCheckout({
             return;
         }
 
+        if (!data.proof_image) {
+            setProofError('Unggah foto bukti transfer terlebih dahulu sebelum mengonfirmasi pembayaran.');
+            return;
+        }
+
+        setProofError('');
         post('/paket/bayar', {
             forceFormData: true,
             preserveScroll: true,
@@ -686,10 +761,10 @@ export default function SubscriptionCheckout({
                                             )}
                                         </div>
 
-                                        {errors.proof_image && (
-                                            <p className="mt-2 text-[12.5px] font-semibold text-[#DC2626]">
-                                                {errors.proof_image}
-                                            </p>
+                                        {(proofError || errors.proof_image) && (
+                                            <div className="mt-2.5 rounded-xl border border-[#FECACA] bg-[#FEF2F2] px-3.5 py-2.5 text-[12.5px] font-semibold text-[#B91C1C]">
+                                                {proofError || errors.proof_image}
+                                            </div>
                                         )}
                                     </div>
 

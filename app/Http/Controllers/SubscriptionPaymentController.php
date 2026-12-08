@@ -84,7 +84,8 @@ class SubscriptionPaymentController extends Controller
             'buyer_phone.min' => 'Masukkan nomor WhatsApp yang valid.',
             'outlet_name.required' => 'Nama kedai atau kafe wajib diisi.',
             'proof_image.required' => 'Unggah foto bukti transfer terlebih dahulu.',
-            'proof_image.image' => 'Bukti pembayaran harus berupa file gambar.',
+            'proof_image.uploaded' => 'Foto bukti transfer gagal diunggah karena ukurannya terlalu besar. Gunakan gambar berukuran maksimal 2 MB lalu coba lagi.',
+            'proof_image.image' => 'Bukti pembayaran harus berupa gambar (JPG, PNG, atau WebP).',
             'proof_image.mimes' => 'Format gambar bukti transfer harus JPG, PNG, atau WebP.',
             'proof_image.max' => 'Ukuran gambar bukti transfer maksimal 2 MB.',
         ]);
