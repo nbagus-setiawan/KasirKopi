@@ -23,6 +23,13 @@ Route::get('/', function () {
 Route::get('/paket/bayar', [SubscriptionPaymentController::class, 'showCheckout'])->name('subscription.checkout');
 Route::post('/paket/bayar', [SubscriptionPaymentController::class, 'store'])->name('subscription.store');
 Route::get('/paket/status/{invoice}', [SubscriptionPaymentController::class, 'showStatus'])->name('subscription.status');
+Route::get('/paket/status/{invoice}/cek', [SubscriptionPaymentController::class, 'checkStatus'])->name('subscription.status.check');
+Route::get('/aktivasi-akun/{invoice}', [SubscriptionPaymentController::class, 'showActivation'])
+    ->middleware('signed')
+    ->name('subscription.activate');
+Route::post('/aktivasi-akun/{invoice}', [SubscriptionPaymentController::class, 'completeActivation'])
+    ->middleware('signed')
+    ->name('subscription.activate.store');
 
 Route::middleware('guest')->group(function () {
     Route::get('/masuk', [LoginController::class, 'show'])->name('login');

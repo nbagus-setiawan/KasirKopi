@@ -225,6 +225,92 @@ class TelegramSubscriptionTest extends TestCase
         Mail::assertSent(SubscriptionRejectedMail::class, 1);
     }
 
+    public function test_pembeli_baru_setelah_dikonfirmasi_mendapat_tautan_aktivasi_otomatis_dan_bisa_set_password_lalu_login(): void
+    {
+        Storage::fake('public');
+        Mail::fake();
+        Http::fake([
+            'https://api.telegram.org/*' => Http::response([
+                'ok' => true,
+                'result' => ['message_id' => 5001],
+            ]),
+        ]);
+
+        // 1. Pembeli baru (tanpa akun) mengirim bukti pembayaran
+        $this->post('/paket/bayar', [
+            'plan' => 'starter',
+            'billing_cycle' => 'monthly',
+            'payment_channel' => 'dana',
+            'unique_code' => 412,
+            'owner_name' => 'Dimas Pratama',
+            'email' => 'dimas-baru@example.com',
+            'buyer_phone' => '081233344455',
+            'outlet_name' => 'Kopi Dimas',
+            'proof_image' => UploadedFile::fake()->image('bukti.png', 500, 700),
+        ])->assertRedirect();
+
+        $invoice = SubscriptionInvoice::where('email', 'dimas-baru@example.com')->firstOrFail();
+        $this->assertNull($invoice->user_id);
+
+        // 2. Polling otomatis sebelum konfirmasi mengembalikan waiting_confirmation
+        $this->getJson(route('subscription.status.check', $invoice))
+            ->assertOk()
+            ->assertJsonPath('status', SubscriptionInvoice::STATUS_WAITING)
+            ->assertJsonPath('needs_account_setup', false);
+
+        // 3. Admin menekan Konfirmasi via Telegram
+        $this->postJson('/api/telegram/webhook', [
+            'update_id' => 99,
+            'callback_query' => [
+                'id' => 'cb-new-buyer-approve',
+                'from' => ['id' => 999000111, 'first_name' => 'Admin'],
+                'data' => 'approve:'.$invoice->id,
+                'message' => [
+                    'message_id' => 5001,
+                    'chat' => ['id' => 999000111],
+                    'photo' => [['file_id' => 'file1']],
+                ],
+            ],
+        ], [
+            'X-Telegram-Bot-Api-Secret-Token' => 'rahasia-webhook-kasirkopi',
+        ])->assertOk();
+
+        // Email aktivasi dikirim beserta tautan aktivasi akun
+        Mail::assertSent(SubscriptionActivatedMail::class, function (SubscriptionActivatedMail $mail) {
+            return $mail->hasTo('dimas-baru@example.com') && ! empty($mail->activationUrl);
+        });
+
+        // 4. Polling otomatis langsung menerima status confirmed + activation_url
+        $checkRes = $this->getJson(route('subscription.status.check', $invoice))
+            ->assertOk()
+            ->assertJsonPath('status', SubscriptionInvoice::STATUS_CONFIRMED)
+            ->assertJsonPath('needs_account_setup', true);
+
+        $activationUrl = $checkRes->json('activation_url');
+        $this->assertNotEmpty($activationUrl);
+
+        // 5. Pembeli membuka tautan aktivasi dan mengatur password + PIN
+        $this->get($activationUrl)->assertOk();
+
+        $this->post($activationUrl, [
+            'outlet_address' => 'Jl. Kopi No. 9, Bandung',
+            'timezone' => 'Asia/Jakarta',
+            'password' => 'RahasiaKopi123',
+            'password_confirmation' => 'RahasiaKopi123',
+            'pin' => '654321',
+            'pin_confirmation' => '654321',
+        ])->assertRedirect(route('dashboard'));
+
+        $this->assertAuthenticated();
+
+        $createdUser = User::where('email', 'dimas-baru@example.com')->with('outlet')->first();
+        $this->assertNotNull($createdUser);
+        $this->assertSame(User::ROLE_OWNER, $createdUser->role);
+        $this->assertSame('starter', $createdUser->outlet->subscription_plan);
+        $this->assertNotNull($createdUser->outlet->subscription_expires_at);
+        $this->assertSame($createdUser->id, $invoice->fresh()->user_id);
+    }
+
     /**
      * @return array{0: SubscriptionInvoice, 1: Outlet}
      */

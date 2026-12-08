@@ -108,13 +108,7 @@ class SubscriptionPaymentController extends Controller
 
     public function showStatus(Request $request, SubscriptionInvoice $invoice): Response|RedirectResponse
     {
-        $user = $request->user();
-        $sessionInvoices = $request->session()->get('submitted_subscription_invoices', []);
-
-        $canView = in_array($invoice->id, $sessionInvoices, true)
-            || ($user && $invoice->user_id === $user->id);
-
-        if (! $canView) {
+        if (! $this->canAccessInvoice($request, $invoice)) {
             return redirect()->route('home');
         }
 
@@ -127,6 +121,7 @@ class SubscriptionPaymentController extends Controller
         $pricing = $this->subscriptionService->resolvePricing($invoice->plan, $invoice->billing_cycle);
         $tz = $invoice->outlet?->timezone ?? config('kasirkopi.default_timezone', 'Asia/Jakarta');
         $shortTz = OutletTime::shortLabel($tz);
+        $activationUrl = $this->subscriptionService->buildActivationUrl($invoice);
 
         return Inertia::render('Subscription/Status', [
             'invoice' => [
@@ -152,10 +147,123 @@ class SubscriptionPaymentController extends Controller
                 'channel_number' => $channelMeta['number'],
                 'channel_account_name' => $channelMeta['account_name'],
                 'created_at_label' => OutletTime::toOutlet($invoice->created_at, $tz)->format('d/m/Y H:i').' '.$shortTz,
+                'confirmed_at_label' => $invoice->confirmed_at
+                    ? OutletTime::toOutlet($invoice->confirmed_at, $tz)->format('d/m/Y H:i').' '.$shortTz
+                    : null,
                 'expires_at_label' => $invoice->expires_at
                     ? OutletTime::toOutlet($invoice->expires_at, $tz)->format('d/m/Y H:i').' '.$shortTz
                     : null,
+                'needs_account_setup' => $activationUrl !== null,
+                'activation_url' => $activationUrl,
+                'check_url' => route('subscription.status.check', $invoice),
             ],
         ]);
+    }
+
+    public function checkStatus(Request $request, SubscriptionInvoice $invoice): \Illuminate\Http\JsonResponse
+    {
+        if (! $this->canAccessInvoice($request, $invoice)) {
+            return response()->json(['message' => 'Akses ditolak.'], 403);
+        }
+
+        $invoice->refresh();
+        $tz = $invoice->outlet?->timezone ?? config('kasirkopi.default_timezone', 'Asia/Jakarta');
+        $shortTz = OutletTime::shortLabel($tz);
+        $activationUrl = $this->subscriptionService->buildActivationUrl($invoice);
+
+        return response()->json([
+            'status' => $invoice->status,
+            'rejection_reason' => $invoice->rejection_reason,
+            'needs_account_setup' => $activationUrl !== null,
+            'activation_url' => $activationUrl,
+            'confirmed_at_label' => $invoice->confirmed_at
+                ? OutletTime::toOutlet($invoice->confirmed_at, $tz)->format('d/m/Y H:i').' '.$shortTz
+                : null,
+        ]);
+    }
+
+    public function showActivation(Request $request, SubscriptionInvoice $invoice): Response|RedirectResponse
+    {
+        if ($invoice->status !== SubscriptionInvoice::STATUS_CONFIRMED) {
+            return redirect()
+                ->route('home')
+                ->with('info', 'Pembayaran untuk tagihan ini belum dikonfirmasi.');
+        }
+
+        if (! $this->subscriptionService->needsAccountSetup($invoice)) {
+            return redirect()
+                ->route('login')
+                ->with('success', 'Akun Anda sudah aktif. Silakan masuk dengan email dan kata sandi Anda.');
+        }
+
+        $pricing = $this->subscriptionService->resolvePricing($invoice->plan, $invoice->billing_cycle);
+
+        return Inertia::render('Subscription/Activate', [
+            'invoice' => [
+                'id' => $invoice->id,
+                'invoice_number' => $invoice->invoice_number,
+                'owner_name' => $invoice->owner_name,
+                'email' => $invoice->email,
+                'buyer_phone' => $invoice->buyer_phone,
+                'outlet_name' => $invoice->outlet_name,
+                'plan_name' => $pricing['plan_name'],
+                'cycle_label' => $pricing['cycle_label'],
+            ],
+            'submitUrl' => $request->fullUrl(),
+            'timezones' => config('kasirkopi.timezones', []),
+        ]);
+    }
+
+    public function completeActivation(Request $request, SubscriptionInvoice $invoice): RedirectResponse
+    {
+        if ($invoice->status !== SubscriptionInvoice::STATUS_CONFIRMED) {
+            return redirect()->route('home');
+        }
+
+        if (! $this->subscriptionService->needsAccountSetup($invoice)) {
+            return redirect()
+                ->route('login')
+                ->with('success', 'Akun Anda sudah aktif. Silakan masuk dengan email dan kata sandi Anda.');
+        }
+
+        $validated = $request->validate([
+            'outlet_address' => ['nullable', 'string', 'max:500'],
+            'timezone' => ['nullable', 'string', 'in:Asia/Jakarta,Asia/Makassar,Asia/Jayapura'],
+            'password' => ['required', 'string', 'min:8', 'confirmed'],
+            'pin' => ['required', 'digits:6', 'confirmed'],
+        ], [
+            'password.required' => 'Kata sandi wajib diisi.',
+            'password.min' => 'Kata sandi minimal 8 karakter.',
+            'password.confirmed' => 'Konfirmasi kata sandi tidak cocok.',
+            'pin.required' => 'PIN 6 digit wajib diisi.',
+            'pin.digits' => 'PIN harus terdiri dari 6 digit angka.',
+            'pin.confirmed' => 'Konfirmasi PIN 6 digit tidak cocok.',
+        ]);
+
+        $user = $this->subscriptionService->activateAccountFromInvoice(
+            invoice: $invoice,
+            password: $validated['password'],
+            pin: $validated['pin'],
+            outletAddress: $validated['outlet_address'] ?? null,
+            timezone: $validated['timezone'] ?? null,
+        );
+
+        \Illuminate\Support\Facades\Auth::login($user);
+        $request->session()->regenerate();
+
+        $pricing = $this->subscriptionService->resolvePricing($invoice->plan, $invoice->billing_cycle);
+
+        return redirect()
+            ->route('dashboard')
+            ->with('success', 'Selamat datang! Akun dan paket KasirKopi '.$pricing['plan_name'].' Anda sudah aktif.');
+    }
+
+    private function canAccessInvoice(Request $request, SubscriptionInvoice $invoice): bool
+    {
+        $user = $request->user();
+        $sessionInvoices = $request->session()->get('submitted_subscription_invoices', []);
+
+        return in_array($invoice->id, $sessionInvoices, true)
+            || ($user && $invoice->user_id === $user->id);
     }
 }

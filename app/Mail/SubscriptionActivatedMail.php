@@ -20,17 +20,24 @@ class SubscriptionActivatedMail extends Mailable
         public string $planName,
         public string $cycleLabel,
         public ?string $expiresAtLabel = null,
+        public ?string $activationUrl = null,
     ) {}
 
     public function envelope(): Envelope
     {
+        $suffix = $this->activationUrl
+            ? 'Buat Password & Masuk Sekarang'
+            : 'Silakan Login di Sini';
+
         return new Envelope(
-            subject: 'Paket KasirKopi '.$this->planName.' Aktif — Silakan Login di Sini',
+            subject: 'Paket KasirKopi '.$this->planName.' Aktif — '.$suffix,
         );
     }
 
     public function content(): Content
     {
+        $needsAccountSetup = ! empty($this->activationUrl);
+
         return new Content(
             view: 'emails.subscription-activated',
             with: [
@@ -39,7 +46,9 @@ class SubscriptionActivatedMail extends Mailable
                 'cycleLabel' => $this->cycleLabel,
                 'expiresAtLabel' => $this->expiresAtLabel,
                 'totalFormatted' => Money::format($this->invoice->total_amount),
-                'loginUrl' => url('/masuk'),
+                'needsAccountSetup' => $needsAccountSetup,
+                'actionUrl' => $needsAccountSetup ? $this->activationUrl : url('/masuk'),
+                'actionLabel' => $needsAccountSetup ? 'Buat Password & Masuk ke Dashboard' : 'Silakan login di sini',
             ],
         );
     }
