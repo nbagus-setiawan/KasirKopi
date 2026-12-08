@@ -102,4 +102,26 @@ class SubscriptionPaymentTest extends TestCase
             ->get('/paket/bayar?paket=starter')
             ->assertRedirect('/kasir');
     }
+
+    public function test_owner_can_view_paket_langganan_page_and_kasir_is_forbidden(): void
+    {
+        $this->seed(DatabaseSeeder::class);
+        $owner = User::where('email', 'owner@kafeputak.com')->firstOrFail();
+        $kasir = User::where('email', 'kasir@kafeputak.com')->firstOrFail();
+
+        $this->actingAs($owner)
+            ->get('/paket-langganan')
+            ->assertOk()
+            ->assertInertia(fn ($page) => $page
+                ->component('Owner/Subscription/Index', false)
+                ->has('currentSubscription')
+                ->has('paidPackages.starter')
+                ->has('paidPackages.bisnis')
+                ->has('invoices')
+            );
+
+        $this->actingAs($kasir)
+            ->get('/paket-langganan')
+            ->assertRedirect('/kasir');
+    }
 }

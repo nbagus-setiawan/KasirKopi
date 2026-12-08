@@ -243,7 +243,7 @@ export default function AppLayout({ title, subtitle, headerActions, fullBleed = 
                     {
                         key: 'paket',
                         label: 'Paket & Langganan',
-                        action: 'packages',
+                        href: '/paket-langganan',
                         requiredPlan: 'pemula',
                         built: true,
                     },
@@ -481,14 +481,16 @@ export default function AppLayout({ title, subtitle, headerActions, fullBleed = 
                             <span className="text-[11px] font-bold tracking-wide text-[#7A6250] uppercase">
                                 Paket {currentPlanLabel}
                             </span>
-                            <button
-                                type="button"
-                                onClick={() => showPackagesInfoAlert({ currentPlan: currentPlanKey })}
-                                className="compact-control inline-flex items-center gap-1 rounded-md bg-white px-2 py-0.5 text-[11px] font-extrabold text-[#8B5A2B] ring-1 ring-[#DECBB6] transition hover:bg-[#8B5A2B] hover:text-white hover:ring-[#8B5A2B]"
-                            >
-                                <Sparkles className="h-3 w-3" aria-hidden="true" />
-                                <span>{currentPlanKey === 'pemula' ? 'Upgrade' : 'Detail'}</span>
-                            </button>
+                            {isOwner && (
+                                <Link
+                                    href="/paket-langganan"
+                                    onClick={() => setDrawerOpen(false)}
+                                    className="compact-control inline-flex items-center gap-1 rounded-md bg-white px-2 py-0.5 text-[11px] font-extrabold text-[#8B5A2B] ring-1 ring-[#DECBB6] transition hover:bg-[#8B5A2B] hover:text-white hover:ring-[#8B5A2B]"
+                                >
+                                    <Sparkles className="h-3 w-3" aria-hidden="true" />
+                                    <span>{currentPlanKey === 'pemula' ? 'Upgrade' : 'Kelola'}</span>
+                                </Link>
+                            )}
                         </div>
                     </div>
                 </div>
@@ -864,17 +866,14 @@ export default function AppLayout({ title, subtitle, headerActions, fullBleed = 
                                                         <Settings className="h-4 w-4 text-[#8B5A2B]" aria-hidden="true" />
                                                         <span>Pengaturan Outlet</span>
                                                     </Link>
-                                                    <button
-                                                        type="button"
-                                                        onClick={() => {
-                                                            setProfileMenuOpen(false);
-                                                            showPackagesInfoAlert({ currentPlan: currentPlanKey });
-                                                        }}
+                                                    <Link
+                                                        href="/paket-langganan"
+                                                        onClick={() => setProfileMenuOpen(false)}
                                                         className="flex w-full items-center gap-2.5 rounded-xl px-3 py-2 text-left text-[13px] font-semibold text-[#2B1C14] transition hover:bg-[#FAF5EE]"
                                                     >
                                                         <Sparkles className="h-4 w-4 text-[#D98A2B]" aria-hidden="true" />
                                                         <span>Paket &amp; Langganan</span>
-                                                    </button>
+                                                    </Link>
                                                 </>
                                             )}
                                             <button

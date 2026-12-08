@@ -68,6 +68,9 @@ Route::middleware('auth')->group(function () {
         Route::patch('/kasir-akun/{cashier}/status', [CashierAccountController::class, 'toggleStatus'])->name('cashiers.toggle');
         Route::patch('/kasir-akun/{cashier}/reset-kredensial', [CashierAccountController::class, 'resetCredentials'])->name('cashiers.reset');
 
+        // Paket & Langganan Outlet
+        Route::get('/paket-langganan', [SubscriptionPaymentController::class, 'manage'])->name('subscription.manage');
+
         // Kelola Menu & Kategori
         Route::get('/menu', [MenuManagementController::class, 'index'])->name('menus.index');
         Route::post('/kategori', [MenuManagementController::class, 'storeCategory'])->name('categories.store');

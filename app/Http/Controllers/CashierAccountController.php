@@ -25,8 +25,18 @@ class CashierAccountController extends Controller
             'created_at' => $c->created_at?->toIso8601String(),
         ]);
 
+        $planKey = strtolower((string) ($outlet->subscription_plan ?: 'pemula'));
+        $packages = config('kasirkopi.packages', []);
+        $planMeta = $packages[$planKey] ?? ['name' => ucfirst($planKey), 'max_cashiers' => 0];
+
         return Inertia::render('Owner/Cashiers/Index', [
             'cashiers' => $cashiers,
+            'planInfo' => [
+                'key' => $planKey,
+                'name' => $planMeta['name'] ?? ucfirst($planKey),
+                'max_cashiers' => (int) ($planMeta['max_cashiers'] ?? 0),
+                'active_count' => $cashiers->where('is_active', true)->count(),
+            ],
         ]);
     }
 

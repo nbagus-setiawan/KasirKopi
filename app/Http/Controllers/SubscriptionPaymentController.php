@@ -258,12 +258,68 @@ class SubscriptionPaymentController extends Controller
             ->with('success', 'Selamat datang! Akun dan paket KasirKopi '.$pricing['plan_name'].' Anda sudah aktif.');
     }
 
+    public function manage(Request $request): Response
+    {
+        $user = $request->user();
+        $outlet = $user->outlet;
+        $planKey = strtolower((string) ($outlet->subscription_plan ?: 'pemula'));
+        $packages = config('kasirkopi.packages', []);
+        $planMeta = $packages[$planKey] ?? ['name' => ucfirst($planKey), 'max_cashiers' => 0];
+        $tz = OutletTime::normalizeTimezone($outlet->timezone);
+        $shortTz = OutletTime::shortLabel($tz);
+        $channels = config('kasirkopi.payment_channels', []);
+
+        $invoices = SubscriptionInvoice::query()
+            ->where(function ($query) use ($outlet, $user): void {
+                $query->where('outlet_id', $outlet->id)
+                    ->orWhere('user_id', $user->id)
+                    ->orWhere('email', $user->email);
+            })
+            ->latest()
+            ->limit(15)
+            ->get()
+            ->map(function (SubscriptionInvoice $inv) use ($tz, $shortTz, $channels) {
+                $pricing = $this->subscriptionService->resolvePricing($inv->plan, $inv->billing_cycle);
+
+                return [
+                    'id' => $inv->id,
+                    'invoice_number' => $inv->invoice_number,
+                    'plan' => $inv->plan,
+                    'plan_name' => $pricing['plan_name'],
+                    'cycle_label' => $pricing['cycle_label'],
+                    'total_amount' => $inv->total_amount,
+                    'status' => $inv->status,
+                    'channel_label' => $channels[$inv->payment_channel]['label'] ?? strtoupper($inv->payment_channel),
+                    'created_at_label' => OutletTime::toOutlet($inv->created_at, $tz)->format('d/m/Y H:i').' '.$shortTz,
+                    'status_url' => route('subscription.status', $inv),
+                ];
+            })
+            ->values();
+
+        return Inertia::render('Owner/Subscription/Index', [
+            'currentSubscription' => [
+                'plan' => $planKey,
+                'plan_name' => $planMeta['name'] ?? ucfirst($planKey),
+                'max_cashiers' => (int) ($planMeta['max_cashiers'] ?? 0),
+                'active_cashiers_count' => $outlet->cashiers()->where('is_active', true)->count(),
+                'expires_at_label' => $outlet->subscription_expires_at
+                    ? OutletTime::toOutlet($outlet->subscription_expires_at, $tz)->locale('id')->translatedFormat('d F Y')
+                    : null,
+            ],
+            'paidPackages' => [
+                'starter' => $packages['starter'] ?? [],
+                'bisnis' => $packages['bisnis'] ?? [],
+            ],
+            'invoices' => $invoices,
+        ]);
+    }
+
     private function canAccessInvoice(Request $request, SubscriptionInvoice $invoice): bool
     {
         $user = $request->user();
         $sessionInvoices = $request->session()->get('submitted_subscription_invoices', []);
 
         return in_array($invoice->id, $sessionInvoices, true)
-            || ($user && $invoice->user_id === $user->id);
+            || ($user && ($invoice->user_id === $user->id || ($user->outlet_id && $invoice->outlet_id === $user->outlet_id) || $invoice->email === $user->email));
     }
 }
