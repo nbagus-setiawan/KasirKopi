@@ -163,6 +163,12 @@ class Stage2aFeaturesTest extends TestCase
         Storage::fake('public');
         $f = $this->createFixture();
 
+        // File non-PNG (JPG) wajib ditolak
+        $fakeJpg = UploadedFile::fake()->image('logo-kafe.jpg', 200, 200);
+        $this->actingAs($f['owner'])->post('/pengaturan/logo', [
+            'receipt_logo' => $fakeJpg,
+        ])->assertSessionHasErrors('receipt_logo');
+
         $fakePng = UploadedFile::fake()->createWithContent(
             'logo-kafe.png',
             base64_decode('iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mP8z8BQDwAEhQGAhKmMIQAAAABJRU5ErkJggg==')

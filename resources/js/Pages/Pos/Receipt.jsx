@@ -98,7 +98,7 @@ export default function Receipt({ receipt }) {
                             <img
                                 src={receipt.outlet.receipt_logo_url}
                                 alt={`Logo ${receipt.outlet.name}`}
-                                className="mx-auto mb-2 max-h-[54px] w-auto object-contain print:grayscale"
+                                className="mx-auto mb-2 max-h-[54px] w-auto object-contain grayscale contrast-[1.35]"
                             />
                         )}
                         <div className="text-[16px] font-extrabold tracking-wide uppercase">

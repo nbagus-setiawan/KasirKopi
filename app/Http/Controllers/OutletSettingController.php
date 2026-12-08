@@ -82,13 +82,13 @@ class OutletSettingController extends Controller
     public function uploadLogo(Request $request): RedirectResponse
     {
         $validated = $request->validate([
-            'receipt_logo' => ['required', 'image', 'mimes:jpg,jpeg,png,webp', 'max:1024'],
+            'receipt_logo' => ['required', 'image', 'mimes:png', 'max:5120'],
         ], [
-            'receipt_logo.required' => 'Pilih file logo struk terlebih dahulu.',
-            'receipt_logo.uploaded' => 'Logo struk gagal diunggah karena ukurannya terlalu besar. Pastikan ukuran maksimal 1 MB.',
-            'receipt_logo.image' => 'File yang diunggah harus berupa gambar.',
-            'receipt_logo.mimes' => 'Format logo yang didukung: JPG, PNG, atau WebP.',
-            'receipt_logo.max' => 'Ukuran logo maksimal 1 MB.',
+            'receipt_logo.required' => 'Pilih file logo struk berformat PNG terlebih dahulu.',
+            'receipt_logo.uploaded' => 'Logo struk gagal diunggah. Pastikan file berformat PNG dengan ukuran maksimal 5 MB.',
+            'receipt_logo.image' => 'File logo yang diunggah harus berupa gambar PNG.',
+            'receipt_logo.mimes' => 'Logo struk wajib menggunakan format PNG (.png).',
+            'receipt_logo.max' => 'Ukuran logo struk maksimal 5 MB.',
         ]);
 
         $this->settingService->uploadReceiptLogo($request->user()->outlet, $validated['receipt_logo']);

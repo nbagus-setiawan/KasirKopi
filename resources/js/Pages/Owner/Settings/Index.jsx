@@ -1,10 +1,14 @@
 import { useRef, useState } from 'react';
 import { Head, router, useForm, usePage } from '@inertiajs/react';
 import {
+    ArrowRight,
     Check,
+    CheckCircle2,
+    Clock,
     CreditCard,
     Image as ImageIcon,
     Landmark,
+    MapPin,
     Pencil,
     Percent,
     Plus,
@@ -25,27 +29,49 @@ const SETTINGS_TABS = [
     { key: 'payments', label: 'Pembayaran (QRIS & Transfer)', icon: CreditCard },
 ];
 
+function ThermalTearEdge({ flip = false }) {
+    return (
+        <svg
+            viewBox="0 0 300 10"
+            preserveAspectRatio="none"
+            className={`block h-[9px] w-full ${flip ? 'rotate-180' : ''}`}
+            aria-hidden="true"
+        >
+            <polygon
+                fill="#FFFFFF"
+                points="0,10 8,0 16,10 24,0 32,10 40,0 48,10 56,0 64,10 72,0 80,10 88,0 96,10 104,0 112,10 120,0 128,10 136,0 144,10 152,0 160,10 168,0 176,10 184,0 192,10 200,0 208,10 216,0 224,10 232,0 240,10 248,0 256,10 264,0 272,10 280,0 288,10 296,0 300,10"
+            />
+        </svg>
+    );
+}
+
 export default function SettingsIndex({ paymentAccounts = [] }) {
     const { auth, timezones } = usePage().props;
     const outlet = auth?.outlet;
 
     const [activeTab, setActiveTab] = useState('profile');
+    const [editingProfile, setEditingProfile] = useState(false);
+    const [editingFooter, setEditingFooter] = useState(false);
+
     const qrisInputRef = useRef(null);
     const logoInputRef = useRef(null);
     const [qrisPreview, setQrisPreview] = useState(null);
+    const [qrisClientError, setQrisClientError] = useState('');
     const [logoPreview, setLogoPreview] = useState(null);
+    const [logoClientError, setLogoClientError] = useState('');
     const [accountModalOpen, setAccountModalOpen] = useState(false);
     const [editingAccount, setEditingAccount] = useState(null);
 
-    const profileForm = useForm({
+    const initialProfileData = {
         name: outlet?.name || '',
         address: outlet?.address || '',
         timezone: outlet?.timezone || 'Asia/Jakarta',
         receipt_footer: outlet?.receipt_footer || '',
         allow_discount: outlet?.allow_discount ?? true,
         max_discount_percent: String(outlet?.max_discount_percent ?? 100),
-    });
+    };
 
+    const profileForm = useForm(initialProfileData);
     const qrisForm = useForm({ qris_image: null });
     const logoForm = useForm({ receipt_logo: null });
     const accountForm = useForm({
@@ -54,64 +80,134 @@ export default function SettingsIndex({ paymentAccounts = [] }) {
         account_holder: '',
     });
 
+    const isProfileChanged =
+        profileForm.data.name !== (outlet?.name || '') ||
+        profileForm.data.address !== (outlet?.address || '') ||
+        profileForm.data.timezone !== (outlet?.timezone || 'Asia/Jakarta') ||
+        Boolean(profileForm.data.allow_discount) !== Boolean(outlet?.allow_discount ?? true) ||
+        String(profileForm.data.max_discount_percent) !== String(outlet?.max_discount_percent ?? 100);
+
+    const isFooterChanged = profileForm.data.receipt_footer !== (outlet?.receipt_footer || '');
+
+    const handleCancelEditProfile = () => {
+        profileForm.setData({
+            ...profileForm.data,
+            name: outlet?.name || '',
+            address: outlet?.address || '',
+            timezone: outlet?.timezone || 'Asia/Jakarta',
+            allow_discount: outlet?.allow_discount ?? true,
+            max_discount_percent: String(outlet?.max_discount_percent ?? 100),
+        });
+        profileForm.clearErrors();
+        setEditingProfile(false);
+    };
+
     const handleSaveProfile = (e) => {
         e.preventDefault();
-        profileForm.patch('/pengaturan/profil', { preserveScroll: true });
-    };
-
-    const handleSelectQrisFile = (e) => {
-        const file = e.target.files?.[0];
-        if (!file) {
-            return;
-        }
-        qrisForm.setData('qris_image', file);
-        setQrisPreview(URL.createObjectURL(file));
-    };
-
-    const handleUploadQris = (e) => {
-        e.preventDefault();
-        if (!qrisForm.data.qris_image) {
-            return;
-        }
-        qrisForm.post('/pengaturan/qris', {
-            forceFormData: true,
+        profileForm.patch('/pengaturan/profil', {
             preserveScroll: true,
             onSuccess: () => {
-                qrisForm.reset();
-                setQrisPreview(null);
-                if (qrisInputRef.current) {
-                    qrisInputRef.current.value = '';
-                }
+                setEditingProfile(false);
             },
         });
     };
 
-    const handleDeleteQris = () => {
-        kasirSwal
-            .fire({
-                icon: 'warning',
-                iconColor: '#DC2626',
-                title: 'Hapus Gambar QRIS?',
-                text: 'Gambar QRIS tidak akan tampil di layar kasir sampai Anda mengunggah yang baru.',
-                showCancelButton: true,
-                confirmButtonText: 'Ya, Hapus',
-                cancelButtonText: 'Batal',
-                customClass: { confirmButton: 'kasirkopi-swal-danger' },
-            })
-            .then((result) => {
-                if (result.isConfirmed) {
-                    router.delete('/pengaturan/qris', { preserveScroll: true });
-                }
-            });
+    const handleCancelEditFooter = () => {
+        profileForm.setData('receipt_footer', outlet?.receipt_footer || '');
+        profileForm.clearErrors();
+        setEditingFooter(false);
     };
 
-    const handleSelectLogoFile = (e) => {
+    const handleSaveFooter = (e) => {
+        e.preventDefault();
+        profileForm.patch('/pengaturan/profil', {
+            preserveScroll: true,
+            onSuccess: () => {
+                setEditingFooter(false);
+            },
+        });
+    };
+
+    // Optimasi PNG besar (> 1,4 MB) di sisi browser agar tetap PNG tajam thermal 58 mm dan lolos batas unggah PHP lokal
+    const optimizeThermalPng = (file) =>
+        new Promise((resolve) => {
+            if (file.size <= 1.4 * 1024 * 1024) {
+                resolve(file);
+                return;
+            }
+            const img = new Image();
+            const objUrl = URL.createObjectURL(file);
+            img.onload = () => {
+                URL.revokeObjectURL(objUrl);
+                const maxDim = 640;
+                let { width, height } = img;
+                if (width > maxDim || height > maxDim) {
+                    const ratio = Math.min(maxDim / width, maxDim / height);
+                    width = Math.round(width * ratio);
+                    height = Math.round(height * ratio);
+                }
+                const canvas = document.createElement('canvas');
+                canvas.width = width;
+                canvas.height = height;
+                const ctx = canvas.getContext('2d');
+                if (!ctx) {
+                    resolve(file);
+                    return;
+                }
+                ctx.drawImage(img, 0, 0, width, height);
+                canvas.toBlob((blob) => {
+                    if (!blob) {
+                        resolve(file);
+                        return;
+                    }
+                    const base = file.name.replace(/\.[^.]+$/, '');
+                    resolve(new File([blob], `${base}.png`, { type: 'image/png', lastModified: Date.now() }));
+                }, 'image/png');
+            };
+            img.onerror = () => {
+                URL.revokeObjectURL(objUrl);
+                resolve(file);
+            };
+            img.src = objUrl;
+        });
+
+    const handleSelectLogoFile = async (e) => {
         const file = e.target.files?.[0];
         if (!file) {
             return;
         }
-        logoForm.setData('receipt_logo', file);
-        setLogoPreview(URL.createObjectURL(file));
+
+        const isPng = file.type === 'image/png' || file.name.toLowerCase().endsWith('.png');
+        if (!isPng) {
+            setLogoClientError('Logo struk wajib menggunakan format PNG (.png).');
+            if (logoInputRef.current) {
+                logoInputRef.current.value = '';
+            }
+            return;
+        }
+
+        if (file.size > 5 * 1024 * 1024) {
+            setLogoClientError('Ukuran file logo melebihi 5 MB. Pilih file PNG maksimal 5 MB.');
+            if (logoInputRef.current) {
+                logoInputRef.current.value = '';
+            }
+            return;
+        }
+
+        setLogoClientError('');
+        const readyPng = await optimizeThermalPng(file);
+        logoForm.setData('receipt_logo', readyPng);
+        setLogoPreview(URL.createObjectURL(readyPng));
+    };
+
+    const handleCancelStagedLogo = () => {
+        logoForm.reset();
+        logoForm.clearErrors();
+        setLogoPreview(null);
+        setLogoClientError('');
+        if (logoInputRef.current) {
+            logoInputRef.current.value = '';
+        }
     };
 
     const handleUploadLogo = (e) => {
@@ -125,6 +221,7 @@ export default function SettingsIndex({ paymentAccounts = [] }) {
             onSuccess: () => {
                 logoForm.reset();
                 setLogoPreview(null);
+                setLogoClientError('');
                 if (logoInputRef.current) {
                     logoInputRef.current.value = '';
                 }
@@ -147,6 +244,72 @@ export default function SettingsIndex({ paymentAccounts = [] }) {
             .then((result) => {
                 if (result.isConfirmed) {
                     router.delete('/pengaturan/logo', { preserveScroll: true });
+                }
+            });
+    };
+
+    const handleSelectQrisFile = (e) => {
+        const file = e.target.files?.[0];
+        if (!file) {
+            return;
+        }
+        if (!['image/jpeg', 'image/png', 'image/webp'].includes(file.type)) {
+            setQrisClientError('Format gambar QRIS harus JPG, PNG, atau WebP.');
+            return;
+        }
+        if (file.size > 2 * 1024 * 1024) {
+            setQrisClientError('Ukuran gambar QRIS maksimal 2 MB.');
+            return;
+        }
+        setQrisClientError('');
+        qrisForm.setData('qris_image', file);
+        setQrisPreview(URL.createObjectURL(file));
+    };
+
+    const handleCancelStagedQris = () => {
+        qrisForm.reset();
+        qrisForm.clearErrors();
+        setQrisPreview(null);
+        setQrisClientError('');
+        if (qrisInputRef.current) {
+            qrisInputRef.current.value = '';
+        }
+    };
+
+    const handleUploadQris = (e) => {
+        e.preventDefault();
+        if (!qrisForm.data.qris_image) {
+            return;
+        }
+        qrisForm.post('/pengaturan/qris', {
+            forceFormData: true,
+            preserveScroll: true,
+            onSuccess: () => {
+                qrisForm.reset();
+                setQrisPreview(null);
+                setQrisClientError('');
+                if (qrisInputRef.current) {
+                    qrisInputRef.current.value = '';
+                }
+            },
+        });
+    };
+
+    const handleDeleteQris = () => {
+        kasirSwal
+            .fire({
+                icon: 'warning',
+                iconColor: '#DC2626',
+                title: 'Hapus Gambar QRIS?',
+                text: 'Gambar QRIS tidak akan tampil di layar kasir sampai Anda mengunggah yang baru.',
+                showCancelButton: true,
+                confirmButtonText: 'Ya, Hapus',
+                cancelButtonText: 'Batal',
+                customClass: { confirmButton: 'kasirkopi-swal-danger' },
+            })
+            .then((result) => {
+                if (result.isConfirmed) {
+                    router.delete('/pengaturan/qris', { preserveScroll: true });
                 }
             });
     };
@@ -213,11 +376,13 @@ export default function SettingsIndex({ paymentAccounts = [] }) {
     const displayedQrisUrl = qrisPreview || outlet?.qris_image_url;
     const displayedLogoUrl = logoPreview || outlet?.receipt_logo_url;
     const timezoneEntries = Object.entries(timezones || {});
+    const currentTzMeta = timezones?.[profileForm.data.timezone] || { label: 'WIB (Waktu Indonesia Barat)', short: 'WIB' };
+    const activeTransferCount = paymentAccounts.filter((a) => a.is_active).length;
 
     return (
         <AppLayout
             title="Pengaturan Outlet"
-            subtitle="Kelola profil usaha, tampilan struk 58 mm, QRIS statis, dan rekening transfer secara terpisah dan rapi"
+            subtitle="Kelola profil usaha, tampilan struk thermal 58 mm, QRIS statis, dan rekening transfer"
         >
             <Head title="Pengaturan Outlet" />
 
@@ -245,177 +410,320 @@ export default function SettingsIndex({ paymentAccounts = [] }) {
                     })}
                 </div>
 
-                {/* TAB 1: PROFIL OUTLET & ATURAN DISKON */}
+                {/* TAB 1: PROFIL & DISKON (2 KOLOM PENUH + MODE LIHAT / EDIT) */}
                 {activeTab === 'profile' && (
-                    <form
-                        onSubmit={handleSaveProfile}
-                        className="max-w-[780px] overflow-hidden rounded-2xl border border-[#E2D6C7] bg-white shadow-2xs"
-                    >
-                        <div className="border-b border-[#EFE7DD] bg-[#FCF9F5] px-6 py-4">
-                            <h2 className="text-[16px] font-extrabold text-[#1A110B]">Profil Usaha &amp; Aturan Diskon</h2>
-                            <p className="mt-0.5 text-[12.5px] text-[#7A6250]">
-                                Nama, alamat, dan zona waktu digunakan pada laporan harian serta kepala struk 58 mm.
-                            </p>
-                        </div>
-
-                        <div className="space-y-5 p-6">
-                            <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
+                    <div className="grid grid-cols-1 gap-5 lg:grid-cols-12 lg:items-start">
+                        {/* Kiri (7 col): Profil Usaha & Aturan Diskon */}
+                        <section className="overflow-hidden rounded-2xl border border-[#E2D6C7] bg-white shadow-2xs lg:col-span-7">
+                            <div className="flex flex-wrap items-center justify-between gap-3 border-b border-[#EFE7DD] bg-[#FCF9F5] px-6 py-4">
                                 <div>
-                                    <label
-                                        htmlFor="outlet_name"
-                                        className="mb-1.5 block text-[12.5px] font-bold text-[#2B1C14]"
-                                    >
-                                        Nama Outlet (Kepala Struk)
-                                    </label>
-                                    <input
-                                        id="outlet_name"
-                                        type="text"
-                                        required
-                                        value={profileForm.data.name}
-                                        onChange={(e) => profileForm.setData('name', e.target.value)}
-                                        className="h-[44px] w-full rounded-xl border border-[#D9C8B6] bg-[#FCF9F5] px-3.5 text-[14px] text-[#1A110B] outline-none focus:border-[#8B5A2B] focus:bg-white"
-                                    />
-                                    {profileForm.errors.name && (
-                                        <p className="mt-1 text-[12px] font-semibold text-[#DC2626]">
-                                            {profileForm.errors.name}
-                                        </p>
-                                    )}
-                                </div>
-
-                                <div>
-                                    <label
-                                        htmlFor="outlet_tz"
-                                        className="mb-1.5 block text-[12.5px] font-bold text-[#2B1C14]"
-                                    >
-                                        Zona Waktu Tampilan
-                                    </label>
-                                    <select
-                                        id="outlet_tz"
-                                        value={profileForm.data.timezone}
-                                        onChange={(e) => profileForm.setData('timezone', e.target.value)}
-                                        className="h-[44px] w-full rounded-xl border border-[#D9C8B6] bg-[#FCF9F5] px-3.5 text-[14px] text-[#1A110B] outline-none focus:border-[#8B5A2B] focus:bg-white"
-                                    >
-                                        {timezoneEntries.map(([tzKey, meta]) => (
-                                            <option key={tzKey} value={tzKey}>
-                                                {meta.label}
-                                            </option>
-                                        ))}
-                                    </select>
-                                </div>
-                            </div>
-
-                            <div>
-                                <label
-                                    htmlFor="outlet_address"
-                                    className="mb-1.5 block text-[12.5px] font-bold text-[#2B1C14]"
-                                >
-                                    Alamat Lengkap Outlet
-                                </label>
-                                <textarea
-                                    id="outlet_address"
-                                    rows={3}
-                                    value={profileForm.data.address}
-                                    onChange={(e) => profileForm.setData('address', e.target.value)}
-                                    placeholder="Contoh: Jl. Sudirman No. 45, Kota Bandung"
-                                    className="w-full rounded-xl border border-[#D9C8B6] bg-[#FCF9F5] px-3.5 py-2.5 text-[14px] text-[#1A110B] outline-none focus:border-[#8B5A2B] focus:bg-white"
-                                />
-                                {profileForm.errors.address && (
-                                    <p className="mt-1 text-[12px] font-semibold text-[#DC2626]">
-                                        {profileForm.errors.address}
+                                    <h2 className="text-[16px] font-extrabold text-[#1A110B]">
+                                        Profil Usaha &amp; Aturan Diskon
+                                    </h2>
+                                    <p className="mt-0.5 text-[12.5px] text-[#7A6250]">
+                                        Identitas outlet yang tampil pada kepala struk dan laporan harian.
                                     </p>
-                                )}
-                            </div>
+                                </div>
 
-                            {/* Aturan Diskon dengan Toggle Switch Modern */}
-                            <div className="rounded-2xl border border-[#E8DACA] bg-[#FAF6F0] p-4">
-                                <div className="flex items-start justify-between gap-4">
-                                    <div className="flex items-start gap-2.5">
-                                        <div className="flex h-9 w-9 shrink-0 items-center justify-center rounded-xl bg-white text-[#8B5A2B] shadow-2xs">
-                                            <Percent className="h-4 w-4" aria-hidden="true" />
-                                        </div>
-                                        <div>
-                                            <div className="text-[13.5px] font-extrabold text-[#1A110B]">
-                                                Izinkan Diskon di Layar Kasir
-                                            </div>
-                                            <p className="mt-0.5 text-[12px] text-[#6E5644]">
-                                                Kasir dapat menerapkan diskon nominal atau persen sesuai batas maksimal.
-                                            </p>
-                                        </div>
-                                    </div>
-
+                                {!editingProfile && (
                                     <button
                                         type="button"
-                                        role="switch"
-                                        aria-checked={Boolean(profileForm.data.allow_discount)}
-                                        onClick={() =>
-                                            profileForm.setData('allow_discount', !profileForm.data.allow_discount)
-                                        }
-                                        className={`compact-control relative inline-flex h-6 w-11 shrink-0 cursor-pointer rounded-full transition-colors ${
-                                            profileForm.data.allow_discount ? 'bg-[#8B5A2B]' : 'bg-[#D6C7B5]'
-                                        }`}
+                                        onClick={() => setEditingProfile(true)}
+                                        className="compact-control inline-flex h-[38px] items-center gap-1.5 rounded-xl border border-[#D8C5B0] bg-white px-3.5 text-[12.5px] font-extrabold text-[#7C4D25] shadow-2xs transition hover:border-[#8B5A2B] hover:bg-[#8B5A2B] hover:text-white"
                                     >
-                                        <span
-                                            className={`inline-block h-5 w-5 translate-y-0.5 rounded-full bg-white shadow-sm transition-transform ${
-                                                profileForm.data.allow_discount ? 'translate-x-5' : 'translate-x-0.5'
-                                            }`}
-                                        />
+                                        <Pencil className="h-3.5 w-3.5" aria-hidden="true" />
+                                        <span>Edit Profil</span>
                                     </button>
-                                </div>
-
-                                {profileForm.data.allow_discount && (
-                                    <div className="mt-3.5 flex flex-wrap items-center gap-3 border-t border-[#E8DACA] pt-3.5">
-                                        <label
-                                            htmlFor="max_discount"
-                                            className="text-[12.5px] font-bold text-[#3D271A]"
-                                        >
-                                            Batas Maksimal Diskon (%):
-                                        </label>
-                                        <input
-                                            id="max_discount"
-                                            type="number"
-                                            min="0"
-                                            max="100"
-                                            value={profileForm.data.max_discount_percent}
-                                            onChange={(e) => profileForm.setData('max_discount_percent', e.target.value)}
-                                            className="h-[38px] w-24 rounded-xl border border-[#D9C8B6] bg-white px-3 text-center text-[14px] font-extrabold tabular-nums text-[#1A110B] outline-none focus:border-[#8B5A2B]"
-                                        />
-                                        <span className="text-[12px] text-[#7A6250]">dari total transaksi</span>
-                                    </div>
                                 )}
                             </div>
 
-                            <div className="flex justify-end border-t border-[#F0E7DD] pt-4">
-                                <button
-                                    type="submit"
-                                    disabled={profileForm.processing}
-                                    className="compact-control inline-flex h-[44px] items-center gap-2 rounded-xl bg-[#8B5A2B] px-6 text-[13.5px] font-extrabold text-white shadow-sm transition hover:bg-[#70461E] disabled:opacity-60"
-                                >
-                                    <Check className="h-4 w-4" aria-hidden="true" />
-                                    <span>{profileForm.processing ? 'Menyimpan...' : 'Simpan Profil & Diskon'}</span>
-                                </button>
+                            {!editingProfile ? (
+                                /* MODE LIHAT BERSIH */
+                                <div className="divide-y divide-[#F2EAE0] px-6 py-2 text-[13.5px]">
+                                    <div className="flex flex-col justify-between gap-1 py-4 sm:flex-row sm:items-center">
+                                        <span className="font-semibold text-[#7A6250]">Nama Outlet (Kepala Struk)</span>
+                                        <span className="font-extrabold text-[#1A110B]">{outlet?.name || '-'}</span>
+                                    </div>
+                                    <div className="flex flex-col justify-between gap-1 py-4 sm:flex-row sm:items-center">
+                                        <span className="font-semibold text-[#7A6250]">Zona Waktu Tampilan</span>
+                                        <span className="inline-flex items-center gap-1.5 font-bold text-[#1A110B]">
+                                            <Clock className="h-4 w-4 text-[#8B5A2B]" aria-hidden="true" />
+                                            {currentTzMeta.label}
+                                        </span>
+                                    </div>
+                                    <div className="flex flex-col justify-between gap-1 py-4 sm:flex-row sm:items-start">
+                                        <span className="shrink-0 font-semibold text-[#7A6250]">Alamat Outlet</span>
+                                        <span className="max-w-[380px] font-medium text-[#2B1C14] sm:text-right">
+                                            {outlet?.address ? (
+                                                outlet.address
+                                            ) : (
+                                                <span className="italic text-[#9B897A]">
+                                                    Belum diisi — klik Edit Profil untuk menambahkan alamat
+                                                </span>
+                                            )}
+                                        </span>
+                                    </div>
+                                    <div className="flex flex-col justify-between gap-1 py-4 sm:flex-row sm:items-center">
+                                        <span className="font-semibold text-[#7A6250]">Aturan Diskon Kasir</span>
+                                        {outlet?.allow_discount ? (
+                                            <span className="inline-flex items-center gap-1.5 rounded-full bg-[#DCFCE7] px-3 py-1 text-[12px] font-extrabold text-[#15803D]">
+                                                <CheckCircle2 className="h-3.5 w-3.5" aria-hidden="true" />
+                                                Diizinkan · Maksimal {outlet?.max_discount_percent ?? 100}%
+                                            </span>
+                                        ) : (
+                                            <span className="inline-flex items-center rounded-full bg-[#F3ECE4] px-3 py-1 text-[12px] font-bold text-[#7A6250]">
+                                                Dinonaktifkan
+                                            </span>
+                                        )}
+                                    </div>
+                                </div>
+                            ) : (
+                                /* MODE EDIT */
+                                <form onSubmit={handleSaveProfile} className="space-y-5 p-6">
+                                    <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
+                                        <div>
+                                            <label
+                                                htmlFor="outlet_name"
+                                                className="mb-1.5 block text-[12.5px] font-bold text-[#2B1C14]"
+                                            >
+                                                Nama Outlet (Kepala Struk)
+                                            </label>
+                                            <input
+                                                id="outlet_name"
+                                                type="text"
+                                                required
+                                                value={profileForm.data.name}
+                                                onChange={(e) => profileForm.setData('name', e.target.value)}
+                                                className="h-[44px] w-full rounded-xl border border-[#D9C8B6] bg-[#FCF9F5] px-3.5 text-[14px] text-[#1A110B] outline-none focus:border-[#8B5A2B] focus:bg-white"
+                                            />
+                                            {profileForm.errors.name && (
+                                                <p className="mt-1 text-[12px] font-semibold text-[#DC2626]">
+                                                    {profileForm.errors.name}
+                                                </p>
+                                            )}
+                                        </div>
+
+                                        <div>
+                                            <label
+                                                htmlFor="outlet_tz"
+                                                className="mb-1.5 block text-[12.5px] font-bold text-[#2B1C14]"
+                                            >
+                                                Zona Waktu Tampilan
+                                            </label>
+                                            <select
+                                                id="outlet_tz"
+                                                value={profileForm.data.timezone}
+                                                onChange={(e) => profileForm.setData('timezone', e.target.value)}
+                                                className="h-[44px] w-full rounded-xl border border-[#D9C8B6] bg-[#FCF9F5] px-3.5 text-[14px] text-[#1A110B] outline-none focus:border-[#8B5A2B] focus:bg-white"
+                                            >
+                                                {timezoneEntries.map(([tzKey, meta]) => (
+                                                    <option key={tzKey} value={tzKey}>
+                                                        {meta.label}
+                                                    </option>
+                                                ))}
+                                            </select>
+                                        </div>
+                                    </div>
+
+                                    <div>
+                                        <label
+                                            htmlFor="outlet_address"
+                                            className="mb-1.5 block text-[12.5px] font-bold text-[#2B1C14]"
+                                        >
+                                            Alamat Lengkap Outlet
+                                        </label>
+                                        <textarea
+                                            id="outlet_address"
+                                            rows={3}
+                                            value={profileForm.data.address}
+                                            onChange={(e) => profileForm.setData('address', e.target.value)}
+                                            placeholder="Contoh: Jl. Sudirman No. 45, Kota Bandung"
+                                            className="w-full rounded-xl border border-[#D9C8B6] bg-[#FCF9F5] px-3.5 py-2.5 text-[14px] text-[#1A110B] outline-none focus:border-[#8B5A2B] focus:bg-white"
+                                        />
+                                        {profileForm.errors.address && (
+                                            <p className="mt-1 text-[12px] font-semibold text-[#DC2626]">
+                                                {profileForm.errors.address}
+                                            </p>
+                                        )}
+                                    </div>
+
+                                    <div className="rounded-2xl border border-[#E8DACA] bg-[#FAF6F0] p-4">
+                                        <div className="flex items-start justify-between gap-4">
+                                            <div className="flex items-start gap-2.5">
+                                                <div className="flex h-9 w-9 shrink-0 items-center justify-center rounded-xl bg-white text-[#8B5A2B] shadow-2xs">
+                                                    <Percent className="h-4 w-4" aria-hidden="true" />
+                                                </div>
+                                                <div>
+                                                    <div className="text-[13.5px] font-extrabold text-[#1A110B]">
+                                                        Izinkan Diskon di Layar Kasir
+                                                    </div>
+                                                    <p className="mt-0.5 text-[12px] text-[#6E5644]">
+                                                        Kasir dapat memberikan diskon nominal atau persen sesuai batas
+                                                        maksimal.
+                                                    </p>
+                                                </div>
+                                            </div>
+
+                                            <button
+                                                type="button"
+                                                role="switch"
+                                                aria-checked={Boolean(profileForm.data.allow_discount)}
+                                                onClick={() =>
+                                                    profileForm.setData('allow_discount', !profileForm.data.allow_discount)
+                                                }
+                                                className={`compact-control relative inline-flex h-6 w-11 shrink-0 cursor-pointer rounded-full transition-colors ${
+                                                    profileForm.data.allow_discount ? 'bg-[#8B5A2B]' : 'bg-[#D6C7B5]'
+                                                }`}
+                                            >
+                                                <span
+                                                    className={`inline-block h-5 w-5 translate-y-0.5 rounded-full bg-white shadow-sm transition-transform ${
+                                                        profileForm.data.allow_discount
+                                                            ? 'translate-x-5'
+                                                            : 'translate-x-0.5'
+                                                    }`}
+                                                />
+                                            </button>
+                                        </div>
+
+                                        {profileForm.data.allow_discount && (
+                                            <div className="mt-3.5 flex flex-wrap items-center gap-3 border-t border-[#E8DACA] pt-3.5">
+                                                <label
+                                                    htmlFor="max_discount"
+                                                    className="text-[12.5px] font-bold text-[#3D271A]"
+                                                >
+                                                    Batas Maksimal Diskon (%):
+                                                </label>
+                                                <input
+                                                    id="max_discount"
+                                                    type="number"
+                                                    min="0"
+                                                    max="100"
+                                                    value={profileForm.data.max_discount_percent}
+                                                    onChange={(e) =>
+                                                        profileForm.setData('max_discount_percent', e.target.value)
+                                                    }
+                                                    className="h-[38px] w-24 rounded-xl border border-[#D9C8B6] bg-white px-3 text-center text-[14px] font-extrabold tabular-nums text-[#1A110B] outline-none focus:border-[#8B5A2B]"
+                                                />
+                                                <span className="text-[12px] text-[#7A6250]">dari total transaksi</span>
+                                            </div>
+                                        )}
+                                    </div>
+
+                                    <div className="flex flex-wrap items-center justify-end gap-2.5 border-t border-[#F0E7DD] pt-4">
+                                        <button
+                                            type="button"
+                                            onClick={handleCancelEditProfile}
+                                            className="compact-control h-[42px] rounded-xl border border-[#DFD1C2] bg-white px-4 text-[13px] font-bold text-[#4A3425] hover:bg-[#FAF6F0]"
+                                        >
+                                            Batal
+                                        </button>
+                                        <button
+                                            type="submit"
+                                            disabled={!isProfileChanged || profileForm.processing}
+                                            className="compact-control inline-flex h-[42px] items-center gap-2 rounded-xl bg-[#8B5A2B] px-5 text-[13.5px] font-extrabold text-white shadow-sm transition hover:bg-[#70461E] disabled:cursor-not-allowed disabled:opacity-45"
+                                        >
+                                            <Check className="h-4 w-4" aria-hidden="true" />
+                                            <span>{profileForm.processing ? 'Menyimpan...' : 'Simpan Perubahan'}</span>
+                                        </button>
+                                    </div>
+                                </form>
+                            )}
+                        </section>
+
+                        {/* Kanan (5 col): Ringkasan Status Kelengkapan Outlet */}
+                        <aside className="rounded-2xl border border-[#E2D6C7] bg-white p-6 shadow-2xs lg:col-span-5">
+                            <div className="flex items-center gap-2.5 border-b border-[#EFE7DD] pb-4">
+                                <div className="flex h-9 w-9 items-center justify-center rounded-xl bg-[#FAF4EB] text-[#8B5A2B]">
+                                    <MapPin className="h-[18px] w-[18px]" aria-hidden="true" />
+                                </div>
+                                <div>
+                                    <h3 className="text-[15.5px] font-extrabold text-[#1A110B]">
+                                        Ringkasan Kelengkapan Outlet
+                                    </h3>
+                                    <p className="text-[12px] text-[#7A6250]">
+                                        Status pengaturan kasir &amp; struk saat ini
+                                    </p>
+                                </div>
                             </div>
-                        </div>
-                    </form>
+
+                            <ul className="mt-4 space-y-2.5 text-[13px]">
+                                <li className="flex items-center justify-between gap-2 rounded-xl border border-[#F0E7DD] bg-[#FCFBF9] px-3.5 py-3">
+                                    <div>
+                                        <div className="font-bold text-[#1A110B]">Logo Struk Thermal 58 mm</div>
+                                        <div className="text-[11.5px] text-[#7A6250]">
+                                            {outlet?.receipt_logo_url ? 'Terpasang (PNG Hitam Putih)' : 'Belum dipasang'}
+                                        </div>
+                                    </div>
+                                    <button
+                                        type="button"
+                                        onClick={() => setActiveTab('receipt')}
+                                        className="compact-control inline-flex items-center gap-1 rounded-lg bg-[#FAF4EB] px-2.5 py-1 text-[11.5px] font-extrabold text-[#8B5A2B] hover:bg-[#F0E3D1]"
+                                    >
+                                        <span>Atur</span>
+                                        <ArrowRight className="h-3 w-3" aria-hidden="true" />
+                                    </button>
+                                </li>
+
+                                <li className="flex items-center justify-between gap-2 rounded-xl border border-[#F0E7DD] bg-[#FCFBF9] px-3.5 py-3">
+                                    <div>
+                                        <div className="font-bold text-[#1A110B]">Gambar QRIS Statis</div>
+                                        <div className="text-[11.5px] text-[#7A6250]">
+                                            {outlet?.qris_image_url ? 'Aktif di Layar Kasir' : 'Belum diunggah'}
+                                        </div>
+                                    </div>
+                                    <button
+                                        type="button"
+                                        onClick={() => setActiveTab('payments')}
+                                        className="compact-control inline-flex items-center gap-1 rounded-lg bg-[#FAF4EB] px-2.5 py-1 text-[11.5px] font-extrabold text-[#8B5A2B] hover:bg-[#F0E3D1]"
+                                    >
+                                        <span>Atur</span>
+                                        <ArrowRight className="h-3 w-3" aria-hidden="true" />
+                                    </button>
+                                </li>
+
+                                <li className="flex items-center justify-between gap-2 rounded-xl border border-[#F0E7DD] bg-[#FCFBF9] px-3.5 py-3">
+                                    <div>
+                                        <div className="font-bold text-[#1A110B]">Rekening Transfer Aktif</div>
+                                        <div className="text-[11.5px] text-[#7A6250]">
+                                            {activeTransferCount > 0
+                                                ? `${activeTransferCount} rekening aktif`
+                                                : 'Belum ada rekening'}
+                                        </div>
+                                    </div>
+                                    <button
+                                        type="button"
+                                        onClick={() => setActiveTab('payments')}
+                                        className="compact-control inline-flex items-center gap-1 rounded-lg bg-[#FAF4EB] px-2.5 py-1 text-[11.5px] font-extrabold text-[#8B5A2B] hover:bg-[#F0E3D1]"
+                                    >
+                                        <span>Atur</span>
+                                        <ArrowRight className="h-3 w-3" aria-hidden="true" />
+                                    </button>
+                                </li>
+                            </ul>
+                        </aside>
+                    </div>
                 )}
 
-                {/* TAB 2: STRUK 58 MM & LOGO + LIVE PREVIEW */}
+                {/* TAB 2: STRUK 58 MM & LOGO (KHUSUS PNG MAKS 5 MB + PRATINJAU HITAM PUTIH REALISTIS) */}
                 {activeTab === 'receipt' && (
                     <div className="grid grid-cols-1 gap-5 lg:grid-cols-12 lg:items-start">
                         <div className="space-y-5 lg:col-span-7">
-                            {/* Unggah Logo Struk Proporsional */}
+                            {/* Unggah Logo Struk (Wajib PNG Maks 5 MB) */}
                             <section className="rounded-2xl border border-[#E2D6C7] bg-white p-6 shadow-2xs">
                                 <div className="flex items-start justify-between gap-3">
                                     <div>
                                         <h2 className="text-[16px] font-extrabold text-[#1A110B]">Logo Struk 58 mm</h2>
                                         <p className="mt-0.5 text-[12.5px] text-[#7A6250]">
-                                            Tampil di bagian atas struk thermal (format JPG, PNG, atau WebP maks. 1 MB).
+                                            Wajib format <strong className="font-bold text-[#1A110B]">PNG (.png)</strong>{' '}
+                                            dengan ukuran maksimal <strong className="font-bold text-[#1A110B]">5 MB</strong>.
+                                            Otomatis dikonversi ke tampilan hitam putih untuk printer thermal.
                                         </p>
                                     </div>
-                                    {outlet?.receipt_logo_url && (
+                                    {outlet?.receipt_logo_url && !logoForm.data.receipt_logo && (
                                         <button
                                             type="button"
                                             onClick={handleDeleteLogo}
-                                            className="compact-control inline-flex h-8 items-center gap-1 rounded-lg border border-[#FECACA] bg-[#FEF2F2] px-2.5 text-[11.5px] font-bold text-[#B91C1C] hover:bg-[#FEE2E2]"
+                                            className="compact-control inline-flex h-8 shrink-0 items-center gap-1 rounded-lg border border-[#FECACA] bg-[#FEF2F2] px-2.5 text-[11.5px] font-bold text-[#B91C1C] hover:bg-[#FEE2E2]"
                                         >
                                             <Trash2 className="h-3.5 w-3.5" aria-hidden="true" />
                                             <span>Hapus</span>
@@ -423,16 +731,25 @@ export default function SettingsIndex({ paymentAccounts = [] }) {
                                     )}
                                 </div>
 
-                                <form onSubmit={handleUploadLogo} className="mt-4 flex flex-col gap-4 sm:flex-row sm:items-center">
-                                    <div className="flex h-[104px] w-[104px] shrink-0 items-center justify-center overflow-hidden rounded-2xl border-2 border-dashed border-[#DFD0BE] bg-[#FCF9F5] p-2">
+                                <form
+                                    onSubmit={handleUploadLogo}
+                                    className="mt-4 flex flex-col gap-4 sm:flex-row sm:items-center"
+                                >
+                                    {/* Pratinjau Logo Hitam Putih (Bukan Berwarna!) */}
+                                    <div className="relative flex h-[112px] w-[112px] shrink-0 items-center justify-center overflow-hidden rounded-2xl border-2 border-dashed border-[#D8C8B6] bg-white p-2.5">
                                         {displayedLogoUrl ? (
                                             <img
                                                 src={displayedLogoUrl}
-                                                alt="Logo struk outlet"
-                                                className="max-h-full max-w-full object-contain"
+                                                alt="Pratinjau logo hitam putih"
+                                                className="max-h-full max-w-full object-contain grayscale contrast-[1.45]"
                                             />
                                         ) : (
-                                            <ImageIcon className="h-7 w-7 text-[#B6A18E]" aria-hidden="true" />
+                                            <div className="text-center">
+                                                <ImageIcon className="mx-auto h-7 w-7 text-[#B6A18E]" aria-hidden="true" />
+                                                <span className="mt-1 block text-[10px] font-bold text-[#9B897A]">
+                                                    PNG B&amp;W
+                                                </span>
+                                            </div>
                                         )}
                                     </div>
 
@@ -440,148 +757,237 @@ export default function SettingsIndex({ paymentAccounts = [] }) {
                                         <input
                                             ref={logoInputRef}
                                             type="file"
-                                            accept="image/jpeg,image/png,image/webp"
+                                            accept="image/png,.png"
                                             onChange={handleSelectLogoFile}
                                             className="hidden"
                                         />
-                                        <div className="flex flex-wrap gap-2">
+
+                                        <div className="flex flex-wrap items-center gap-2">
                                             <button
                                                 type="button"
                                                 onClick={() => logoInputRef.current?.click()}
-                                                className="compact-control inline-flex h-[40px] items-center gap-1.5 rounded-xl border border-[#D9C8B6] bg-[#FAF6F0] px-4 text-[13px] font-bold text-[#2B1C14] hover:bg-[#F2E9DD]"
+                                                className="compact-control inline-flex h-[40px] items-center gap-1.5 rounded-xl border border-[#D9C8B6] bg-[#FAF6F0] px-4 text-[13px] font-bold text-[#2B1C14] transition hover:bg-[#F2E9DD]"
                                             >
                                                 <Upload className="h-4 w-4 text-[#8B5A2B]" aria-hidden="true" />
-                                                <span>{displayedLogoUrl ? 'Ganti Logo' : 'Pilih Logo'}</span>
+                                                <span>{displayedLogoUrl ? 'Ganti Logo PNG' : 'Pilih Logo PNG'}</span>
                                             </button>
 
                                             {logoForm.data.receipt_logo && (
-                                                <button
-                                                    type="submit"
-                                                    disabled={logoForm.processing}
-                                                    className="compact-control inline-flex h-[40px] items-center gap-1.5 rounded-xl bg-[#8B5A2B] px-4 text-[13px] font-extrabold text-white hover:bg-[#70461E] disabled:opacity-60"
-                                                >
-                                                    <Check className="h-4 w-4" aria-hidden="true" />
-                                                    <span>{logoForm.processing ? 'Mengunggah...' : 'Simpan Logo'}</span>
-                                                </button>
+                                                <>
+                                                    <button
+                                                        type="submit"
+                                                        disabled={logoForm.processing}
+                                                        className="compact-control inline-flex h-[40px] items-center gap-1.5 rounded-xl bg-[#8B5A2B] px-4 text-[13px] font-extrabold text-white shadow-sm hover:bg-[#70461E] disabled:opacity-60"
+                                                    >
+                                                        <Check className="h-4 w-4" aria-hidden="true" />
+                                                        <span>
+                                                            {logoForm.processing ? 'Menyimpan...' : 'Simpan Logo'}
+                                                        </span>
+                                                    </button>
+                                                    <button
+                                                        type="button"
+                                                        onClick={handleCancelStagedLogo}
+                                                        className="compact-control h-[40px] rounded-xl border border-[#DFD1C2] bg-white px-3.5 text-[12.5px] font-bold text-[#5C4433] hover:bg-[#FAF6F0]"
+                                                    >
+                                                        Batal
+                                                    </button>
+                                                </>
                                             )}
                                         </div>
-                                        {logoForm.errors.receipt_logo && (
-                                            <p className="text-[12px] font-semibold text-[#DC2626]">
-                                                {logoForm.errors.receipt_logo}
-                                            </p>
+
+                                        {(logoClientError || logoForm.errors.receipt_logo) && (
+                                            <div className="rounded-xl border border-[#FECACA] bg-[#FEF2F2] px-3 py-2 text-[12px] font-semibold text-[#B91C1C]">
+                                                {logoClientError || logoForm.errors.receipt_logo}
+                                            </div>
                                         )}
-                                        <p className="text-[11.5px] text-[#8B7564]">
-                                            Tips: Gunakan logo berlatar putih atau transparan dengan kontras tinggi agar
-                                            hasil cetak thermal 58 mm tajam.
+
+                                        <p className="text-[11.5px] leading-relaxed text-[#7A6250]">
+                                            Printer thermal 58 mm hanya mencetak monokrom. Gunakan logo PNG berlatar
+                                            transparan atau putih dengan garis tegas agar hasil cetak tidak buram.
                                         </p>
                                     </div>
                                 </form>
                             </section>
 
-                            {/* Teks Footer Struk */}
-                            <form
-                                onSubmit={handleSaveProfile}
-                                className="rounded-2xl border border-[#E2D6C7] bg-white p-6 shadow-2xs"
-                            >
-                                <h2 className="text-[16px] font-extrabold text-[#1A110B]">Teks Ucapan Bawah Struk</h2>
-                                <p className="mt-0.5 text-[12.5px] text-[#7A6250]">
-                                    Muncul di bagian paling bawah struk, misalnya ucapan terima kasih atau akun media
-                                    sosial kedai Anda.
-                                </p>
-
-                                <textarea
-                                    rows={3}
-                                    value={profileForm.data.receipt_footer}
-                                    onChange={(e) => profileForm.setData('receipt_footer', e.target.value)}
-                                    placeholder="Terima kasih sudah berkunjung! IG: @kafeanda"
-                                    className="mt-4 w-full rounded-xl border border-[#D9C8B6] bg-[#FCF9F5] px-3.5 py-2.5 text-[14px] text-[#1A110B] outline-none focus:border-[#8B5A2B] focus:bg-white"
-                                />
-
-                                <div className="mt-4 flex justify-end">
-                                    <button
-                                        type="submit"
-                                        disabled={profileForm.processing}
-                                        className="compact-control inline-flex h-[42px] items-center gap-2 rounded-xl bg-[#8B5A2B] px-5 text-[13px] font-extrabold text-white hover:bg-[#70461E] disabled:opacity-60"
-                                    >
-                                        <Check className="h-4 w-4" aria-hidden="true" />
-                                        <span>{profileForm.processing ? 'Menyimpan...' : 'Simpan Teks Struk'}</span>
-                                    </button>
+                            {/* Teks Ucapan Bawah Struk (Mode Lihat -> Edit -> Simpan/Batal) */}
+                            <section className="overflow-hidden rounded-2xl border border-[#E2D6C7] bg-white shadow-2xs">
+                                <div className="flex flex-wrap items-center justify-between gap-3 border-b border-[#EFE7DD] bg-[#FCF9F5] px-6 py-4">
+                                    <div>
+                                        <h2 className="text-[16px] font-extrabold text-[#1A110B]">
+                                            Teks Ucapan Bawah Struk
+                                        </h2>
+                                        <p className="mt-0.5 text-[12.5px] text-[#7A6250]">
+                                            Dicetak di bagian paling bawah struk pelanggan.
+                                        </p>
+                                    </div>
+                                    {!editingFooter && (
+                                        <button
+                                            type="button"
+                                            onClick={() => setEditingFooter(true)}
+                                            className="compact-control inline-flex h-[36px] items-center gap-1.5 rounded-xl border border-[#D8C5B0] bg-white px-3.5 text-[12.5px] font-extrabold text-[#7C4D25] transition hover:border-[#8B5A2B] hover:bg-[#8B5A2B] hover:text-white"
+                                        >
+                                            <Pencil className="h-3.5 w-3.5" aria-hidden="true" />
+                                            <span>Edit Teks</span>
+                                        </button>
+                                    )}
                                 </div>
-                            </form>
+
+                                {!editingFooter ? (
+                                    <div className="p-6">
+                                        <div className="rounded-xl border border-[#EFE7DD] bg-[#FCF9F5] px-4 py-3.5 text-[13.5px] leading-relaxed whitespace-pre-line text-[#2B1C14]">
+                                            {outlet?.receipt_footer || 'Terima kasih sudah berkunjung!'}
+                                        </div>
+                                    </div>
+                                ) : (
+                                    <form onSubmit={handleSaveFooter} className="p-6">
+                                        <textarea
+                                            rows={3}
+                                            value={profileForm.data.receipt_footer}
+                                            onChange={(e) => profileForm.setData('receipt_footer', e.target.value)}
+                                            placeholder="Terima kasih sudah berkunjung!&#10;IG: @kafeanda · WiFi: kopienak"
+                                            className="w-full rounded-xl border border-[#D9C8B6] bg-[#FCF9F5] px-3.5 py-2.5 text-[14px] text-[#1A110B] outline-none focus:border-[#8B5A2B] focus:bg-white"
+                                        />
+                                        <div className="mt-4 flex justify-end gap-2.5">
+                                            <button
+                                                type="button"
+                                                onClick={handleCancelEditFooter}
+                                                className="compact-control h-[40px] rounded-xl border border-[#DFD1C2] bg-white px-4 text-[13px] font-bold text-[#4A3425] hover:bg-[#FAF6F0]"
+                                            >
+                                                Batal
+                                            </button>
+                                            <button
+                                                type="submit"
+                                                disabled={!isFooterChanged || profileForm.processing}
+                                                className="compact-control inline-flex h-[40px] items-center gap-1.5 rounded-xl bg-[#8B5A2B] px-5 text-[13px] font-extrabold text-white shadow-sm hover:bg-[#70461E] disabled:cursor-not-allowed disabled:opacity-45"
+                                            >
+                                                <Check className="h-4 w-4" aria-hidden="true" />
+                                                <span>{profileForm.processing ? 'Menyimpan...' : 'Simpan Perubahan'}</span>
+                                            </button>
+                                        </div>
+                                    </form>
+                                )}
+                            </section>
                         </div>
 
-                        {/* Pratinjau Langsung Struk Thermal 58 mm */}
-                        <aside className="rounded-2xl border border-[#E2D6C7] bg-[#FAF6F0] p-6 lg:col-span-5">
+                        {/* Kanan (5 col): Pratinjau Struk Thermal 58 mm Realistis (100% Hitam Putih) */}
+                        <aside className="rounded-2xl border border-[#E2D6C7] bg-[#EDE6DC] p-5 sm:p-6 lg:col-span-5">
                             <div className="mb-4 flex items-center justify-between">
-                                <span className="text-[13px] font-extrabold text-[#1A110B]">
-                                    Pratinjau Struk 58 mm
-                                </span>
-                                <span className="rounded-full bg-white px-2.5 py-0.5 text-[11px] font-bold text-[#7A6250] ring-1 ring-[#E2D6C7]">
-                                    Live Preview
+                                <div className="flex items-center gap-2">
+                                    <Printer className="h-4 w-4 text-[#4A3425]" aria-hidden="true" />
+                                    <span className="text-[13.5px] font-extrabold text-[#1A110B]">
+                                        Pratinjau Cetak 58 mm
+                                    </span>
+                                </div>
+                                <span className="rounded-full bg-white px-2.5 py-0.5 text-[11px] font-bold text-[#1A110B] ring-1 ring-[#D9CBB9]">
+                                    Hitam Putih
                                 </span>
                             </div>
 
-                            <div className="mx-auto max-w-[270px] rounded-lg border-y-4 border-dashed border-[#D8C7B4] bg-white px-4 py-5 font-mono text-[11.5px] leading-relaxed text-[#1D130D] shadow-sm">
-                                <div className="text-center">
-                                    {displayedLogoUrl && (
-                                        <img
-                                            src={displayedLogoUrl}
-                                            alt="Pratinjau logo struk"
-                                            className="mx-auto mb-2 max-h-[46px] w-auto object-contain"
-                                        />
-                                    )}
-                                    <div className="text-[13.5px] font-extrabold uppercase">
-                                        {profileForm.data.name || 'NAMA OUTLET'}
-                                    </div>
-                                    {profileForm.data.address && (
-                                        <div className="mt-0.5 text-[10.5px] text-[#5C4433]">
-                                            {profileForm.data.address}
+                            {/* Kertas Struk Thermal Realistis dengan Tepi Bergerigi */}
+                            <div className="mx-auto w-full max-w-[300px] drop-shadow-[0_14px_26px_rgba(26,17,11,0.16)]">
+                                <ThermalTearEdge />
+                                <div className="bg-white px-5 py-4 font-mono text-[11.5px] leading-[1.45] text-[#111111]">
+                                    {/* Kepala Struk + Logo Hitam Putih */}
+                                    <div className="text-center">
+                                        {displayedLogoUrl && (
+                                            <img
+                                                src={displayedLogoUrl}
+                                                alt="Logo struk hitam putih"
+                                                className="mx-auto mb-2.5 max-h-[56px] max-w-[140px] object-contain grayscale contrast-[1.5]"
+                                            />
+                                        )}
+                                        <div className="text-[15px] font-extrabold tracking-wide uppercase">
+                                            {profileForm.data.name || 'NAMA OUTLET'}
                                         </div>
-                                    )}
-                                </div>
-
-                                <div className="my-3 border-t border-dashed border-[#CFC0AE]" />
-
-                                <div className="space-y-0.5 text-[10.5px] text-[#5C4433]">
-                                    <div className="flex justify-between">
-                                        <span>No. Struk</span>
-                                        <span className="font-bold text-[#1D130D]">INV-2026-0001</span>
+                                        {profileForm.data.address && (
+                                            <div className="mt-0.5 text-[10.5px] leading-snug text-[#222222]">
+                                                {profileForm.data.address}
+                                            </div>
+                                        )}
                                     </div>
-                                    <div className="flex justify-between">
-                                        <span>Tipe</span>
-                                        <span>Dine In</span>
+
+                                    <div className="my-3 border-t border-dashed border-[#111111]/60" />
+
+                                    {/* Metadata Transaksi */}
+                                    <div className="space-y-0.5 text-[10.5px] tabular-nums">
+                                        <div className="flex justify-between">
+                                            <span>No. Struk</span>
+                                            <span className="font-bold">INV-20261208-0014</span>
+                                        </div>
+                                        <div className="flex justify-between">
+                                            <span>Tanggal</span>
+                                            <span>08/12/2026 14:30 {currentTzMeta.short || 'WIB'}</span>
+                                        </div>
+                                        <div className="flex justify-between">
+                                            <span>Kasir</span>
+                                            <span>Siti Rahma</span>
+                                        </div>
+                                        <div className="flex justify-between">
+                                            <span>Pesanan</span>
+                                            <span className="font-bold">Dine In</span>
+                                        </div>
+                                    </div>
+
+                                    <div className="my-3 border-t border-dashed border-[#111111]/60" />
+
+                                    {/* Daftar Item Pesanan (2 Baris + Catatan) */}
+                                    <div className="space-y-2 tabular-nums">
+                                        <div>
+                                            <div className="font-bold">Es Kopi Susu Gula Aren</div>
+                                            <div className="flex justify-between text-[11px]">
+                                                <span>2 x Rp18.000</span>
+                                                <span className="font-bold">Rp36.000</span>
+                                            </div>
+                                            <div className="text-[10px] text-[#333333]">*Less ice, normal sugar</div>
+                                        </div>
+                                        <div>
+                                            <div className="font-bold">Butter Croissant</div>
+                                            <div className="flex justify-between text-[11px]">
+                                                <span>1 x Rp24.000</span>
+                                                <span className="font-bold">Rp24.000</span>
+                                            </div>
+                                        </div>
+                                    </div>
+
+                                    <div className="my-3 border-t border-dashed border-[#111111]/60" />
+
+                                    {/* Rincian Subtotal, Diskon, Total */}
+                                    <div className="space-y-1 text-[11px] tabular-nums">
+                                        <div className="flex justify-between">
+                                            <span>Subtotal (3 item)</span>
+                                            <span>Rp60.000</span>
+                                        </div>
+                                        {profileForm.data.allow_discount && (
+                                            <div className="flex justify-between">
+                                                <span>Diskon (10%)</span>
+                                                <span>-Rp6.000</span>
+                                            </div>
+                                        )}
+                                        <div className="mt-1.5 flex justify-between border-t border-[#111111] pt-1.5 text-[13.5px] font-extrabold">
+                                            <span>TOTAL</span>
+                                            <span>{profileForm.data.allow_discount ? 'Rp54.000' : 'Rp60.000'}</span>
+                                        </div>
+                                        <div className="flex justify-between pt-1 text-[10.5px]">
+                                            <span>Tunai</span>
+                                            <span>Rp100.000</span>
+                                        </div>
+                                        <div className="flex justify-between text-[10.5px] font-bold">
+                                            <span>Kembalian</span>
+                                            <span>{profileForm.data.allow_discount ? 'Rp46.000' : 'Rp40.000'}</span>
+                                        </div>
+                                    </div>
+
+                                    <div className="my-3 border-t border-dashed border-[#111111]/60" />
+
+                                    {/* Footer Ucapan */}
+                                    <p className="text-center text-[10.5px] leading-snug whitespace-pre-line">
+                                        {profileForm.data.receipt_footer || 'Terima kasih sudah berkunjung!'}
+                                    </p>
+                                    <div className="mt-2.5 text-center text-[9.5px] tracking-widest text-[#444444] uppercase">
+                                        -- KasirKopi --
                                     </div>
                                 </div>
-
-                                <div className="my-3 border-t border-dashed border-[#CFC0AE]" />
-
-                                <div className="space-y-1.5">
-                                    <div className="flex justify-between">
-                                        <span>1x Es Kopi Susu</span>
-                                        <span className="tabular-nums">Rp18.000</span>
-                                    </div>
-                                    <div className="flex justify-between">
-                                        <span>1x Croissant Butter</span>
-                                        <span className="tabular-nums">Rp22.000</span>
-                                    </div>
-                                </div>
-
-                                <div className="my-3 border-t border-dashed border-[#CFC0AE]" />
-
-                                <div className="flex justify-between text-[12.5px] font-extrabold">
-                                    <span>TOTAL</span>
-                                    <span className="tabular-nums">Rp40.000</span>
-                                </div>
-                                <div className="mt-0.5 flex justify-between text-[10.5px] text-[#5C4433]">
-                                    <span>Metode</span>
-                                    <span>QRIS</span>
-                                </div>
-
-                                <div className="my-3 border-t border-dashed border-[#CFC0AE]" />
-
-                                <p className="text-center text-[10.5px] whitespace-pre-line text-[#4A3425]">
-                                    {profileForm.data.receipt_footer || 'Terima kasih atas kunjungan Anda!'}
-                                </p>
+                                <ThermalTearEdge flip />
                             </div>
                         </aside>
                     </div>
@@ -590,7 +996,7 @@ export default function SettingsIndex({ paymentAccounts = [] }) {
                 {/* TAB 3: PEMBAYARAN (QRIS STATIS & REKENING TRANSFER) */}
                 {activeTab === 'payments' && (
                     <div className="grid grid-cols-1 gap-5 lg:grid-cols-12 lg:items-start">
-                        {/* Kiri (5 col): Gambar QRIS Statis (Persegi Proporsional) */}
+                        {/* Kiri (5 col): QRIS Statis */}
                         <section className="rounded-2xl border border-[#E2D6C7] bg-white p-6 shadow-2xs lg:col-span-5">
                             <div className="flex items-start justify-between gap-2">
                                 <div className="flex items-center gap-2.5">
@@ -599,10 +1005,10 @@ export default function SettingsIndex({ paymentAccounts = [] }) {
                                     </div>
                                     <div>
                                         <h2 className="text-[15.5px] font-extrabold text-[#1A110B]">QRIS Statis</h2>
-                                        <p className="text-[12px] text-[#7A6250]">Ditampilkan ke pelanggan saat bayar QRIS</p>
+                                        <p className="text-[12px] text-[#7A6250]">Ditampilkan saat pembayaran QRIS</p>
                                     </div>
                                 </div>
-                                {outlet?.qris_image_url && (
+                                {outlet?.qris_image_url && !qrisForm.data.qris_image && (
                                     <button
                                         type="button"
                                         onClick={handleDeleteQris}
@@ -615,7 +1021,7 @@ export default function SettingsIndex({ paymentAccounts = [] }) {
                             </div>
 
                             <form onSubmit={handleUploadQris} className="mt-5">
-                                <div className="mx-auto flex aspect-square max-w-[260px] flex-col items-center justify-center overflow-hidden rounded-2xl border-2 border-dashed border-[#DFD0BE] bg-[#FCF9F5] p-4 text-center">
+                                <div className="mx-auto flex aspect-square max-w-[240px] flex-col items-center justify-center overflow-hidden rounded-2xl border-2 border-dashed border-[#DFD0BE] bg-[#FCF9F5] p-4 text-center">
                                     {displayedQrisUrl ? (
                                         <img
                                             src={displayedQrisUrl}
@@ -629,7 +1035,7 @@ export default function SettingsIndex({ paymentAccounts = [] }) {
                                                 Belum ada gambar QRIS
                                             </div>
                                             <div className="mt-0.5 text-[11.5px] text-[#8B7564]">
-                                                Format JPG, PNG, atau WebP · Maks. 2 MB
+                                                JPG, PNG, atau WebP · Maks. 2 MB
                                             </div>
                                         </>
                                     )}
@@ -647,27 +1053,36 @@ export default function SettingsIndex({ paymentAccounts = [] }) {
                                     <button
                                         type="button"
                                         onClick={() => qrisInputRef.current?.click()}
-                                        className="compact-control inline-flex h-[42px] items-center gap-1.5 rounded-xl border border-[#D9C8B6] bg-[#FAF6F0] px-4 text-[13px] font-bold text-[#2B1C14] hover:bg-[#F2E9DD]"
+                                        className="compact-control inline-flex h-[40px] items-center gap-1.5 rounded-xl border border-[#D9C8B6] bg-[#FAF6F0] px-4 text-[13px] font-bold text-[#2B1C14] hover:bg-[#F2E9DD]"
                                     >
                                         <Upload className="h-4 w-4 text-[#8B5A2B]" aria-hidden="true" />
                                         <span>{displayedQrisUrl ? 'Ganti Gambar QRIS' : 'Pilih Gambar QRIS'}</span>
                                     </button>
 
                                     {qrisForm.data.qris_image && (
-                                        <button
-                                            type="submit"
-                                            disabled={qrisForm.processing}
-                                            className="compact-control inline-flex h-[42px] items-center gap-1.5 rounded-xl bg-[#8B5A2B] px-5 text-[13px] font-extrabold text-white hover:bg-[#70461E] disabled:opacity-60"
-                                        >
-                                            <Check className="h-4 w-4" aria-hidden="true" />
-                                            <span>{qrisForm.processing ? 'Mengunggah...' : 'Simpan QRIS'}</span>
-                                        </button>
+                                        <>
+                                            <button
+                                                type="submit"
+                                                disabled={qrisForm.processing}
+                                                className="compact-control inline-flex h-[40px] items-center gap-1.5 rounded-xl bg-[#8B5A2B] px-4 text-[13px] font-extrabold text-white hover:bg-[#70461E] disabled:opacity-60"
+                                            >
+                                                <Check className="h-4 w-4" aria-hidden="true" />
+                                                <span>{qrisForm.processing ? 'Menyimpan...' : 'Simpan QRIS'}</span>
+                                            </button>
+                                            <button
+                                                type="button"
+                                                onClick={handleCancelStagedQris}
+                                                className="compact-control h-[40px] rounded-xl border border-[#DFD1C2] bg-white px-3.5 text-[12.5px] font-bold text-[#5C4433] hover:bg-[#FAF6F0]"
+                                            >
+                                                Batal
+                                            </button>
+                                        </>
                                     )}
                                 </div>
 
-                                {qrisForm.errors.qris_image && (
+                                {(qrisClientError || qrisForm.errors.qris_image) && (
                                     <p className="mt-2.5 text-center text-[12px] font-semibold text-[#DC2626]">
-                                        {qrisForm.errors.qris_image}
+                                        {qrisClientError || qrisForm.errors.qris_image}
                                     </p>
                                 )}
                             </form>
@@ -685,7 +1100,7 @@ export default function SettingsIndex({ paymentAccounts = [] }) {
                                             Rekening Bank &amp; E-Wallet Transfer
                                         </h2>
                                         <p className="text-[12px] text-[#7A6250]">
-                                            Boleh lebih dari satu — ditampilkan sebagai pilihan transfer di kasir
+                                            Boleh lebih dari satu — tampil sebagai pilihan transfer di kasir
                                         </p>
                                     </div>
                                 </div>
@@ -748,7 +1163,7 @@ export default function SettingsIndex({ paymentAccounts = [] }) {
                                                     className="compact-control inline-flex h-9 items-center gap-1 rounded-lg border border-[#DFD1C2] bg-white px-3 text-[12px] font-bold text-[#3D271A] hover:bg-[#F5EFE8]"
                                                 >
                                                     <Pencil className="h-3.5 w-3.5" aria-hidden="true" />
-                                                    <span>Ubah</span>
+                                                    <span>Edit</span>
                                                 </button>
                                                 <button
                                                     type="button"
