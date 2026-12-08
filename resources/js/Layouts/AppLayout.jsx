@@ -419,9 +419,9 @@ export default function AppLayout({ title, subtitle, headerActions, fullBleed = 
 
     const renderSidebarBody = ({ isCompact = false, isMobile = false }) => (
         <div className="flex h-full flex-col bg-white text-[#1A110B]">
-            {/* Baris Logo (Tinggi 68px sejajar presisi dengan Top Header) */}
+            {/* Baris Logo (Tinggi 64px sejajar presisi dengan Top Navbar Global) */}
             <div
-                className={`flex h-[68px] shrink-0 items-center border-b border-[#E6DACB] ${
+                className={`flex h-[64px] shrink-0 items-center border-b border-[#E6DACB] ${
                     isCompact ? 'justify-center px-2' : 'justify-between px-5'
                 }`}
             >
@@ -755,38 +755,44 @@ export default function AppLayout({ title, subtitle, headerActions, fullBleed = 
                     collapsed ? 'lg:pl-[74px]' : 'lg:pl-[264px]'
                 }`}
             >
-                {/* TOP HEADER MODERN & TERANG (68px, Sejajar dengan Logo Sidebar) */}
-                <header className="no-print sticky top-0 z-20 flex h-[68px] items-center justify-between gap-3 border-b border-[#E2D6C7] bg-white/95 px-4 shadow-[0_2px_12px_-6px_rgba(31,20,14,0.08)] backdrop-blur-md sm:px-7">
-                    {/* Kiri: Tombol Drawer Mobile + Judul Halaman + Konteks Outlet */}
+                {/* TOP NAVBAR GLOBAL (HANYA BREADCRUMB & UTILITAS AKUN) */}
+                <header className="no-print sticky top-0 z-20 flex h-[64px] items-center justify-between gap-3 border-b border-[#E2D6C7] bg-white/95 px-4 shadow-[0_1px_10px_-6px_rgba(31,20,14,0.08)] backdrop-blur-md sm:px-7">
+                    {/* Kiri: Tombol Drawer Mobile + Breadcrumb Ringkas */}
                     <div className="flex min-w-0 items-center gap-3">
                         <button
                             type="button"
                             onClick={() => setDrawerOpen(true)}
                             aria-label="Buka menu navigasi"
-                            className="compact-control flex h-10 w-10 shrink-0 items-center justify-center rounded-xl border border-[#E2D6C7] bg-[#FAF6F0] text-[#2B1C14] transition hover:bg-[#F1E6D8] lg:hidden"
+                            className="compact-control flex h-9 w-9 shrink-0 items-center justify-center rounded-xl border border-[#E2D6C7] bg-[#FAF6F0] text-[#2B1C14] transition hover:bg-[#F1E6D8] lg:hidden"
                         >
-                            <MenuIcon className="h-[19px] w-[19px]" aria-hidden="true" />
+                            <MenuIcon className="h-[18px] w-[18px]" aria-hidden="true" />
                         </button>
 
-                        <div className="flex min-w-0 items-center gap-3">
-                            <div className="min-w-0">
-                                {title && (
-                                    <h1 className="truncate text-[17px] font-extrabold tracking-[-0.02em] text-[#1A110B] sm:text-[19px]">
-                                        {title}
-                                    </h1>
-                                )}
-                                {subtitle && (
-                                    <p className="hidden truncate text-[12px] font-medium text-[#7A6250] md:block">
-                                        {subtitle}
-                                    </p>
-                                )}
-                            </div>
-                        </div>
+                        <nav aria-label="Breadcrumb" className="flex min-w-0 items-center gap-2 text-[13px]">
+                            {outlet?.name && (
+                                <>
+                                    <span className="hidden truncate font-semibold text-[#7A6250] sm:inline">
+                                        {outlet.name}
+                                    </span>
+                                    <span className="hidden text-[#C9B6A2] sm:inline" aria-hidden="true">
+                                        /
+                                    </span>
+                                </>
+                            )}
+                            <span className="truncate font-extrabold text-[#1A110B]">{title || 'KasirKopi'}</span>
+                        </nav>
                     </div>
 
-                    {/* Kanan: Aksi Halaman + Notifikasi Stok + Profil Dropdown */}
+                    {/* Kanan: Utilitas Global Saja (Status Outlet, Notifikasi Stok, Profil Akun) */}
                     <div className="flex shrink-0 items-center gap-2 sm:gap-2.5">
-                        {headerActions && <div className="flex items-center gap-2">{headerActions}</div>}
+                        {outlet && (
+                            <div className="hidden items-center gap-1.5 rounded-full border border-[#E6DACB] bg-[#FAF6F0] px-3 py-1.5 text-[11.5px] font-bold text-[#5C4433] md:inline-flex">
+                                <span className="h-2 w-2 rounded-full bg-[#16A34A]" aria-hidden="true" />
+                                <span>{outlet.timezone_short || 'WIB'}</span>
+                                <span className="text-[#C7B39E]">·</span>
+                                <span className="text-[#7C4D25]">Paket {currentPlanLabel}</span>
+                            </div>
+                        )}
 
                         {/* Notifikasi Stok Menipis (Khusus Owner) */}
                         {isOwner && (
@@ -798,7 +804,7 @@ export default function AppLayout({ title, subtitle, headerActions, fullBleed = 
                                         : 'Pantau stok produk'
                                 }
                                 aria-label="Notifikasi stok produk"
-                                className="compact-control relative flex h-[40px] w-[40px] items-center justify-center rounded-xl border border-[#E2D6C7] bg-[#FAF6F0] text-[#4A3425] transition hover:border-[#C9B196] hover:bg-[#F3E9DC] hover:text-[#1A110B]"
+                                className="compact-control relative flex h-[38px] w-[38px] items-center justify-center rounded-xl border border-[#E2D6C7] bg-[#FAF6F0] text-[#4A3425] transition hover:border-[#C9B196] hover:bg-[#F3E9DC] hover:text-[#1A110B]"
                             >
                                 <Bell className="h-[17px] w-[17px]" aria-hidden="true" />
                                 {lowStockCount > 0 && (
@@ -817,12 +823,12 @@ export default function AppLayout({ title, subtitle, headerActions, fullBleed = 
                                     onClick={() => setProfileMenuOpen((prev) => !prev)}
                                     aria-expanded={profileMenuOpen}
                                     aria-haspopup="menu"
-                                    className="compact-control flex h-[40px] items-center gap-2 rounded-xl border border-[#E2D6C7] bg-white px-2 pr-2.5 transition hover:border-[#C9B196] hover:bg-[#FAF6F0]"
+                                    className="compact-control flex h-[38px] items-center gap-2 rounded-xl border border-[#E2D6C7] bg-white px-2 pr-2.5 transition hover:border-[#C9B196] hover:bg-[#FAF6F0]"
                                 >
-                                    <span className="flex h-7 w-7 shrink-0 items-center justify-center rounded-lg bg-[#8B5A2B] text-[11px] font-extrabold text-white">
+                                    <span className="flex h-6 w-6 shrink-0 items-center justify-center rounded-lg bg-[#8B5A2B] text-[10.5px] font-extrabold text-white">
                                         {initials}
                                     </span>
-                                    <span className="hidden max-w-[110px] truncate text-[12.5px] font-bold text-[#1A110B] sm:inline">
+                                    <span className="hidden max-w-[120px] truncate text-[12.5px] font-bold text-[#1A110B] sm:inline">
                                         {user.name}
                                     </span>
                                     <ChevronDown
@@ -887,7 +893,26 @@ export default function AppLayout({ title, subtitle, headerActions, fullBleed = 
                     </div>
                 </header>
 
-                <main className={fullBleed ? 'flex-1' : 'flex-1 px-4 py-5 sm:px-7 sm:py-6'}>{children}</main>
+                <main className={fullBleed ? 'flex-1' : 'flex-1 px-4 py-5 sm:px-7 sm:py-6'}>
+                    {!fullBleed && (title || subtitle || headerActions) && (
+                        <div className="no-print mb-5 flex flex-col justify-between gap-3 sm:flex-row sm:items-end">
+                            <div className="min-w-0">
+                                {title && (
+                                    <h1 className="text-[21px] leading-tight font-extrabold tracking-[-0.02em] text-[#1A110B] sm:text-[23px]">
+                                        {title}
+                                    </h1>
+                                )}
+                                {subtitle && (
+                                    <p className="mt-1 text-[13px] font-medium text-[#6E5644]">{subtitle}</p>
+                                )}
+                            </div>
+                            {headerActions && (
+                                <div className="flex shrink-0 flex-wrap items-center gap-2">{headerActions}</div>
+                            )}
+                        </div>
+                    )}
+                    {children}
+                </main>
             </div>
         </div>
     );

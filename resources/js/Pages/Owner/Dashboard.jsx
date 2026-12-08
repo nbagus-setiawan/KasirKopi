@@ -142,54 +142,32 @@ export default function Dashboard({
 
     return (
         <AppLayout
-            title="Dashboard"
-            subtitle={`${outlet?.name || 'Outlet Anda'} · ${todayLabel}`}
+            title={`${greeting}, ${firstName}`}
+            subtitle={`Ringkasan operasional ${outlet?.name || 'Outlet Anda'} · ${todayLabel}`}
             headerActions={
-                <Link
-                    href="/kasir"
-                    className="compact-control inline-flex h-[40px] items-center gap-2 rounded-xl bg-[#8B5A2B] px-4 text-[13px] font-extrabold text-white shadow-[0_6px_14px_-5px_rgba(139,90,43,0.55)] transition hover:bg-[#70461E]"
-                >
-                    <MonitorSmartphone className="h-4 w-4" aria-hidden="true" />
-                    <span>Buka Kasir</span>
-                </Link>
+                <>
+                    {planKey === 'pemula' && (
+                        <Link
+                            href="/paket/bayar?paket=starter&periode=monthly"
+                            className="compact-control inline-flex h-[40px] items-center gap-1.5 rounded-xl border border-[#DFC7A8] bg-[#FAF4EB] px-3.5 text-[12.5px] font-extrabold text-[#7C4D25] transition hover:bg-[#F3E7D6]"
+                        >
+                            <Sparkles className="h-3.5 w-3.5 text-[#C97A2B]" aria-hidden="true" />
+                            <span>Upgrade Starter</span>
+                        </Link>
+                    )}
+                    <Link
+                        href="/kasir"
+                        className="compact-control inline-flex h-[40px] items-center gap-2 rounded-xl bg-[#8B5A2B] px-4 text-[13px] font-extrabold text-white shadow-[0_6px_14px_-5px_rgba(139,90,43,0.55)] transition hover:bg-[#70461E]"
+                    >
+                        <MonitorSmartphone className="h-4 w-4" aria-hidden="true" />
+                        <span>Buka Layar Kasir</span>
+                    </Link>
+                </>
             }
         >
             <Head title="Dashboard Owner" />
 
             <div className="space-y-5">
-                {/* 1. BARIS SAPAAN BERSIH (TANPA TOMBOL DUPLIKAT SIDEBAR) */}
-                <div className="flex flex-wrap items-center justify-between gap-3">
-                    <div className="min-w-0">
-                        <h2 className="text-[20px] leading-tight font-extrabold tracking-tight text-[#1A110B] sm:text-[22px]">
-                            {greeting}, {firstName}
-                        </h2>
-                        <p className="mt-0.5 text-[13px] font-medium text-[#6E5644]">
-                            Ringkasan operasional <strong className="font-bold text-[#1A110B]">{outlet?.name}</strong> ·{' '}
-                            {todayLabel}
-                        </p>
-                    </div>
-
-                    <div className="flex flex-wrap items-center gap-2">
-                        <span className="inline-flex items-center gap-1.5 rounded-full border border-[#DFCEB9] bg-white px-3 py-1 text-[12px] font-extrabold text-[#7C4D25] shadow-2xs">
-                            <Sparkles className="h-3.5 w-3.5 text-[#C97A2B]" aria-hidden="true" />
-                            <span>Paket {planLabel}</span>
-                            {summary.subscription_expires_label && (
-                                <span className="font-semibold text-[#8B7564]">
-                                    · s.d. {summary.subscription_expires_label}
-                                </span>
-                            )}
-                        </span>
-                        {planKey === 'pemula' && (
-                            <Link
-                                href="/paket/bayar?paket=starter&periode=monthly"
-                                className="inline-flex items-center gap-1 rounded-full bg-[#D98A2B] px-3 py-1 text-[12px] font-extrabold text-white shadow-2xs transition hover:bg-[#BD731E]"
-                            >
-                                <span>Upgrade Starter</span>
-                                <ArrowRight className="h-3 w-3" aria-hidden="true" />
-                            </Link>
-                        )}
-                    </div>
-                </div>
 
                 {/* PENGINGAT STOK MENIPIS (HANYA TAMPIL JIKA ADA MENU MENIPIS) */}
                 {lowStockMenus.length > 0 && (
