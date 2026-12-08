@@ -25,6 +25,7 @@ class SubscriptionInvoice extends Model
         'user_id',
         'owner_name',
         'email',
+        'buyer_phone',
         'outlet_name',
         'outlet_address',
         'plan',

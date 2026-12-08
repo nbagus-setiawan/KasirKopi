@@ -6,10 +6,7 @@ import {
     CheckCircle2,
     Copy,
     CreditCard,
-    Eye,
-    EyeOff,
     Image as ImageIcon,
-    Info,
     Landmark,
     Mail,
     ShieldCheck,
@@ -33,14 +30,13 @@ export default function SubscriptionCheckout({
     channels = [],
     paidPackages = {},
 }) {
-    const { auth, timezones } = usePage().props;
+    const { auth } = usePage().props;
     const user = auth?.user;
     const outlet = auth?.outlet;
     const isLoggedInOwner = Boolean(user && user.role === 'owner');
 
     const proofInputRef = useRef(null);
     const [proofPreview, setProofPreview] = useState(null);
-    const [showPassword, setShowPassword] = useState(false);
 
     const { data, setData, post, processing, errors } = useForm({
         plan: initialPlan,
@@ -50,13 +46,8 @@ export default function SubscriptionCheckout({
         proof_image: null,
         owner_name: user?.name || '',
         email: user?.email || '',
+        buyer_phone: '',
         outlet_name: outlet?.name || '',
-        outlet_address: outlet?.address || '',
-        timezone: outlet?.timezone || 'Asia/Jakarta',
-        password: '',
-        password_confirmation: '',
-        pin: '',
-        pin_confirmation: '',
     });
 
     const activePackage = paidPackages[data.plan] || paidPackages.starter;
@@ -204,11 +195,11 @@ export default function SubscriptionCheckout({
                             </div>
                         </section>
 
-                        {/* 2. Data Outlet & Email Penerima Notifikasi */}
+                        {/* 2. Data Pembeli & Email Penerima Notifikasi */}
                         <section className="rounded-2xl border border-[#EAE0D5] bg-white p-5 shadow-2xs sm:p-6">
                             <div className="flex flex-wrap items-center justify-between gap-2">
                                 <h2 className="text-[16px] font-extrabold text-[#23140C]">
-                                    2. {isLoggedInOwner ? 'Data Outlet Anda' : 'Data Akun & Outlet Baru'}
+                                    2. {isLoggedInOwner ? 'Data Outlet & Kontak Konfirmasi' : 'Data Pembeli & Kedai'}
                                 </h2>
                                 {!isLoggedInOwner && (
                                     <Link
@@ -220,215 +211,96 @@ export default function SubscriptionCheckout({
                                 )}
                             </div>
 
-                            {isLoggedInOwner ? (
-                                <div className="mt-4 rounded-xl border border-[#E6DACB] bg-[#FAF6F1] p-4">
-                                    <div className="flex items-start gap-3">
-                                        <CheckCircle2 className="mt-0.5 h-5 w-5 shrink-0 text-[#15803D]" aria-hidden="true" />
-                                        <div className="text-[13.5px]">
-                                            <div className="font-extrabold text-[#23140C]">{outlet?.name}</div>
-                                            <div className="mt-0.5 text-[#5E4A3A]">
-                                                Pemilik: <strong className="font-bold">{user?.name}</strong> ({user?.email})
-                                            </div>
-                                            <div className="mt-1 text-[12px] text-[#7A6453]">
-                                                Notifikasi aktivasi paket akan dikirim ke <strong>{user?.email}</strong>.
-                                            </div>
-                                        </div>
-                                    </div>
-                                </div>
-                            ) : (
-                                <div className="mt-4 space-y-3.5">
-                                    <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
-                                        <div>
-                                            <label htmlFor="owner_name" className="mb-1 block text-[12.5px] font-bold text-[#3D271A]">
-                                                Nama Pemilik
-                                            </label>
-                                            <input
-                                                id="owner_name"
-                                                type="text"
-                                                required
-                                                value={data.owner_name}
-                                                onChange={(e) => setData('owner_name', e.target.value)}
-                                                placeholder="Contoh: Andi Pratama"
-                                                className="h-[44px] w-full rounded-xl border border-[#D9C8B6] bg-[#FCF9F5] px-3.5 text-[14px] outline-none focus:border-[#8B5A2B] focus:bg-white"
-                                            />
-                                            {errors.owner_name && (
-                                                <p className="mt-1 text-[12px] font-semibold text-[#DC2626]">{errors.owner_name}</p>
-                                            )}
-                                        </div>
-
-                                        <div>
-                                            <label htmlFor="email" className="mb-1 block text-[12.5px] font-bold text-[#3D271A]">
-                                                Email Aktif (Notifikasi Login)
-                                            </label>
-                                            <input
-                                                id="email"
-                                                type="email"
-                                                required
-                                                value={data.email}
-                                                onChange={(e) => setData('email', e.target.value)}
-                                                placeholder="nama@gmail.com"
-                                                className="h-[44px] w-full rounded-xl border border-[#D9C8B6] bg-[#FCF9F5] px-3.5 text-[14px] outline-none focus:border-[#8B5A2B] focus:bg-white"
-                                            />
-                                            {errors.email && (
-                                                <p className="mt-1 text-[12px] font-semibold text-[#DC2626]">{errors.email}</p>
-                                            )}
-                                        </div>
-                                    </div>
-
-                                    <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
-                                        <div>
-                                            <label htmlFor="outlet_name" className="mb-1 block text-[12.5px] font-bold text-[#3D271A]">
-                                                Nama Kafe / Outlet
-                                            </label>
-                                            <input
-                                                id="outlet_name"
-                                                type="text"
-                                                required
-                                                value={data.outlet_name}
-                                                onChange={(e) => setData('outlet_name', e.target.value)}
-                                                placeholder="Contoh: Kafe Putak"
-                                                className="h-[44px] w-full rounded-xl border border-[#D9C8B6] bg-[#FCF9F5] px-3.5 text-[14px] outline-none focus:border-[#8B5A2B] focus:bg-white"
-                                            />
-                                            {errors.outlet_name && (
-                                                <p className="mt-1 text-[12px] font-semibold text-[#DC2626]">{errors.outlet_name}</p>
-                                            )}
-                                        </div>
-
-                                        <div>
-                                            <label htmlFor="timezone" className="mb-1 block text-[12.5px] font-bold text-[#3D271A]">
-                                                Zona Waktu Outlet
-                                            </label>
-                                            <select
-                                                id="timezone"
-                                                value={data.timezone}
-                                                onChange={(e) => setData('timezone', e.target.value)}
-                                                className="h-[44px] w-full rounded-xl border border-[#D9C8B6] bg-[#FCF9F5] px-3 text-[13.5px] font-medium outline-none focus:border-[#8B5A2B] focus:bg-white"
-                                            >
-                                                {Object.entries(timezones || {}).map(([tzKey, tzMeta]) => (
-                                                    <option key={tzKey} value={tzKey}>
-                                                        {tzMeta.label}
-                                                    </option>
-                                                ))}
-                                            </select>
-                                        </div>
-                                    </div>
-
-                                    <div>
-                                        <label htmlFor="outlet_address" className="mb-1 block text-[12.5px] font-bold text-[#3D271A]">
-                                            Alamat Outlet
-                                        </label>
-                                        <input
-                                            id="outlet_address"
-                                            type="text"
-                                            required
-                                            value={data.outlet_address}
-                                            onChange={(e) => setData('outlet_address', e.target.value)}
-                                            placeholder="Jl. Melati No. 18, Bandung"
-                                            className="h-[44px] w-full rounded-xl border border-[#D9C8B6] bg-[#FCF9F5] px-3.5 text-[14px] outline-none focus:border-[#8B5A2B] focus:bg-white"
-                                        />
-                                        {errors.outlet_address && (
-                                            <p className="mt-1 text-[12px] font-semibold text-[#DC2626]">{errors.outlet_address}</p>
-                                        )}
-                                    </div>
-
-                                    <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
-                                        <div>
-                                            <label htmlFor="password" className="mb-1 block text-[12.5px] font-bold text-[#3D271A]">
-                                                Password Akun (Min. 8 Karakter)
-                                            </label>
-                                            <div className="relative">
-                                                <input
-                                                    id="password"
-                                                    type={showPassword ? 'text' : 'password'}
-                                                    required
-                                                    value={data.password}
-                                                    onChange={(e) => setData('password', e.target.value)}
-                                                    placeholder="Buat password"
-                                                    className="h-[44px] w-full rounded-xl border border-[#D9C8B6] bg-[#FCF9F5] pr-11 pl-3.5 text-[14px] outline-none focus:border-[#8B5A2B] focus:bg-white"
-                                                />
-                                                <button
-                                                    type="button"
-                                                    onClick={() => setShowPassword((prev) => !prev)}
-                                                    aria-label={showPassword ? 'Sembunyikan password' : 'Lihat password'}
-                                                    className="compact-control absolute top-1/2 right-2.5 -translate-y-1/2 p-1 text-[#7C6553]"
-                                                >
-                                                    {showPassword ? <EyeOff className="h-4 w-4" /> : <Eye className="h-4 w-4" />}
-                                                </button>
-                                            </div>
-                                            {errors.password && (
-                                                <p className="mt-1 text-[12px] font-semibold text-[#DC2626]">{errors.password}</p>
-                                            )}
-                                        </div>
-
-                                        <div>
-                                            <label
-                                                htmlFor="password_confirmation"
-                                                className="mb-1 block text-[12.5px] font-bold text-[#3D271A]"
-                                            >
-                                                Ulangi Password
-                                            </label>
-                                            <input
-                                                id="password_confirmation"
-                                                type={showPassword ? 'text' : 'password'}
-                                                required
-                                                value={data.password_confirmation}
-                                                onChange={(e) => setData('password_confirmation', e.target.value)}
-                                                placeholder="Ketik ulang password"
-                                                className="h-[44px] w-full rounded-xl border border-[#D9C8B6] bg-[#FCF9F5] px-3.5 text-[14px] outline-none focus:border-[#8B5A2B] focus:bg-white"
-                                            />
-                                        </div>
-                                    </div>
-
-                                    <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
-                                        <div>
-                                            <label htmlFor="pin" className="mb-1 block text-[12.5px] font-bold text-[#3D271A]">
-                                                PIN 6 Digit (Untuk Aplikasi Android)
-                                            </label>
-                                            <input
-                                                id="pin"
-                                                type="password"
-                                                inputMode="numeric"
-                                                maxLength={6}
-                                                required
-                                                value={data.pin}
-                                                onChange={(e) => setData('pin', e.target.value.replace(/\D/g, '').slice(0, 6))}
-                                                placeholder="6 angka"
-                                                className="h-[44px] w-full rounded-xl border border-[#D9C8B6] bg-[#FCF9F5] px-3.5 text-[14px] tracking-widest tabular-nums outline-none focus:border-[#8B5A2B] focus:bg-white"
-                                            />
-                                            {errors.pin && (
-                                                <p className="mt-1 text-[12px] font-semibold text-[#DC2626]">{errors.pin}</p>
-                                            )}
-                                        </div>
-
-                                        <div>
-                                            <label
-                                                htmlFor="pin_confirmation"
-                                                className="mb-1 block text-[12.5px] font-bold text-[#3D271A]"
-                                            >
-                                                Ulangi PIN 6 Digit
-                                            </label>
-                                            <input
-                                                id="pin_confirmation"
-                                                type="password"
-                                                inputMode="numeric"
-                                                maxLength={6}
-                                                required
-                                                value={data.pin_confirmation}
-                                                onChange={(e) =>
-                                                    setData('pin_confirmation', e.target.value.replace(/\D/g, '').slice(0, 6))
-                                                }
-                                                placeholder="Ketik ulang 6 angka"
-                                                className="h-[44px] w-full rounded-xl border border-[#D9C8B6] bg-[#FCF9F5] px-3.5 text-[14px] tracking-widest tabular-nums outline-none focus:border-[#8B5A2B] focus:bg-white"
-                                            />
-                                        </div>
-                                    </div>
-
-                                    <div className="flex items-start gap-2 rounded-xl border border-[#EFE5DA] bg-[#FAF6F1] p-3 text-[12px] text-[#5E4A3A]">
-                                        <Info className="mt-0.5 h-4 w-4 shrink-0 text-[#8B5A2B]" aria-hidden="true" />
-                                        <span>PIN 6 digit digunakan sebagai kunci harian saat Anda memakai aplikasi KasirKopi Android.</span>
+                            {isLoggedInOwner && (
+                                <div className="mt-4 flex items-start gap-3 rounded-xl border border-[#E6DACB] bg-[#FAF6F1] p-3.5 text-[13px]">
+                                    <CheckCircle2 className="mt-0.5 h-5 w-5 shrink-0 text-[#15803D]" aria-hidden="true" />
+                                    <div className="text-[#5E4A3A]">
+                                        Upgrade untuk outlet <strong className="font-extrabold text-[#23140C]">{outlet?.name}</strong> ({user?.email}). Lengkapi nomor WhatsApp aktif di bawah agar tim admin mudah menghubungi bila perlu.
                                     </div>
                                 </div>
                             )}
+
+                            <div className="mt-4 space-y-3.5">
+                                <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
+                                    <div>
+                                        <label htmlFor="owner_name" className="mb-1 block text-[12.5px] font-bold text-[#3D271A]">
+                                            Nama Lengkap Pemilik
+                                        </label>
+                                        <input
+                                            id="owner_name"
+                                            type="text"
+                                            required
+                                            value={data.owner_name}
+                                            onChange={(e) => setData('owner_name', e.target.value)}
+                                            placeholder="Contoh: Andi Pratama"
+                                            className="h-[44px] w-full rounded-xl border border-[#D9C8B6] bg-[#FCF9F5] px-3.5 text-[14px] outline-none focus:border-[#8B5A2B] focus:bg-white"
+                                        />
+                                        {errors.owner_name && (
+                                            <p className="mt-1 text-[12px] font-semibold text-[#DC2626]">{errors.owner_name}</p>
+                                        )}
+                                    </div>
+
+                                    <div>
+                                        <label htmlFor="email" className="mb-1 block text-[12.5px] font-bold text-[#3D271A]">
+                                            Email Aktif (Notifikasi Login)
+                                        </label>
+                                        <input
+                                            id="email"
+                                            type="email"
+                                            required
+                                            readOnly={isLoggedInOwner}
+                                            value={data.email}
+                                            onChange={(e) => setData('email', e.target.value)}
+                                            placeholder="nama@gmail.com"
+                                            className={`h-[44px] w-full rounded-xl border border-[#D9C8B6] px-3.5 text-[14px] outline-none focus:border-[#8B5A2B] ${
+                                                isLoggedInOwner ? 'bg-[#F3ECE3] text-[#5E4A3A]' : 'bg-[#FCF9F5] focus:bg-white'
+                                            }`}
+                                        />
+                                        {errors.email && (
+                                            <p className="mt-1 text-[12px] font-semibold text-[#DC2626]">{errors.email}</p>
+                                        )}
+                                    </div>
+                                </div>
+
+                                <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
+                                    <div>
+                                        <label htmlFor="buyer_phone" className="mb-1 block text-[12.5px] font-bold text-[#3D271A]">
+                                            Nomor WhatsApp Aktif
+                                        </label>
+                                        <input
+                                            id="buyer_phone"
+                                            type="tel"
+                                            inputMode="tel"
+                                            required
+                                            value={data.buyer_phone}
+                                            onChange={(e) => setData('buyer_phone', e.target.value.replace(/[^\d+\-\s]/g, '').slice(0, 20))}
+                                            placeholder="Contoh: 081234567890"
+                                            className="h-[44px] w-full rounded-xl border border-[#D9C8B6] bg-[#FCF9F5] px-3.5 text-[14px] tabular-nums outline-none focus:border-[#8B5A2B] focus:bg-white"
+                                        />
+                                        {errors.buyer_phone && (
+                                            <p className="mt-1 text-[12px] font-semibold text-[#DC2626]">{errors.buyer_phone}</p>
+                                        )}
+                                    </div>
+
+                                    <div>
+                                        <label htmlFor="outlet_name" className="mb-1 block text-[12.5px] font-bold text-[#3D271A]">
+                                            Nama Kedai / Kafe
+                                        </label>
+                                        <input
+                                            id="outlet_name"
+                                            type="text"
+                                            required
+                                            value={data.outlet_name}
+                                            onChange={(e) => setData('outlet_name', e.target.value)}
+                                            placeholder="Contoh: Kafe Putak"
+                                            className="h-[44px] w-full rounded-xl border border-[#D9C8B6] bg-[#FCF9F5] px-3.5 text-[14px] outline-none focus:border-[#8B5A2B] focus:bg-white"
+                                        />
+                                        {errors.outlet_name && (
+                                            <p className="mt-1 text-[12px] font-semibold text-[#DC2626]">{errors.outlet_name}</p>
+                                        )}
+                                    </div>
+                                </div>
+                            </div>
                         </section>
 
                         {/* 3. Tujuan Transfer Resmi (DANA, SeaBank, BNI) & Unggah Bukti */}

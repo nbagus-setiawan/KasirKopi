@@ -89,6 +89,12 @@ export default function SubscriptionStatus({ invoice }) {
                                 <dt className="text-[#7A6453]">Outlet</dt>
                                 <dd className="font-bold text-[#23140C]">{invoice.outlet_name}</dd>
                             </div>
+                            {invoice.buyer_phone && (
+                                <div className="flex justify-between gap-4 py-3">
+                                    <dt className="text-[#7A6453]">WhatsApp Pembeli</dt>
+                                    <dd className="font-bold tabular-nums text-[#23140C]">{invoice.buyer_phone}</dd>
+                                </div>
+                            )}
                             <div className="flex justify-between gap-4 py-3">
                                 <dt className="text-[#7A6453]">Paket &amp; Periode</dt>
                                 <dd className="font-bold text-[#23140C]">

@@ -36,13 +36,8 @@ class SubscriptionPaymentTest extends TestCase
             'unique_code' => 234,
             'owner_name' => 'Budi Santoso',
             'email' => 'budi@kopisenja.id',
+            'buyer_phone' => '081234567890',
             'outlet_name' => 'Kopi Senja',
-            'outlet_address' => 'Jl. Braga No. 10, Bandung',
-            'timezone' => 'Asia/Jakarta',
-            'password' => 'password123',
-            'password_confirmation' => 'password123',
-            'pin' => '123456',
-            'pin_confirmation' => '123456',
             'proof_image' => UploadedFile::fake()->image('bukti.jpg', 600, 800),
         ]);
 
@@ -76,6 +71,10 @@ class SubscriptionPaymentTest extends TestCase
             'billing_cycle' => 'monthly',
             'payment_channel' => 'dana',
             'unique_code' => 512,
+            'owner_name' => $owner->name,
+            'email' => $owner->email,
+            'buyer_phone' => '081299001122',
+            'outlet_name' => $owner->outlet->name,
             'proof_image' => UploadedFile::fake()->image('upgrade.png', 500, 700),
         ]);
 

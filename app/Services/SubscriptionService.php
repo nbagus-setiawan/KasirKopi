@@ -13,8 +13,6 @@ use Illuminate\Validation\ValidationException;
 
 class SubscriptionService
 {
-    public function __construct(private readonly AuthService $authService) {}
-
     /**
      * Ambil konfigurasi harga paket & periode berbayar (Starter / Bisnis).
      *
@@ -64,13 +62,11 @@ class SubscriptionService
     }
 
     /**
-     * Simpan pengajuan pembayaran/upgrade paket Starter atau Bisnis beserta bukti transfer.
-     * Jika pengirim belum punya akun, akun Owner + Outlet dibuat terlebih dahulu tanpa auto-login
-     * agar pengguna menunggu konfirmasi admin & notifikasi email "Silakan login di sini".
+     * Simpan pengajuan pembayaran/upgrade paket Starter atau Bisnis berdasarkan data identitas pembeli.
      *
      * @param  array<string, mixed>  $data
      */
-    public function submitPaymentProof(?User $existingOwner, array $data, UploadedFile $proofFile): SubscriptionInvoice
+    public function submitPaymentProof(?User $authenticatedOwner, array $data, UploadedFile $proofFile): SubscriptionInvoice
     {
         $pricing = $this->resolvePricing($data['plan'], $data['billing_cycle']);
         $channelKey = (string) $data['payment_channel'];
@@ -86,7 +82,23 @@ class SubscriptionService
         $expiryHours = (int) config('kasirkopi.invoice_expiry_hours', 24);
         $preferredCode = isset($data['unique_code']) ? (int) $data['unique_code'] : null;
 
-        $invoice = DB::transaction(function () use ($existingOwner, $data, $pricing, $channelKey, $proofPath, $expiryHours, $preferredCode) {
+        $normalizedEmail = mb_strtolower(trim((string) ($authenticatedOwner?->email ?? $data['email'])));
+        $buyerName = trim((string) ($data['owner_name'] ?? $authenticatedOwner?->name ?? 'Pemilik Outlet'));
+        $buyerPhone = trim((string) ($data['buyer_phone'] ?? ''));
+        $outletName = trim((string) ($data['outlet_name'] ?? $authenticatedOwner?->outlet?->name ?? 'Outlet'));
+
+        $invoice = DB::transaction(function () use (
+            $authenticatedOwner,
+            $normalizedEmail,
+            $buyerName,
+            $buyerPhone,
+            $outletName,
+            $pricing,
+            $channelKey,
+            $proofPath,
+            $expiryHours,
+            $preferredCode
+        ) {
             // Kosongkan kunci kode unik pada tagihan menunggu yang sudah melewati 24 jam
             SubscriptionInvoice::query()
                 ->where('status', SubscriptionInvoice::STATUS_WAITING)
@@ -96,20 +108,14 @@ class SubscriptionService
                     'pending_unique_key' => null,
                 ]);
 
-            $owner = $existingOwner;
-            if (! $owner) {
-                $owner = $this->authService->registerOwner([
-                    'owner_name' => $data['owner_name'],
-                    'email' => $data['email'],
-                    'outlet_name' => $data['outlet_name'],
-                    'outlet_address' => $data['outlet_address'],
-                    'timezone' => $data['timezone'] ?? config('kasirkopi.default_timezone', 'Asia/Jakarta'),
-                    'password' => $data['password'],
-                    'pin' => $data['pin'],
-                ]);
-            }
+            // Tautkan otomatis ke akun Owner jika sudah login atau email cocok dengan akun Owner yang ada
+            $linkedOwner = $authenticatedOwner
+                ?? User::query()
+                    ->where('email', $normalizedEmail)
+                    ->where('role', User::ROLE_OWNER)
+                    ->first();
 
-            $outlet = $owner->outlet;
+            $linkedOutlet = $linkedOwner?->outlet;
             $attempts = 0;
 
             while ($attempts < 25) {
@@ -135,12 +141,13 @@ class SubscriptionService
                 try {
                     return SubscriptionInvoice::create([
                         'invoice_number' => $invoiceNumber,
-                        'outlet_id' => $outlet?->id,
-                        'user_id' => $owner->id,
-                        'owner_name' => $owner->name,
-                        'email' => $owner->email,
-                        'outlet_name' => $outlet ? $outlet->name : trim((string) ($data['outlet_name'] ?? 'Outlet')),
-                        'outlet_address' => $outlet ? $outlet->address : ($data['outlet_address'] ?? null),
+                        'outlet_id' => $linkedOutlet?->id,
+                        'user_id' => $linkedOwner?->id,
+                        'owner_name' => $buyerName,
+                        'email' => $normalizedEmail,
+                        'buyer_phone' => $buyerPhone !== '' ? $buyerPhone : null,
+                        'outlet_name' => $outletName,
+                        'outlet_address' => $linkedOutlet?->address,
                         'plan' => $pricing['plan'],
                         'billing_cycle' => $pricing['cycle'],
                         'payment_channel' => $channelKey,
@@ -165,7 +172,9 @@ class SubscriptionService
 
         Log::info('[KasirKopi Mail] Bukti pembayaran diterima — Menunggu konfirmasi admin', [
             'invoice_number' => $invoice->invoice_number,
+            'buyer_name' => $invoice->owner_name,
             'email' => $invoice->email,
+            'buyer_phone' => $invoice->buyer_phone,
             'outlet' => $invoice->outlet_name,
             'plan' => $pricing['plan_name'],
             'cycle' => $pricing['cycle_label'],

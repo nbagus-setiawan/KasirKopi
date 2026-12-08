@@ -62,48 +62,31 @@ class SubscriptionPaymentController extends Controller
         }
 
         $allowedChannels = array_keys(config('kasirkopi.payment_channels', []));
-        $allowedTimezones = array_keys(config('kasirkopi.timezones', []));
 
-        $rules = [
+        $validated = $request->validate([
             'plan' => ['required', Rule::in(['starter', 'bisnis'])],
             'billing_cycle' => ['required', Rule::in(['monthly', 'semiannual', 'annual'])],
             'payment_channel' => ['required', Rule::in($allowedChannels)],
             'unique_code' => ['nullable', 'integer', 'min:1', 'max:999'],
+            'owner_name' => ['required', 'string', 'max:120'],
+            'email' => ['required', 'email', 'max:150'],
+            'buyer_phone' => ['required', 'string', 'min:9', 'max:25'],
+            'outlet_name' => ['required', 'string', 'max:120'],
             'proof_image' => ['required', 'image', 'mimes:jpg,jpeg,png,webp', 'max:2048'],
-        ];
-
-        if (! $user) {
-            $rules = array_merge($rules, [
-                'owner_name' => ['required', 'string', 'max:120'],
-                'email' => ['required', 'email', 'max:150', 'unique:users,email'],
-                'outlet_name' => ['required', 'string', 'max:120'],
-                'outlet_address' => ['required', 'string', 'max:500'],
-                'timezone' => ['required', 'string', Rule::in($allowedTimezones)],
-                'password' => ['required', 'string', 'min:8', 'confirmed'],
-                'pin' => ['required', 'digits:6', 'confirmed'],
-            ]);
-        }
-
-        $validated = $request->validate($rules, [
+        ], [
             'plan.in' => 'Pilih paket Starter atau Bisnis.',
-            'billing_cycle.in' => 'Pilih periode pembayaran yang tersedia.',
+            'billing_cycle.in' => 'Pilih periode langganan yang tersedia.',
             'payment_channel.in' => 'Pilih tujuan transfer DANA, SeaBank, atau BNI.',
+            'owner_name.required' => 'Nama lengkap pembeli wajib diisi.',
+            'email.required' => 'Alamat email aktif wajib diisi untuk menerima notifikasi aktivasi.',
+            'email.email' => 'Format alamat email belum valid.',
+            'buyer_phone.required' => 'Nomor WhatsApp aktif wajib diisi.',
+            'buyer_phone.min' => 'Masukkan nomor WhatsApp yang valid.',
+            'outlet_name.required' => 'Nama kedai atau kafe wajib diisi.',
             'proof_image.required' => 'Unggah foto bukti transfer terlebih dahulu.',
             'proof_image.image' => 'Bukti pembayaran harus berupa file gambar.',
             'proof_image.mimes' => 'Format gambar bukti transfer harus JPG, PNG, atau WebP.',
             'proof_image.max' => 'Ukuran gambar bukti transfer maksimal 2 MB.',
-            'owner_name.required' => 'Nama pemilik wajib diisi.',
-            'email.required' => 'Alamat email aktif wajib diisi untuk menerima notifikasi aktivasi.',
-            'email.email' => 'Format alamat email tidak valid.',
-            'email.unique' => 'Email ini sudah terdaftar. Silakan masuk terlebih dahulu untuk melakukan upgrade paket.',
-            'outlet_name.required' => 'Nama kafe atau outlet wajib diisi.',
-            'outlet_address.required' => 'Alamat outlet wajib diisi.',
-            'password.required' => 'Password akun wajib diisi.',
-            'password.min' => 'Password minimal terdiri dari 8 karakter.',
-            'password.confirmed' => 'Konfirmasi password belum cocok.',
-            'pin.required' => 'PIN 6 digit wajib diisi.',
-            'pin.digits' => 'PIN harus terdiri dari tepat 6 angka.',
-            'pin.confirmed' => 'Konfirmasi PIN 6 digit belum cocok.',
         ]);
 
         $invoice = $this->subscriptionService->submitPaymentProof(
@@ -112,7 +95,7 @@ class SubscriptionPaymentController extends Controller
             $request->file('proof_image'),
         );
 
-        // Simpan ID tagihan yang baru dibuat ke sesi agar tamu dapat melihat halaman status tagihannya sendiri
+        // Simpan ID tagihan ke sesi agar pembeli dapat langsung membuka halaman status tagihannya
         $submittedIds = $request->session()->get('submitted_subscription_invoices', []);
         $submittedIds[] = $invoice->id;
         $request->session()->put('submitted_subscription_invoices', array_slice(array_unique($submittedIds), -10));
@@ -142,7 +125,6 @@ class SubscriptionPaymentController extends Controller
         ];
         $pricing = $this->subscriptionService->resolvePricing($invoice->plan, $invoice->billing_cycle);
         $tz = $invoice->outlet?->timezone ?? config('kasirkopi.default_timezone', 'Asia/Jakarta');
-
         $shortTz = OutletTime::shortLabel($tz);
 
         return Inertia::render('Subscription/Status', [
@@ -151,6 +133,7 @@ class SubscriptionPaymentController extends Controller
                 'invoice_number' => $invoice->invoice_number,
                 'owner_name' => $invoice->owner_name,
                 'email' => $invoice->email,
+                'buyer_phone' => $invoice->buyer_phone,
                 'outlet_name' => $invoice->outlet_name,
                 'plan' => $invoice->plan,
                 'plan_name' => $pricing['plan_name'],
