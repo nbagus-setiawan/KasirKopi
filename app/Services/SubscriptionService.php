@@ -166,7 +166,7 @@ class SubscriptionService
             }
 
             throw ValidationException::withMessages([
-                'payment_channel' => 'Gagal menyiapkan kode unik pembayaran. Silakan kirim ulang.',
+                'payment_channel' => 'Gagal menyiapkan tagihan pembayaran. Silakan kirim ulang.',
             ]);
         });
 

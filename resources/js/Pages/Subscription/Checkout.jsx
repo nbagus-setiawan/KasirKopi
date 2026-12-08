@@ -613,7 +613,7 @@ export default function SubscriptionCheckout({
                                                         </span>
                                                     </div>
                                                     <p className="mt-2 text-[12px] font-medium text-[#7C4D25]">
-                                                        Transfer tepat hingga 3 digit terakhir ({String(uniqueCode).padStart(3, '0')}) agar verifikasi lebih cepat.
+                                                        Transfer sesuai nominal persis di atas agar pembayaran langsung diproses.
                                                     </p>
                                                 </div>
                                                 <button
@@ -776,9 +776,9 @@ export default function SubscriptionCheckout({
                                         <dd className="font-bold tabular-nums text-[#1D130D]">{formatRupiah(promoAmount)}</dd>
                                     </div>
                                     <div className="flex justify-between">
-                                        <dt className="text-[#7A6453]">Kode Unik Verifikasi</dt>
-                                        <dd className="font-extrabold tabular-nums text-[#7C4D25]">
-                                            +{String(uniqueCode).padStart(3, '0')}
+                                        <dt className="text-[#7A6453]">Admin Fee</dt>
+                                        <dd className="font-bold tabular-nums text-[#7C4D25]">
+                                            +{formatRupiah(uniqueCode)}
                                         </dd>
                                     </div>
                                 </dl>
@@ -795,13 +795,13 @@ export default function SubscriptionCheckout({
                                     <div className="flex items-start gap-2.5">
                                         <Mail className="mt-0.5 h-4 w-4 shrink-0 text-[#7C4D25]" aria-hidden="true" />
                                         <span>
-                                            Setelah pembayaran diverifikasi admin, notifikasi aktivasi beserta tautan{' '}
+                                            Setelah pembayaran dikonfirmasi admin, notifikasi aktivasi beserta tautan{' '}
                                             <strong className="font-bold text-[#1D130D]">Silakan login di sini</strong> langsung dikirim ke email Anda.
                                         </span>
                                     </div>
                                     <div className="flex items-start gap-2.5">
                                         <ShieldCheck className="mt-0.5 h-4 w-4 shrink-0 text-[#15803D]" aria-hidden="true" />
-                                        <span>Verifikasi langsung melalui mutasi rekening resmi KasirKopi.</span>
+                                        <span>Konfirmasi langsung melalui pengecekan mutasi rekening resmi KasirKopi.</span>
                                     </div>
                                     <div className="flex items-start gap-2.5">
                                         <Lock className="mt-0.5 h-4 w-4 shrink-0 text-[#8B7665]" aria-hidden="true" />
