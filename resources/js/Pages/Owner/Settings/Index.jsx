@@ -1,9 +1,10 @@
-import { useRef, useState } from 'react';
+import { useMemo, useRef, useState } from 'react';
 import { Head, router, useForm, usePage } from '@inertiajs/react';
 import {
     ArrowRight,
     Check,
     CheckCircle2,
+    ChevronDown,
     Clock,
     CreditCard,
     Image as ImageIcon,
@@ -15,12 +16,14 @@ import {
     Power,
     Printer,
     QrCode,
+    Search,
     Store,
     Trash2,
     Upload,
     X,
 } from 'lucide-react';
 import AppLayout from '../../../Layouts/AppLayout';
+import BankLogoBadge, { PAYMENT_PROVIDERS, resolvePaymentProvider } from '../../../Components/BankLogoBadge';
 import { kasirSwal } from '../../../utils/swal';
 
 const SETTINGS_TABS = [
@@ -61,6 +64,9 @@ export default function SettingsIndex({ paymentAccounts = [] }) {
     const [logoClientError, setLogoClientError] = useState('');
     const [accountModalOpen, setAccountModalOpen] = useState(false);
     const [editingAccount, setEditingAccount] = useState(null);
+    const [providerPickerOpen, setProviderPickerOpen] = useState(false);
+    const [providerSearch, setProviderSearch] = useState('');
+    const [customProviderMode, setCustomProviderMode] = useState(false);
 
     const initialProfileData = {
         name: outlet?.name || '',
@@ -314,10 +320,34 @@ export default function SettingsIndex({ paymentAccounts = [] }) {
             });
     };
 
+    const selectedProviderObj = useMemo(
+        () => resolvePaymentProvider(accountForm.data.provider_name),
+        [accountForm.data.provider_name],
+    );
+
+    const { filteredBankProviders, filteredEwalletProviders } = useMemo(() => {
+        const q = providerSearch.trim().toLowerCase();
+        const matches = PAYMENT_PROVIDERS.filter((item) => {
+            if (!q) return true;
+            return (
+                item.name.toLowerCase().includes(q) ||
+                item.aliases.some((alias) => alias.includes(q))
+            );
+        });
+
+        return {
+            filteredBankProviders: matches.filter((item) => item.type === 'bank'),
+            filteredEwalletProviders: matches.filter((item) => item.type === 'ewallet'),
+        };
+    }, [providerSearch]);
+
     const openCreateAccountModal = () => {
         setEditingAccount(null);
         accountForm.reset();
         accountForm.clearErrors();
+        setProviderSearch('');
+        setCustomProviderMode(false);
+        setProviderPickerOpen(false);
         setAccountModalOpen(true);
     };
 
@@ -329,16 +359,43 @@ export default function SettingsIndex({ paymentAccounts = [] }) {
             account_holder: acc.account_holder,
         });
         accountForm.clearErrors();
+        setProviderSearch('');
+        setCustomProviderMode(!resolvePaymentProvider(acc.provider_name));
+        setProviderPickerOpen(false);
         setAccountModalOpen(true);
+    };
+
+    const handleSelectProvider = (provider) => {
+        accountForm.setData('provider_name', provider.name);
+        setCustomProviderMode(false);
+        setProviderPickerOpen(false);
+        setProviderSearch('');
+    };
+
+    const handleEnableCustomProvider = () => {
+        if (selectedProviderObj) {
+            accountForm.setData('provider_name', '');
+        }
+        setCustomProviderMode(true);
+        setProviderPickerOpen(false);
+        setProviderSearch('');
     };
 
     const handleSaveAccount = (e) => {
         e.preventDefault();
+        if (!accountForm.data.provider_name.trim()) {
+            setProviderPickerOpen(true);
+            return;
+        }
+
         const opts = {
             preserveScroll: true,
             onSuccess: () => {
                 setAccountModalOpen(false);
                 setEditingAccount(null);
+                setProviderPickerOpen(false);
+                setCustomProviderMode(false);
+                setProviderSearch('');
                 accountForm.reset();
             },
         };
@@ -1133,26 +1190,29 @@ export default function SettingsIndex({ paymentAccounts = [] }) {
                                             key={acc.id}
                                             className="flex flex-col justify-between gap-3 rounded-xl border border-[#EAE0D5] bg-[#FCF9F5] p-4 sm:flex-row sm:items-center"
                                         >
-                                            <div className="min-w-0">
-                                                <div className="flex flex-wrap items-center gap-2">
-                                                    <span className="rounded-lg bg-[#8B5A2B] px-2.5 py-0.5 text-[11.5px] font-extrabold text-white">
-                                                        {acc.provider_name}
-                                                    </span>
-                                                    <span
-                                                        className={`rounded-full px-2 py-0.5 text-[10.5px] font-bold ${
-                                                            acc.is_active
-                                                                ? 'bg-[#DCFCE7] text-[#15803D]'
-                                                                : 'bg-[#FEE2E2] text-[#B91C1C]'
-                                                        }`}
-                                                    >
-                                                        {acc.is_active ? 'Aktif' : 'Nonaktif'}
-                                                    </span>
-                                                </div>
-                                                <div className="mt-1.5 text-[16px] font-extrabold tabular-nums text-[#1A110B]">
-                                                    {acc.account_number}
-                                                </div>
-                                                <div className="text-[12.5px] font-medium text-[#6E5644]">
-                                                    a.n. {acc.account_holder}
+                                            <div className="flex min-w-0 items-center gap-3.5">
+                                                <BankLogoBadge providerName={acc.provider_name} size="md" />
+                                                <div className="min-w-0">
+                                                    <div className="flex flex-wrap items-center gap-2">
+                                                        <span className="text-[13.5px] font-extrabold text-[#1A110B]">
+                                                            {acc.provider_name}
+                                                        </span>
+                                                        <span
+                                                            className={`rounded-full px-2 py-0.5 text-[10.5px] font-bold ${
+                                                                acc.is_active
+                                                                    ? 'bg-[#DCFCE7] text-[#15803D]'
+                                                                    : 'bg-[#FEE2E2] text-[#B91C1C]'
+                                                            }`}
+                                                        >
+                                                            {acc.is_active ? 'Aktif' : 'Nonaktif'}
+                                                        </span>
+                                                    </div>
+                                                    <div className="mt-0.5 text-[16px] font-extrabold tabular-nums text-[#1A110B]">
+                                                        {acc.account_number}
+                                                    </div>
+                                                    <div className="truncate text-[12.5px] font-medium text-[#6E5644]">
+                                                        a.n. {acc.account_holder}
+                                                    </div>
                                                 </div>
                                             </div>
 
@@ -1201,10 +1261,10 @@ export default function SettingsIndex({ paymentAccounts = [] }) {
                     aria-label={editingAccount ? 'Ubah Rekening Transfer' : 'Tambah Rekening Transfer'}
                 >
                     <div
-                        className="w-full max-w-[440px] overflow-hidden rounded-2xl border border-[#E2D6C7] bg-white shadow-2xl"
+                        className="flex max-h-[92dvh] w-full max-w-[490px] flex-col overflow-hidden rounded-2xl border border-[#E2D6C7] bg-white shadow-2xl"
                         onClick={(e) => e.stopPropagation()}
                     >
-                        <div className="flex items-center justify-between border-b border-[#EFE7DD] bg-[#FCF9F5] px-6 py-4">
+                        <div className="flex shrink-0 items-center justify-between border-b border-[#EFE7DD] bg-[#FCF9F5] px-6 py-4">
                             <h3 className="text-[16px] font-extrabold text-[#1A110B]">
                                 {editingAccount ? 'Ubah Rekening Transfer' : 'Tambah Rekening Transfer'}
                             </h3>
@@ -1218,23 +1278,214 @@ export default function SettingsIndex({ paymentAccounts = [] }) {
                             </button>
                         </div>
 
-                        <form onSubmit={handleSaveAccount} className="space-y-4 p-6">
+                        <form onSubmit={handleSaveAccount} className="space-y-4 overflow-y-auto p-6">
                             <div>
-                                <label
-                                    htmlFor="provider_name"
-                                    className="mb-1.5 block text-[12.5px] font-bold text-[#2B1C14]"
-                                >
-                                    Nama Bank atau E-Wallet
+                                <label className="mb-1.5 block text-[12.5px] font-bold text-[#2B1C14]">
+                                    Bank atau E-Wallet
                                 </label>
-                                <input
-                                    id="provider_name"
-                                    type="text"
-                                    required
-                                    value={accountForm.data.provider_name}
-                                    onChange={(e) => accountForm.setData('provider_name', e.target.value)}
-                                    placeholder="Contoh: BCA, Mandiri, DANA, GoPay"
-                                    className="h-[44px] w-full rounded-xl border border-[#D9C8B6] bg-[#FCF9F5] px-3.5 text-[14px] text-[#1A110B] outline-none focus:border-[#8B5A2B] focus:bg-white"
-                                />
+
+                                <button
+                                    type="button"
+                                    onClick={() => setProviderPickerOpen((prev) => !prev)}
+                                    className={`flex min-h-[48px] w-full items-center justify-between gap-3 rounded-xl border px-3 py-2 text-left transition ${
+                                        providerPickerOpen
+                                            ? 'border-[#8B5A2B] bg-white ring-2 ring-[#8B5A2B]/15'
+                                            : 'border-[#D9C8B6] bg-[#FCF9F5] hover:border-[#B99C82]'
+                                    }`}
+                                >
+                                    <div className="flex min-w-0 items-center gap-2.5">
+                                        {selectedProviderObj ? (
+                                            <>
+                                                <BankLogoBadge
+                                                    providerName={selectedProviderObj.name}
+                                                    size="xs"
+                                                />
+                                                <div className="min-w-0">
+                                                    <div className="truncate text-[13.5px] font-extrabold text-[#1A110B]">
+                                                        {selectedProviderObj.name}
+                                                    </div>
+                                                    <div className="text-[11px] font-medium text-[#7A6250]">
+                                                        {selectedProviderObj.type === 'bank'
+                                                            ? 'Transfer Bank'
+                                                            : 'E-Wallet'}
+                                                    </div>
+                                                </div>
+                                            </>
+                                        ) : customProviderMode ? (
+                                            <>
+                                                <BankLogoBadge
+                                                    providerName={accountForm.data.provider_name}
+                                                    size="xs"
+                                                />
+                                                <div className="min-w-0">
+                                                    <div className="truncate text-[13.5px] font-bold text-[#1A110B]">
+                                                        {accountForm.data.provider_name.trim() ||
+                                                            'Bank / E-Wallet Lainnya'}
+                                                    </div>
+                                                    <div className="text-[11px] text-[#7A6250]">
+                                                        Nama bank/e-wallet manual
+                                                    </div>
+                                                </div>
+                                            </>
+                                        ) : (
+                                            <span className="px-1 text-[13.5px] text-[#8B7564]">
+                                                Pilih Bank atau E-Wallet (BCA, Mandiri, DANA, dll.)
+                                            </span>
+                                        )}
+                                    </div>
+                                    <ChevronDown
+                                        className={`h-4 w-4 shrink-0 text-[#7A6250] transition-transform ${
+                                            providerPickerOpen ? 'rotate-180' : ''
+                                        }`}
+                                        aria-hidden="true"
+                                    />
+                                </button>
+
+                                {providerPickerOpen && (
+                                    <div className="mt-2 rounded-xl border border-[#DFD0BE] bg-[#FCF9F5] p-3 shadow-sm">
+                                        <div className="relative">
+                                            <Search
+                                                className="pointer-events-none absolute top-1/2 left-3 h-3.5 w-3.5 -translate-y-1/2 text-[#8D735F]"
+                                                aria-hidden="true"
+                                            />
+                                            <input
+                                                type="text"
+                                                value={providerSearch}
+                                                onChange={(e) => setProviderSearch(e.target.value)}
+                                                placeholder="Cari BCA, BRI, Mandiri, DANA, GoPay..."
+                                                className="h-[38px] w-full rounded-lg border border-[#D9C8B6] bg-white pr-3 pl-8 text-[13px] text-[#1A110B] placeholder-[#9B897A] outline-none focus:border-[#8B5A2B]"
+                                            />
+                                        </div>
+
+                                        <div className="mt-3 max-h-[224px] space-y-3 overflow-y-auto pr-0.5">
+                                            {filteredBankProviders.length > 0 && (
+                                                <div>
+                                                    <div className="mb-1.5 text-[10.5px] font-extrabold tracking-wider text-[#856D5B] uppercase">
+                                                        Bank
+                                                    </div>
+                                                    <div className="grid grid-cols-3 gap-2">
+                                                        {filteredBankProviders.map((provider) => {
+                                                            const isSelected =
+                                                                selectedProviderObj?.code === provider.code &&
+                                                                !customProviderMode;
+                                                            return (
+                                                                <button
+                                                                    key={provider.code}
+                                                                    type="button"
+                                                                    onClick={() => handleSelectProvider(provider)}
+                                                                    className={`relative flex flex-col items-center justify-center rounded-xl border bg-white px-2 py-2.5 text-center transition ${
+                                                                        isSelected
+                                                                            ? 'border-2 border-[#8B5A2B] bg-[#FFFDFB] shadow-xs'
+                                                                            : 'border-[#E6DACB] hover:border-[#C5A486] hover:bg-[#FFFDF9]'
+                                                                    }`}
+                                                                >
+                                                                    {isSelected && (
+                                                                        <span className="absolute top-1 right-1 flex h-4 w-4 items-center justify-center rounded-full bg-[#8B5A2B] text-white">
+                                                                            <Check className="h-2.5 w-2.5" aria-hidden="true" />
+                                                                        </span>
+                                                                    )}
+                                                                    <div className="flex h-7 w-full items-center justify-center px-1">
+                                                                        <img
+                                                                            src={provider.logo}
+                                                                            alt={`Logo ${provider.name}`}
+                                                                            className="max-h-full max-w-full object-contain"
+                                                                        />
+                                                                    </div>
+                                                                    <span className="mt-1.5 w-full truncate text-[11px] font-bold text-[#3D271A]">
+                                                                        {provider.name}
+                                                                    </span>
+                                                                </button>
+                                                            );
+                                                        })}
+                                                    </div>
+                                                </div>
+                                            )}
+
+                                            {filteredEwalletProviders.length > 0 && (
+                                                <div>
+                                                    <div className="mb-1.5 text-[10.5px] font-extrabold tracking-wider text-[#856D5B] uppercase">
+                                                        E-Wallet
+                                                    </div>
+                                                    <div className="grid grid-cols-3 gap-2">
+                                                        {filteredEwalletProviders.map((provider) => {
+                                                            const isSelected =
+                                                                selectedProviderObj?.code === provider.code &&
+                                                                !customProviderMode;
+                                                            return (
+                                                                <button
+                                                                    key={provider.code}
+                                                                    type="button"
+                                                                    onClick={() => handleSelectProvider(provider)}
+                                                                    className={`relative flex flex-col items-center justify-center rounded-xl border bg-white px-2 py-2.5 text-center transition ${
+                                                                        isSelected
+                                                                            ? 'border-2 border-[#8B5A2B] bg-[#FFFDFB] shadow-xs'
+                                                                            : 'border-[#E6DACB] hover:border-[#C5A486] hover:bg-[#FFFDF9]'
+                                                                    }`}
+                                                                >
+                                                                    {isSelected && (
+                                                                        <span className="absolute top-1 right-1 flex h-4 w-4 items-center justify-center rounded-full bg-[#8B5A2B] text-white">
+                                                                            <Check className="h-2.5 w-2.5" aria-hidden="true" />
+                                                                        </span>
+                                                                    )}
+                                                                    <div className="flex h-7 w-full items-center justify-center px-1">
+                                                                        <img
+                                                                            src={provider.logo}
+                                                                            alt={`Logo ${provider.name}`}
+                                                                            className="max-h-full max-w-full object-contain"
+                                                                        />
+                                                                    </div>
+                                                                    <span className="mt-1.5 w-full truncate text-[11px] font-bold text-[#3D271A]">
+                                                                        {provider.name}
+                                                                    </span>
+                                                                </button>
+                                                            );
+                                                        })}
+                                                    </div>
+                                                </div>
+                                            )}
+
+                                            {filteredBankProviders.length === 0 &&
+                                                filteredEwalletProviders.length === 0 && (
+                                                    <p className="py-4 text-center text-[12px] text-[#7A6250]">
+                                                        Tidak ditemukan di daftar standar. Gunakan opsi di bawah untuk
+                                                        mengetik nama bank lainnya.
+                                                    </p>
+                                                )}
+                                        </div>
+
+                                        <div className="mt-2.5 border-t border-[#EAE0D5] pt-2.5">
+                                            <button
+                                                type="button"
+                                                onClick={handleEnableCustomProvider}
+                                                className="compact-control flex w-full items-center justify-center gap-1.5 rounded-lg border border-dashed border-[#C9B39E] bg-white px-3 py-2 text-[12px] font-bold text-[#6F451E] hover:bg-[#FAF4EB]"
+                                            >
+                                                <Landmark className="h-3.5 w-3.5" aria-hidden="true" />
+                                                <span>Bank / E-Wallet Lainnya (ketik manual)</span>
+                                            </button>
+                                        </div>
+                                    </div>
+                                )}
+
+                                {customProviderMode && (
+                                    <div className="mt-2.5">
+                                        <label
+                                            htmlFor="provider_name"
+                                            className="mb-1 block text-[11.5px] font-bold text-[#6E5644]"
+                                        >
+                                            Nama Bank / E-Wallet Lainnya
+                                        </label>
+                                        <input
+                                            id="provider_name"
+                                            type="text"
+                                            required
+                                            value={accountForm.data.provider_name}
+                                            onChange={(e) => accountForm.setData('provider_name', e.target.value)}
+                                            placeholder="Contoh: Bank Jateng, Bank DKI, Bank Jatim"
+                                            className="h-[42px] w-full rounded-xl border border-[#D9C8B6] bg-white px-3.5 text-[13.5px] text-[#1A110B] outline-none focus:border-[#8B5A2B]"
+                                        />
+                                    </div>
+                                )}
+
                                 {accountForm.errors.provider_name && (
                                     <p className="mt-1 text-[12px] font-semibold text-[#DC2626]">
                                         {accountForm.errors.provider_name}
@@ -1298,8 +1549,8 @@ export default function SettingsIndex({ paymentAccounts = [] }) {
                                 </button>
                                 <button
                                     type="submit"
-                                    disabled={accountForm.processing}
-                                    className="compact-control h-[42px] rounded-xl bg-[#8B5A2B] px-5 text-[13.5px] font-extrabold text-white shadow-sm hover:bg-[#70461E] disabled:opacity-60"
+                                    disabled={accountForm.processing || !accountForm.data.provider_name.trim()}
+                                    className="compact-control h-[42px] rounded-xl bg-[#8B5A2B] px-5 text-[13.5px] font-extrabold text-white shadow-sm hover:bg-[#70461E] disabled:cursor-not-allowed disabled:opacity-50"
                                 >
                                     {accountForm.processing ? 'Menyimpan...' : 'Simpan Rekening'}
                                 </button>

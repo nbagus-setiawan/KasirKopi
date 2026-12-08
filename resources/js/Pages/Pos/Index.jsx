@@ -21,6 +21,7 @@ import {
     X,
 } from 'lucide-react';
 import AppLayout from '../../Layouts/AppLayout';
+import BankLogoBadge from '../../Components/BankLogoBadge';
 import { formatRupiah } from '../../utils/format';
 import { kasirToast } from '../../utils/swal';
 
@@ -928,15 +929,18 @@ export default function PosIndex({ categories = [], menus = [], paymentAccounts 
                                                                 : 'border-[#EAE0D5] bg-[#FAF6F1] hover:bg-[#F3EAE0]'
                                                         }`}
                                                     >
-                                                        <div className="min-w-0">
-                                                            <div className="text-[12px] font-extrabold tracking-wide text-[#8B5A2B] uppercase">
-                                                                {acc.provider_name}
-                                                            </div>
-                                                            <div className="text-[16px] font-extrabold tabular-nums text-[#26170F]">
-                                                                {acc.account_number}
-                                                            </div>
-                                                            <div className="text-[12px] font-medium text-[#6E5644]">
-                                                                a.n. {acc.account_holder}
+                                                        <div className="flex min-w-0 items-center gap-3">
+                                                            <BankLogoBadge providerName={acc.provider_name} size="sm" />
+                                                            <div className="min-w-0">
+                                                                <div className="text-[12px] font-extrabold tracking-wide text-[#8B5A2B] uppercase">
+                                                                    {acc.provider_name}
+                                                                </div>
+                                                                <div className="text-[16px] font-extrabold tabular-nums text-[#26170F]">
+                                                                    {acc.account_number}
+                                                                </div>
+                                                                <div className="truncate text-[12px] font-medium text-[#6E5644]">
+                                                                    a.n. {acc.account_holder}
+                                                                </div>
                                                             </div>
                                                         </div>
 
