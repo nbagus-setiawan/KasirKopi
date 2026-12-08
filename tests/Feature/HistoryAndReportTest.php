@@ -171,4 +171,25 @@ class HistoryAndReportTest extends TestCase
 
         $this->actingAs($f['owner'])->get('/laporan')->assertOk();
     }
+
+    public function test_dashboard_owner_mengembalikan_data_grafik_dan_kpi_lengkap(): void
+    {
+        $f = $this->seedFixture();
+
+        $this->actingAs($f['owner'])
+            ->get('/dashboard')
+            ->assertOk()
+            ->assertInertia(fn ($page) => $page
+                ->component('Owner/Dashboard', false)
+                ->has('greeting')
+                ->has('salesTrend7Days', 7)
+                ->has('hourlySalesToday')
+                ->where('summary.total_revenue', 54000)
+                ->where('summary.completed_count', 2)
+                ->where('summary.avg_ticket', 27000)
+                ->where('summary.total_items_sold', 3)
+                ->where('summary.non_cash_amount', 18000)
+                ->where('summary.non_cash_pct', 33)
+            );
+    }
 }
