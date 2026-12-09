@@ -156,4 +156,9 @@ return [
         ))),
         'webhook_secret' => env('TELEGRAM_WEBHOOK_SECRET', ''),
     ],
+
+    // Email admin tujuan penerusan masukan dari Pusat Bantuan (Bagian 15 PRD)
+    'support' => [
+        'admin_email' => env('SUPPORT_ADMIN_EMAIL', env('MAIL_FROM_ADDRESS', 'admin@kasirkopi.id')),
+    ],
 ];

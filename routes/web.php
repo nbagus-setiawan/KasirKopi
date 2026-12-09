@@ -6,6 +6,7 @@ use App\Http\Controllers\Auth\RegisterController;
 use App\Http\Controllers\CashierAccountController;
 use App\Http\Controllers\DashboardController;
 use App\Http\Controllers\ExportController;
+use App\Http\Controllers\HelpCenterController;
 use App\Http\Controllers\MenuImportController;
 use App\Http\Controllers\MenuManagementController;
 use App\Http\Controllers\OutletSettingController;
@@ -59,6 +60,10 @@ Route::middleware('auth')->group(function () {
         Route::get('/struk/{transaction}', [PosController::class, 'receipt'])->name('receipt.show');
         Route::get('/riwayat', [TransactionHistoryController::class, 'index'])->name('transactions.index');
         Route::post('/riwayat/{transaction}/lunasi', [TransactionHistoryController::class, 'settleDebt'])->name('transactions.settle');
+
+        // Pusat Bantuan: FAQ & Kirim Masukan (Semua Paket)
+        Route::get('/bantuan', [HelpCenterController::class, 'index'])->name('help.index');
+        Route::post('/bantuan/masukan', [HelpCenterController::class, 'storeFeedback'])->name('help.feedback.store');
 
         // Shift Kasir (Paket Starter & Bisnis)
         Route::middleware('plan:starter')->group(function () {

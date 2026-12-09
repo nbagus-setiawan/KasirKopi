@@ -272,7 +272,7 @@ export default function AppLayout({
                 label: 'Bantuan',
                 icon: LifeBuoy,
                 items: [
-                    { key: 'bantuan', label: 'Pusat Bantuan', action: 'help', requiredPlan: 'pemula', built: true },
+                    { key: 'bantuan', label: 'Pusat Bantuan', href: '/bantuan', requiredPlan: 'pemula', built: true },
                     {
                         key: 'chat-admin',
                         label: 'Chat dengan Admin',
@@ -339,7 +339,7 @@ export default function AppLayout({
                 key: 'dukungan',
                 label: 'Bantuan',
                 icon: LifeBuoy,
-                items: [{ key: 'bantuan', label: 'Pusat Bantuan', action: 'help', requiredPlan: 'pemula', built: true }],
+                items: [{ key: 'bantuan', label: 'Pusat Bantuan', href: '/bantuan', requiredPlan: 'pemula', built: true }],
             },
         ],
         [hasOpenShift],
