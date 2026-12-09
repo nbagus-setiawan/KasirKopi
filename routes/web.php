@@ -51,6 +51,7 @@ Route::middleware('auth')->group(function () {
     // Akses bersama Owner & Kasir
     Route::middleware('role:owner,kasir')->group(function () {
         Route::get('/kasir', [PosController::class, 'index'])->name('pos.index');
+        Route::get('/kasir/pembayaran', [PosController::class, 'checkout'])->name('pos.checkout');
         Route::post('/kasir/transaksi', [PosController::class, 'store'])->name('pos.store');
         Route::get('/struk/{transaction}', [PosController::class, 'receipt'])->name('receipt.show');
         Route::get('/riwayat', [TransactionHistoryController::class, 'index'])->name('transactions.index');

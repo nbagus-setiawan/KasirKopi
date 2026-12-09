@@ -36,6 +36,19 @@ class PosController extends Controller
         ]);
     }
 
+    public function checkout(Request $request): Response
+    {
+        $outlet = $request->user()->outlet;
+
+        $paymentAccounts = $outlet->activePaymentAccounts()
+            ->orderBy('provider_name')
+            ->get(['id', 'provider_name', 'account_number', 'account_holder']);
+
+        return Inertia::render('Pos/Checkout', [
+            'paymentAccounts' => $paymentAccounts,
+        ]);
+    }
+
     public function store(Request $request): RedirectResponse
     {
         $validated = $request->validate([

@@ -160,4 +160,23 @@ class PosCheckoutTest extends TestCase
         $this->assertStringContainsString('BCA', $transferTx->payment_account_info);
         $this->assertStringContainsString('8291044219', $transferTx->payment_account_info);
     }
+
+    public function test_dedicated_checkout_page_accessible_for_owner_and_kasir(): void
+    {
+        $f = $this->seedPosFixture();
+
+        $this->actingAs($f['owner'])
+            ->get('/kasir/pembayaran')
+            ->assertOk()
+            ->assertInertia(fn ($page) => $page
+                ->component('Pos/Checkout', false)
+                ->has('paymentAccounts', 1)
+                ->where('paymentAccounts.0.provider_name', 'BCA')
+            );
+
+        $this->actingAs($f['kasir'])
+            ->get('/kasir/pembayaran')
+            ->assertOk()
+            ->assertInertia(fn ($page) => $page->component('Pos/Checkout', false));
+    }
 }
