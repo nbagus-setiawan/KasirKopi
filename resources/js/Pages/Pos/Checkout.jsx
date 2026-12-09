@@ -4,7 +4,10 @@ import {
     AlertCircle,
     ArrowLeft,
     BookOpen,
+    Calculator,
     Check,
+    ChevronDown,
+    ChevronUp,
     Coffee,
     Copy,
     Delete,
@@ -105,6 +108,7 @@ export default function PosCheckout({ paymentAccounts = [] }) {
     const [paymentMethod, setPaymentMethod] = useState('cash');
     const [cashReceivedRaw, setCashReceivedRaw] = useState(String(totalAmount));
     const [cashTouchedByNumpad, setCashTouchedByNumpad] = useState(false);
+    const [showMobileKeypad, setShowMobileKeypad] = useState(false);
     const [selectedAccountId, setSelectedAccountId] = useState(paymentAccounts[0]?.id || '');
     const [copiedAccountId, setCopiedAccountId] = useState(null);
 
@@ -649,153 +653,186 @@ export default function PosCheckout({ paymentAccounts = [] }) {
                                 </div>
                             )}
 
-                            {/* TAB 1: TUNAI */}
+                            {/* TAB 1: TUNAI (2 Kolom Seimbang: Input & Kembalian di Kiri, Keypad Proporsional di Kanan) */}
                             {paymentMethod === 'cash' && (
-                                <div className="animate-pos-item space-y-4">
-                                    <div>
-                                        <div className="mb-1.5 flex items-center justify-between">
-                                            <label
-                                                htmlFor="cash_received"
-                                                className="text-[12.5px] font-bold text-[#3D271A]"
-                                            >
-                                                Uang Tunai Diterima
-                                            </label>
-                                            <span className="text-[12px] font-bold text-[#8B5A2B] tabular-nums">
-                                                Tagihan {formatRupiah(totalAmount)}
-                                            </span>
+                                <div className="animate-pos-item grid grid-cols-1 gap-5 md:grid-cols-12 md:items-start">
+                                    {/* Kiri (7 col): Input Nominal, Pecahan Cepat 2x2 & Status Kembalian */}
+                                    <div className="space-y-4 md:col-span-7">
+                                        <div>
+                                            <div className="mb-1.5 flex items-center justify-between">
+                                                <label
+                                                    htmlFor="cash_received"
+                                                    className="text-[12.5px] font-bold text-[#3D271A]"
+                                                >
+                                                    Uang Tunai Diterima
+                                                </label>
+                                                <span className="text-[12px] font-bold text-[#8B5A2B] tabular-nums">
+                                                    Tagihan {formatRupiah(totalAmount)}
+                                                </span>
+                                            </div>
+                                            <div className="relative">
+                                                <span className="pointer-events-none absolute top-1/2 left-4 -translate-y-1/2 text-[18px] font-extrabold text-[#856D5B]">
+                                                    Rp
+                                                </span>
+                                                <input
+                                                    id="cash_received"
+                                                    type="text"
+                                                    inputMode="numeric"
+                                                    value={formatThousands(cashReceivedRaw)}
+                                                    onChange={(e) => {
+                                                        setCashReceivedRaw(e.target.value.replace(/\D/g, '').slice(0, 10));
+                                                        setCashTouchedByNumpad(true);
+                                                    }}
+                                                    placeholder="0"
+                                                    className="h-[56px] w-full rounded-2xl border-2 border-[#8B5A2B] bg-[#FFFDFB] pr-11 pl-12 text-[24px] font-extrabold tabular-nums text-[#1A110B] shadow-inner transition outline-none focus:bg-white focus:ring-4 focus:ring-[#8B5A2B]/12"
+                                                />
+                                                {cashReceivedRaw && (
+                                                    <button
+                                                        type="button"
+                                                        onClick={() => handleNumpadTap('clear')}
+                                                        aria-label="Hapus nominal"
+                                                        className="compact-control absolute top-1/2 right-3 flex h-8 w-8 -translate-y-1/2 items-center justify-center rounded-full text-[#8D735F] hover:bg-[#F4ECE2] hover:text-[#1A110B]"
+                                                    >
+                                                        <X className="h-4 w-4" aria-hidden="true" />
+                                                    </button>
+                                                )}
+                                            </div>
                                         </div>
-                                        <div className="relative">
-                                            <span className="pointer-events-none absolute top-1/2 left-4 -translate-y-1/2 text-[19px] font-extrabold text-[#856D5B]">
-                                                Rp
+
+                                        {/* Pecahan Cepat 2 x 2 */}
+                                        <div>
+                                            <div className="mb-1.5 text-[11px] font-extrabold tracking-wider text-[#856D5B] uppercase">
+                                                Pecahan Cepat
+                                            </div>
+                                            <div className="grid grid-cols-2 gap-2">
+                                                {quickCashOptions.map((nom, idx) => {
+                                                    const active = cashReceivedNumber === nom;
+                                                    return (
+                                                        <button
+                                                            key={nom}
+                                                            type="button"
+                                                            onClick={() => {
+                                                                setCashReceivedRaw(String(nom));
+                                                                setCashTouchedByNumpad(false);
+                                                            }}
+                                                            className={`flex h-[46px] items-center justify-between rounded-xl border px-3.5 text-[13px] font-extrabold tabular-nums transition-all active:scale-[0.98] ${
+                                                                active
+                                                                    ? 'border-[#8B5A2B] bg-[#FAF1E6] text-[#6F451E] shadow-2xs ring-1 ring-[#8B5A2B]/25'
+                                                                    : 'border-[#E5D9CA] bg-[#FCF9F5] text-[#4A3222] hover:border-[#C7A27E] hover:bg-[#F5ECE1]'
+                                                            }`}
+                                                        >
+                                                            <span>{idx === 0 ? 'Uang Pas' : formatRupiah(nom)}</span>
+                                                            {idx === 0 && (
+                                                                <span className="text-[11px] font-bold text-[#8B5A2B]">
+                                                                    {formatRupiah(nom)}
+                                                                </span>
+                                                            )}
+                                                        </button>
+                                                    );
+                                                })}
+                                            </div>
+                                        </div>
+
+                                        {/* Kartu Status Kembalian (Langsung Terlihat Tanpa Scroll) */}
+                                        <div
+                                            className={`flex items-center justify-between rounded-xl border px-4 py-3.5 transition-colors ${
+                                                cashReceivedNumber < totalAmount
+                                                    ? 'border-[#FECACA] bg-[#FEF2F2] text-[#B91C1C]'
+                                                    : 'border-[#BBF7D0] bg-[#F0FDF4] text-[#15803D]'
+                                            }`}
+                                        >
+                                            <div>
+                                                <div className="text-[11.5px] font-extrabold tracking-wide uppercase">
+                                                    {cashReceivedNumber < totalAmount
+                                                        ? 'Uang Masih Kurang'
+                                                        : cashReceivedNumber === totalAmount
+                                                          ? 'Uang Pas'
+                                                          : 'Kembalian Pelanggan'}
+                                                </div>
+                                                <div className="text-[12px] font-medium tabular-nums opacity-85">
+                                                    Diterima {formatRupiah(cashReceivedNumber)}
+                                                </div>
+                                            </div>
+                                            <div className="text-[22px] font-extrabold tabular-nums">
+                                                {cashReceivedNumber >= totalAmount
+                                                    ? formatRupiah(changeAmount)
+                                                    : formatRupiah(totalAmount - cashReceivedNumber)}
+                                            </div>
+                                        </div>
+
+                                        {/* Tombol Buka/Tutup Keypad Khusus Layar HP */}
+                                        <button
+                                            type="button"
+                                            onClick={() => setShowMobileKeypad((prev) => !prev)}
+                                            className="flex h-[42px] w-full items-center justify-between rounded-xl border border-[#E5D9CA] bg-[#FCF9F5] px-3.5 text-[12.5px] font-bold text-[#4A3222] transition hover:bg-[#F5ECE1] md:hidden"
+                                        >
+                                            <span className="inline-flex items-center gap-2">
+                                                <Calculator className="h-4 w-4 text-[#8B5A2B]" aria-hidden="true" />
+                                                <span>{showMobileKeypad ? 'Sembunyikan Keypad' : 'Buka Keypad Angka'}</span>
                                             </span>
-                                            <input
-                                                id="cash_received"
-                                                type="text"
-                                                inputMode="numeric"
-                                                value={formatThousands(cashReceivedRaw)}
-                                                onChange={(e) => {
-                                                    setCashReceivedRaw(e.target.value.replace(/\D/g, '').slice(0, 10));
-                                                    setCashTouchedByNumpad(true);
-                                                }}
-                                                placeholder="0"
-                                                className="h-[60px] w-full rounded-2xl border-2 border-[#8B5A2B] bg-[#FFFDFB] pr-11 pl-12 text-[26px] font-extrabold tabular-nums text-[#1A110B] shadow-inner transition outline-none focus:bg-white focus:ring-4 focus:ring-[#8B5A2B]/12"
-                                            />
-                                            {cashReceivedRaw && (
+                                            {showMobileKeypad ? (
+                                                <ChevronUp className="h-4 w-4 text-[#856D5B]" aria-hidden="true" />
+                                            ) : (
+                                                <ChevronDown className="h-4 w-4 text-[#856D5B]" aria-hidden="true" />
+                                            )}
+                                        </button>
+                                    </div>
+
+                                    {/* Kanan (5 col): Keypad Numerik Proporsional 3x4 Seperti Kalkulator / EDC */}
+                                    <div
+                                        className={`md:col-span-5 ${showMobileKeypad ? 'block' : 'hidden md:block'}`}
+                                    >
+                                        <div className="mx-auto w-full max-w-[292px] rounded-2xl border border-[#EAE0D5] bg-[#FAF6F0] p-3 md:mr-0 md:ml-auto">
+                                            <div className="mb-2.5 flex items-center justify-between px-0.5">
+                                                <span className="inline-flex items-center gap-1.5 text-[11px] font-extrabold tracking-wider text-[#7A6250] uppercase">
+                                                    <Calculator className="h-3.5 w-3.5 text-[#8B5A2B]" aria-hidden="true" />
+                                                    <span>Keypad Angka</span>
+                                                </span>
                                                 <button
                                                     type="button"
                                                     onClick={() => handleNumpadTap('clear')}
-                                                    aria-label="Hapus nominal"
-                                                    className="compact-control absolute top-1/2 right-3 flex h-8 w-8 -translate-y-1/2 items-center justify-center rounded-full text-[#8D735F] hover:bg-[#F4ECE2] hover:text-[#1A110B]"
+                                                    className="compact-control rounded-lg border border-[#FECACA] bg-[#FEF2F2] px-2.5 py-1 text-[11px] font-extrabold text-[#B91C1C] transition hover:bg-[#FEE2E2]"
                                                 >
-                                                    <X className="h-4 w-4" aria-hidden="true" />
+                                                    Reset (C)
                                                 </button>
-                                            )}
-                                        </div>
-                                    </div>
-
-                                    {/* 4 Pilihan Nominal Cepat */}
-                                    <div className="grid grid-cols-2 gap-2 sm:grid-cols-4">
-                                        {quickCashOptions.map((nom, idx) => {
-                                            const active = cashReceivedNumber === nom;
-                                            return (
-                                                <button
-                                                    key={nom}
-                                                    type="button"
-                                                    onClick={() => {
-                                                        setCashReceivedRaw(String(nom));
-                                                        setCashTouchedByNumpad(false);
-                                                    }}
-                                                    className={`h-[44px] rounded-xl border px-2 text-center text-[13px] font-extrabold tabular-nums transition-all active:scale-[0.97] ${
-                                                        active
-                                                            ? 'border-[#8B5A2B] bg-[#FAF1E6] text-[#6F451E] shadow-xs ring-1 ring-[#8B5A2B]/25'
-                                                            : 'border-[#E5D9CA] bg-[#FCF9F5] text-[#4A3222] hover:border-[#C7A27E] hover:bg-[#F5ECE1]'
-                                                    }`}
-                                                >
-                                                    {idx === 0 ? 'Uang Pas' : formatRupiah(nom)}
-                                                </button>
-                                            );
-                                        })}
-                                    </div>
-
-                                    {/* Keypad Kasir Tactile Keycap (0, 00, 000 — Tanpa Duplikasi Uang Pas) */}
-                                    <div className="rounded-2xl border border-[#EFE6DC] bg-[#FAF6F0] p-2.5">
-                                        <div className="grid grid-cols-4 gap-2">
-                                            {[
-                                                { key: '7', label: '7' },
-                                                { key: '8', label: '8' },
-                                                { key: '9', label: '9' },
-                                                { key: 'backspace', label: 'Hapus', kind: 'action' },
-                                                { key: '4', label: '4' },
-                                                { key: '5', label: '5' },
-                                                { key: '6', label: '6' },
-                                                { key: 'clear', label: 'C', kind: 'danger' },
-                                                { key: '1', label: '1' },
-                                                { key: '2', label: '2' },
-                                                { key: '3', label: '3' },
-                                                { key: '000', label: '000', kind: 'accent' },
-                                            ].map((btn) => (
-                                                <button
-                                                    key={btn.key}
-                                                    type="button"
-                                                    onClick={() => handleNumpadTap(btn.key)}
-                                                    className={`flex h-[50px] items-center justify-center rounded-xl border text-[16px] font-extrabold tabular-nums transition-all active:translate-y-[1px] active:shadow-none ${
-                                                        btn.kind === 'action'
-                                                            ? 'border-[#DFCDB8] bg-[#F5EAE0] text-[#6F451E] shadow-[0_2px_0_#DFCDB8] hover:bg-[#EFE0D0]'
-                                                            : btn.kind === 'danger'
-                                                              ? 'border-[#FECACA] bg-[#FEF2F2] text-[#B91C1C] shadow-[0_2px_0_#FCA5A5] hover:bg-[#FEE2E2]'
-                                                              : btn.kind === 'accent'
-                                                                ? 'border-[#DFC6AA] bg-[#FAF1E6] text-[#8B5A2B] shadow-[0_2px_0_#DFC6AA] hover:bg-[#F2E2CE]'
-                                                                : 'border-[#E6DACB] bg-white text-[#1A110B] shadow-[0_2px_0_#E3D5C5] hover:border-[#C7A27E] hover:bg-[#FFFDF9]'
-                                                    }`}
-                                                >
-                                                    {btn.key === 'backspace' ? (
-                                                        <Delete className="h-4 w-4" aria-hidden="true" />
-                                                    ) : (
-                                                        btn.label
-                                                    )}
-                                                </button>
-                                            ))}
-                                            <button
-                                                type="button"
-                                                onClick={() => handleNumpadTap('0')}
-                                                className="col-span-2 flex h-[50px] items-center justify-center rounded-xl border border-[#E6DACB] bg-white text-[16px] font-extrabold tabular-nums text-[#1A110B] shadow-[0_2px_0_#E3D5C5] transition-all hover:border-[#C7A27E] hover:bg-[#FFFDF9] active:translate-y-[1px] active:shadow-none"
-                                            >
-                                                0
-                                            </button>
-                                            <button
-                                                type="button"
-                                                onClick={() => handleNumpadTap('00')}
-                                                className="col-span-2 flex h-[50px] items-center justify-center rounded-xl border border-[#DFC6AA] bg-[#FAF1E6] text-[15px] font-extrabold tabular-nums text-[#8B5A2B] shadow-[0_2px_0_#DFC6AA] transition-all hover:bg-[#F2E2CE] active:translate-y-[1px] active:shadow-none"
-                                            >
-                                                00
-                                            </button>
-                                        </div>
-                                    </div>
-
-                                    {/* Kartu Status Kembalian */}
-                                    <div
-                                        className={`flex items-center justify-between rounded-xl border px-4 py-3.5 transition-colors ${
-                                            cashReceivedNumber < totalAmount
-                                                ? 'border-[#FECACA] bg-[#FEF2F2] text-[#B91C1C]'
-                                                : 'border-[#BBF7D0] bg-[#F0FDF4] text-[#15803D]'
-                                        }`}
-                                    >
-                                        <div>
-                                            <div className="text-[11.5px] font-extrabold tracking-wide uppercase">
-                                                {cashReceivedNumber < totalAmount
-                                                    ? 'Uang Masih Kurang'
-                                                    : cashReceivedNumber === totalAmount
-                                                      ? 'Uang Pas'
-                                                      : 'Kembalian Pelanggan'}
                                             </div>
-                                            <div className="text-[12px] font-medium tabular-nums opacity-85">
-                                                Diterima {formatRupiah(cashReceivedNumber)}
+
+                                            <div className="grid grid-cols-3 gap-2">
+                                                {[
+                                                    { key: '7', label: '7' },
+                                                    { key: '8', label: '8' },
+                                                    { key: '9', label: '9' },
+                                                    { key: '4', label: '4' },
+                                                    { key: '5', label: '5' },
+                                                    { key: '6', label: '6' },
+                                                    { key: '1', label: '1' },
+                                                    { key: '2', label: '2' },
+                                                    { key: '3', label: '3' },
+                                                    { key: '000', label: '000', kind: 'accent' },
+                                                    { key: '0', label: '0' },
+                                                    { key: 'backspace', label: 'Hapus', kind: 'action' },
+                                                ].map((btn) => (
+                                                    <button
+                                                        key={btn.key}
+                                                        type="button"
+                                                        onClick={() => handleNumpadTap(btn.key)}
+                                                        aria-label={btn.label}
+                                                        className={`flex h-[46px] items-center justify-center rounded-xl border text-[15.5px] font-extrabold tabular-nums transition-all active:translate-y-[1px] active:shadow-none ${
+                                                            btn.kind === 'action'
+                                                                ? 'border-[#DFCDB8] bg-[#F3E7DA] text-[#6F451E] shadow-[0_2px_0_#DFCDB8] hover:bg-[#EADACA]'
+                                                                : btn.kind === 'accent'
+                                                                  ? 'border-[#DFC6AA] bg-[#FAF1E6] text-[#8B5A2B] shadow-[0_2px_0_#DFC6AA] hover:bg-[#F2E2CE]'
+                                                                  : 'border-[#E6DACB] bg-white text-[#1A110B] shadow-[0_2px_0_#E3D5C5] hover:border-[#C7A27E] hover:bg-[#FFFDF9]'
+                                                        }`}
+                                                    >
+                                                        {btn.key === 'backspace' ? (
+                                                            <Delete className="h-4 w-4" aria-hidden="true" />
+                                                        ) : (
+                                                            btn.label
+                                                        )}
+                                                    </button>
+                                                ))}
                                             </div>
-                                        </div>
-                                        <div className="text-[24px] font-extrabold tabular-nums">
-                                            {cashReceivedNumber >= totalAmount
-                                                ? formatRupiah(changeAmount)
-                                                : formatRupiah(totalAmount - cashReceivedNumber)}
                                         </div>
                                     </div>
                                 </div>
