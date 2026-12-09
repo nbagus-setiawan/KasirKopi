@@ -14,6 +14,7 @@ class DeliveryZone extends Model
         'outlet_id',
         'name',
         'fee',
+        'distance_km',
         'is_active',
         'sort_order',
     ];
@@ -22,6 +23,7 @@ class DeliveryZone extends Model
     {
         return [
             'fee' => 'integer',
+            'distance_km' => 'float',
             'is_active' => 'boolean',
             'sort_order' => 'integer',
         ];

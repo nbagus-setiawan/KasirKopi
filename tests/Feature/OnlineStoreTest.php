@@ -182,4 +182,90 @@ class OnlineStoreTest extends TestCase
         $outletA['menu']->refresh();
         $this->assertSame(8, $outletA['menu']->stock_qty);
     }
+
+    public function test_mode_jarak_radius_otomatis_dan_edit_simpan_banyak_zona(): void
+    {
+        $outletA = $this->createOutletFixture('starter', 'kopi-radius');
+        $outletB = $this->createOutletFixture('bisnis', 'kopi-lain');
+
+        // 1. Atur koordinat asli outlet (-3.2100, 104.4300) dengan radius maks 5 km, tarif dasar Rp3.000 + Rp2.000/km
+        $this->actingAs($outletA['owner'])
+            ->patch('/toko-online/pengaturan', [
+                'slug' => 'kopi-radius',
+                'latitude' => -3.2100000,
+                'longitude' => 104.4300000,
+                'online_store_enabled' => true,
+                'delivery_fee_mode' => 'distance',
+                'delivery_flat_fee' => 5000,
+                'delivery_max_radius_km' => 5.0,
+                'delivery_base_fee' => 3000,
+                'delivery_per_km_fee' => 2000,
+                'online_order_fee_type' => 'none',
+                'online_order_fee_value' => 0,
+                'online_allow_cod' => true,
+                'online_allow_transfer' => false,
+                'online_allow_qris' => false,
+            ])
+            ->assertRedirect();
+
+        // 2. Pesanan DI LUAR radius (> 5 km, sekitar ~15 km) wajib ditolak
+        $this->post('/kopi-radius/pesan', [
+            'customer_name' => 'Pelanggan Jauh',
+            'customer_phone' => '081200001111',
+            'delivery_address' => 'Desa Jauh Sekali No. 1',
+            'customer_latitude' => -3.3200000,
+            'customer_longitude' => 104.4300000,
+            'payment_method' => OnlineOrder::PAYMENT_COD,
+            'items' => [['menu_id' => $outletA['menu']->id, 'qty' => 1]],
+        ])->assertSessionHasErrors('customer_latitude');
+
+        // 3. Pesanan DI DALAM radius (~1,4 km) berhasil & ongkir otomatis dihitung dari jarak real
+        $this->post('/kopi-radius/pesan', [
+            'customer_name' => 'Pelanggan Dekat',
+            'customer_phone' => '081200002222',
+            'delivery_address' => 'Jl. Putak No. 5',
+            'customer_latitude' => -3.2200000,
+            'customer_longitude' => 104.4300000,
+            'payment_method' => OnlineOrder::PAYMENT_COD,
+            'items' => [['menu_id' => $outletA['menu']->id, 'qty' => 1]],
+        ])->assertRedirect();
+
+        $order = OnlineOrder::query()->where('outlet_id', $outletA['outlet']->id)->firstOrFail();
+        $this->assertNotNull($order->delivery_distance_km);
+        $this->assertLessThanOrEqual(5.0, $order->delivery_distance_km);
+        $this->assertGreaterThanOrEqual(3000, $order->delivery_fee);
+
+        // 4. Bulk simpan zona hasil deteksi otomatis + edit zona + proteksi lintas outlet
+        $this->actingAs($outletA['owner'])
+            ->post('/toko-online/zona/simpan-banyak', [
+                'zones' => [
+                    ['name' => 'Desa Putak', 'fee' => 4000, 'distance_km' => 1.2],
+                    ['name' => 'Gelumbang', 'fee' => 8000, 'distance_km' => 3.5],
+                ],
+            ])
+            ->assertRedirect();
+
+        $zone = $outletA['outlet']->deliveryZones()->where('name', 'Desa Putak')->firstOrFail();
+        $this->assertSame(4000, $zone->fee);
+
+        // Edit zona oleh pemilik sendiri sukses
+        $this->actingAs($outletA['owner'])
+            ->patch("/toko-online/zona/{$zone->id}", [
+                'name' => 'Desa Putak Barat',
+                'fee' => 4500,
+            ])
+            ->assertRedirect();
+
+        $zone->refresh();
+        $this->assertSame('Desa Putak Barat', $zone->name);
+        $this->assertSame(4500, $zone->fee);
+
+        // Pemilik outlet lain dilarang mengedit zona Outlet A
+        $this->actingAs($outletB['owner'])
+            ->patch("/toko-online/zona/{$zone->id}", [
+                'name' => 'Zona Bajakan',
+                'fee' => 1000,
+            ])
+            ->assertForbidden();
+    }
 }

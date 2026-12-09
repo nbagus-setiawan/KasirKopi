@@ -16,9 +16,11 @@ use App\Support\OutletTime;
 use Carbon\Carbon;
 use Illuminate\Http\UploadedFile;
 use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Facades\Http;
 use Illuminate\Support\Str;
 use Illuminate\Validation\ValidationException;
 use Symfony\Component\HttpKernel\Exception\AccessDeniedHttpException;
+use Throwable;
 
 class OnlineStoreService
 {
@@ -26,10 +28,12 @@ class OnlineStoreService
 
     public const DELIVERY_ZONE = 'zone';
 
+    public const DELIVERY_DISTANCE = 'distance';
+
     public const DELIVERY_MANUAL = 'manual';
 
     /**
-     * Memperbarui pengaturan toko online, slug link, ongkir, biaya order, dan metode pembayaran.
+     * Memperbarui pengaturan toko online, koordinat lokasi asli outlet, radius/ongkir, biaya order, dan metode pembayaran.
      *
      * @param  array<string, mixed>  $data
      */
@@ -72,6 +76,20 @@ class OnlineStoreService
             ]);
         }
 
+        $deliveryMode = (string) ($data['delivery_fee_mode'] ?? self::DELIVERY_FLAT);
+        $lat = isset($data['latitude']) && $data['latitude'] !== '' && $data['latitude'] !== null
+            ? round((float) $data['latitude'], 7)
+            : null;
+        $lng = isset($data['longitude']) && $data['longitude'] !== '' && $data['longitude'] !== null
+            ? round((float) $data['longitude'], 7)
+            : null;
+
+        if ($deliveryMode === self::DELIVERY_DISTANCE && ($lat === null || $lng === null)) {
+            throw ValidationException::withMessages([
+                'latitude' => 'Tentukan titik lokasi kedai di peta terlebih dahulu untuk mengaktifkan mode ongkir per jarak/radius.',
+            ]);
+        }
+
         $orderFeeType = (string) ($data['online_order_fee_type'] ?? 'none');
         $orderFeeValue = max(0, (int) ($data['online_order_fee_value'] ?? 0));
         if ($orderFeeType === 'percent' && $orderFeeValue > 50) {
@@ -90,13 +108,22 @@ class OnlineStoreService
             $freeMin = null;
         }
 
+        $maxRadius = isset($data['delivery_max_radius_km']) && $data['delivery_max_radius_km'] !== ''
+            ? max(0.5, min(50.0, round((float) $data['delivery_max_radius_km'], 2)))
+            : (float) ($outlet->delivery_max_radius_km ?? 5.0);
+
         $outlet->update([
             'slug' => $normalizedSlug,
+            'latitude' => $lat,
+            'longitude' => $lng,
             'online_store_enabled' => (bool) ($data['online_store_enabled'] ?? false),
             'online_store_whatsapp' => trim((string) ($data['online_store_whatsapp'] ?? '')) ?: null,
             'online_store_description' => trim((string) ($data['online_store_description'] ?? '')) ?: null,
-            'delivery_fee_mode' => (string) ($data['delivery_fee_mode'] ?? self::DELIVERY_FLAT),
+            'delivery_fee_mode' => $deliveryMode,
             'delivery_flat_fee' => max(0, (int) ($data['delivery_flat_fee'] ?? 0)),
+            'delivery_max_radius_km' => $maxRadius,
+            'delivery_base_fee' => max(0, (int) ($data['delivery_base_fee'] ?? 3000)),
+            'delivery_per_km_fee' => max(0, (int) ($data['delivery_per_km_fee'] ?? 2000)),
             'free_delivery_min_order' => $freeMin,
             'online_order_fee_type' => $orderFeeType,
             'online_order_fee_value' => $orderFeeValue,
@@ -108,7 +135,7 @@ class OnlineStoreService
         return $outlet->fresh();
     }
 
-    public function createZone(Outlet $outlet, string $name, int $fee): DeliveryZone
+    public function createZone(Outlet $outlet, string $name, int $fee, ?float $distanceKm = null): DeliveryZone
     {
         $cleanName = trim($name);
         if ($cleanName === '') {
@@ -123,9 +150,72 @@ class OnlineStoreService
             'outlet_id' => $outlet->id,
             'name' => mb_substr($cleanName, 0, 100),
             'fee' => max(0, $fee),
+            'distance_km' => $distanceKm !== null ? round(max(0, $distanceKm), 2) : null,
             'is_active' => true,
             'sort_order' => $nextOrder,
         ]);
+    }
+
+    public function updateZone(Outlet $outlet, DeliveryZone $zone, string $name, int $fee): DeliveryZone
+    {
+        if ($zone->outlet_id !== $outlet->id) {
+            throw new AccessDeniedHttpException('Zona pengantaran ini bukan milik outlet Anda.');
+        }
+
+        $cleanName = trim($name);
+        if ($cleanName === '') {
+            throw ValidationException::withMessages([
+                'name' => 'Nama zona atau area pengantaran wajib diisi.',
+            ]);
+        }
+
+        $zone->update([
+            'name' => mb_substr($cleanName, 0, 100),
+            'fee' => max(0, $fee),
+        ]);
+
+        return $zone->fresh();
+    }
+
+    /**
+     * Menyimpan beberapa zona pengantaran sekaligus (dari hasil deteksi otomatis radius outlet).
+     *
+     * @param  array<int, array{name: string, fee: int, distance_km?: float|null}>  $zonesData
+     */
+    public function bulkCreateZones(Outlet $outlet, array $zonesData): int
+    {
+        $existingNames = $outlet->deliveryZones()
+            ->pluck('name')
+            ->map(fn ($n) => mb_strtolower(trim((string) $n)))
+            ->flip();
+
+        $nextOrder = (int) ($outlet->deliveryZones()->max('sort_order') ?? 0);
+        $added = 0;
+
+        foreach ($zonesData as $row) {
+            $name = trim((string) ($row['name'] ?? ''));
+            if ($name === '') {
+                continue;
+            }
+            $key = mb_strtolower($name);
+            if ($existingNames->has($key)) {
+                continue;
+            }
+
+            $nextOrder++;
+            DeliveryZone::query()->create([
+                'outlet_id' => $outlet->id,
+                'name' => mb_substr($name, 0, 100),
+                'fee' => max(0, (int) ($row['fee'] ?? 0)),
+                'distance_km' => isset($row['distance_km']) ? round(max(0, (float) $row['distance_km']), 2) : null,
+                'is_active' => true,
+                'sort_order' => $nextOrder,
+            ]);
+            $existingNames->put($key, true);
+            $added++;
+        }
+
+        return $added;
     }
 
     public function deleteZone(Outlet $outlet, DeliveryZone $zone): void
@@ -135,6 +225,199 @@ class OnlineStoreService
         }
 
         $zone->delete();
+    }
+
+    /**
+     * Menghitung jarak tempuh nyata (km) antara dua koordinat.
+     * Memakai Haversine dengan faktor rute jalan 1,22x agar cepat, akurat, dan stabil tanpa ketergantungan layanan luar.
+     */
+    public function calculateDistanceKm(float $lat1, float $lng1, float $lat2, float $lng2): float
+    {
+        $earthRadiusKm = 6371.0;
+        $dLat = deg2rad($lat2 - $lat1);
+        $dLng = deg2rad($lng2 - $lng1);
+
+        $a = sin($dLat / 2) ** 2
+            + cos(deg2rad($lat1)) * cos(deg2rad($lat2)) * sin($dLng / 2) ** 2;
+        $c = 2 * atan2(sqrt($a), sqrt(1 - $a));
+
+        $straightKm = $earthRadiusKm * $c;
+        $roadAdjustedKm = $straightKm * 1.22;
+
+        return round($roadAdjustedKm, 1);
+    }
+
+    /**
+     * Menghitung ongkir otomatis berdasarkan jarak (tarif dasar + jarak x tarif per km), dibulatkan rapi ke Rp500 terdekat.
+     */
+    public function calculateDistanceDeliveryFee(Outlet $outlet, float $distanceKm): int
+    {
+        $base = (int) ($outlet->delivery_base_fee ?? 3000);
+        $perKm = (int) ($outlet->delivery_per_km_fee ?? 2000);
+
+        $raw = $base + (int) round($distanceKm * $perKm);
+
+        return (int) (round($raw / 500) * 500);
+    }
+
+    /**
+     * Mencari alamat/wilayah Indonesia lewat OpenStreetMap Nominatim (gratis, tanpa kunci berbayar).
+     *
+     * @return array<int, array{label: string, short_name: string, latitude: float, longitude: float}>
+     */
+    public function searchLocation(string $query): array
+    {
+        $clean = trim($query);
+        if (mb_strlen($clean) < 3) {
+            return [];
+        }
+
+        try {
+            $response = Http::timeout(6)
+                ->withHeaders([
+                    'User-Agent' => 'KasirKopiPOS/1.0 (https://kasirkopi.id)',
+                    'Accept-Language' => 'id',
+                ])
+                ->get('https://nominatim.openstreetmap.org/search', [
+                    'q' => $clean,
+                    'format' => 'json',
+                    'addressdetails' => 1,
+                    'countrycodes' => 'id',
+                    'limit' => 5,
+                ]);
+
+            if (! $response->successful()) {
+                return [];
+            }
+
+            $items = $response->json();
+            if (! is_array($items)) {
+                return [];
+            }
+
+            return collect($items)
+                ->filter(fn ($row) => isset($row['lat'], $row['lon'], $row['display_name']))
+                ->map(fn ($row) => [
+                    'label' => (string) $row['display_name'],
+                    'short_name' => (string) ($row['name'] ?: strtok((string) $row['display_name'], ',')),
+                    'latitude' => round((float) $row['lat'], 7),
+                    'longitude' => round((float) $row['lon'], 7),
+                ])
+                ->values()
+                ->all();
+        } catch (Throwable) {
+            return [];
+        }
+    }
+
+    /**
+     * Mendeteksi daftar desa/kelurahan/area nyata di sekitar koordinat outlet dalam radius tertentu.
+     *
+     * @return array<int, array{name: string, distance_km: float, suggested_fee: int, already_added: bool}>
+     */
+    public function discoverNearbyAreas(Outlet $outlet, float $lat, float $lng, float $radiusKm): array
+    {
+        $radiusMeters = (int) min(25000, max(500, round($radiusKm * 1000)));
+        $existingNames = $outlet->deliveryZones()
+            ->pluck('name')
+            ->map(fn ($n) => mb_strtolower(trim((string) $n)))
+            ->flip();
+
+        $candidates = [];
+
+        // 1. Ambil nama desa/kelurahan/dusun nyata dari OpenStreetMap Overpass dalam radius meter
+        try {
+            $overpassQuery = sprintf(
+                '[out:json][timeout:8];(node["place"~"^(village|suburb|hamlet|quarter|neighbourhood|town)$"](around:%d,%.6f,%.6f););out body;',
+                $radiusMeters,
+                $lat,
+                $lng
+            );
+
+            $response = Http::timeout(9)
+                ->withHeaders(['User-Agent' => 'KasirKopiPOS/1.0 (https://kasirkopi.id)'])
+                ->asForm()
+                ->post('https://overpass-api.de/api/interpreter', [
+                    'data' => $overpassQuery,
+                ]);
+
+            if ($response->successful()) {
+                $elements = $response->json('elements');
+                if (is_array($elements)) {
+                    foreach ($elements as $el) {
+                        $placeName = trim((string) ($el['tags']['name'] ?? ''));
+                        if ($placeName === '' || ! isset($el['lat'], $el['lon'])) {
+                            continue;
+                        }
+                        $dist = $this->calculateDistanceKm($lat, $lng, (float) $el['lat'], (float) $el['lon']);
+                        $key = mb_strtolower($placeName);
+                        if (! isset($candidates[$key]) || $dist < $candidates[$key]['distance_km']) {
+                            $candidates[$key] = [
+                                'name' => $placeName,
+                                'distance_km' => $dist,
+                                'suggested_fee' => $this->calculateDistanceDeliveryFee($outlet, $dist),
+                                'already_added' => $existingNames->has($key),
+                            ];
+                        }
+                    }
+                }
+            }
+        } catch (Throwable) {
+            // Lanjut ke fallback reverse geocode titik sekitar
+        }
+
+        // 2. Fallback ringan bila Overpass sedang sibuk: reverse geocode pusat lokasi outlet
+        if (count($candidates) === 0) {
+            try {
+                $rev = Http::timeout(6)
+                    ->withHeaders([
+                        'User-Agent' => 'KasirKopiPOS/1.0 (https://kasirkopi.id)',
+                        'Accept-Language' => 'id',
+                    ])
+                    ->get('https://nominatim.openstreetmap.org/reverse', [
+                        'lat' => $lat,
+                        'lon' => $lng,
+                        'format' => 'json',
+                        'addressdetails' => 1,
+                    ]);
+
+                if ($rev->successful()) {
+                    $addr = $rev->json('address');
+                    if (is_array($addr)) {
+                        $localParts = array_filter([
+                            $addr['village'] ?? null,
+                            $addr['suburb'] ?? null,
+                            $addr['neighbourhood'] ?? null,
+                            $addr['town'] ?? null,
+                            $addr['city_district'] ?? null,
+                        ]);
+                        $stepKm = 0.5;
+                        foreach (array_unique($localParts) as $part) {
+                            $clean = trim((string) $part);
+                            if ($clean === '') {
+                                continue;
+                            }
+                            $key = mb_strtolower($clean);
+                            $candidates[$key] = [
+                                'name' => $clean,
+                                'distance_km' => $stepKm,
+                                'suggested_fee' => $this->calculateDistanceDeliveryFee($outlet, $stepKm),
+                                'already_added' => $existingNames->has($key),
+                            ];
+                            $stepKm = min($radiusKm, $stepKm + 1.5);
+                        }
+                    }
+                }
+            } catch (Throwable) {
+                // Kembalikan daftar kosong dengan pesan sopan
+            }
+        }
+
+        return collect(array_values($candidates))
+            ->sortBy('distance_km')
+            ->take(15)
+            ->values()
+            ->all();
     }
 
     /**
@@ -249,8 +532,45 @@ class OnlineStoreService
             $deliveryMode = $outlet->delivery_fee_mode ?: self::DELIVERY_FLAT;
             $deliveryFee = 0;
             $deliveryZoneName = null;
+            $customerLat = isset($data['customer_latitude']) && $data['customer_latitude'] !== '' && $data['customer_latitude'] !== null
+                ? round((float) $data['customer_latitude'], 7)
+                : null;
+            $customerLng = isset($data['customer_longitude']) && $data['customer_longitude'] !== '' && $data['customer_longitude'] !== null
+                ? round((float) $data['customer_longitude'], 7)
+                : null;
+            $deliveryDistanceKm = null;
 
-            if ($deliveryMode === self::DELIVERY_ZONE) {
+            if ($deliveryMode === self::DELIVERY_DISTANCE) {
+                if ($outlet->latitude === null || $outlet->longitude === null) {
+                    throw ValidationException::withMessages([
+                        'delivery_address' => 'Lokasi kedai belum diatur. Hubungi kedai untuk pemesanan.',
+                    ]);
+                }
+
+                if ($customerLat === null || $customerLng === null) {
+                    throw ValidationException::withMessages([
+                        'customer_latitude' => 'Tentukan titik lokasi pengantaran di peta atau gunakan GPS agar ongkir dapat dihitung.',
+                    ]);
+                }
+
+                $deliveryDistanceKm = $this->calculateDistanceKm(
+                    (float) $outlet->latitude,
+                    (float) $outlet->longitude,
+                    $customerLat,
+                    $customerLng
+                );
+
+                $maxRadius = (float) ($outlet->delivery_max_radius_km ?? 5.0);
+                if ($deliveryDistanceKm > $maxRadius) {
+                    $distText = str_replace('.', ',', (string) $deliveryDistanceKm);
+                    $maxText = str_replace('.', ',', (string) $maxRadius);
+                    throw ValidationException::withMessages([
+                        'customer_latitude' => "Lokasi pengantaran berjarak {$distText} km, melebihi batas maksimal radius kedai ({$maxText} km).",
+                    ]);
+                }
+
+                $deliveryFee = $this->calculateDistanceDeliveryFee($outlet, $deliveryDistanceKm);
+            } elseif ($deliveryMode === self::DELIVERY_ZONE) {
                 $zoneId = $data['delivery_zone_id'] ?? null;
                 $zone = $zoneId
                     ? DeliveryZone::query()
@@ -267,14 +587,14 @@ class OnlineStoreService
 
                 $deliveryZoneName = $zone->name;
                 $deliveryFee = (int) $zone->fee;
+                $deliveryDistanceKm = $zone->distance_km;
             } elseif ($deliveryMode === self::DELIVERY_FLAT) {
                 $deliveryFee = (int) ($outlet->delivery_flat_fee ?? 0);
             } else {
-                // Mode manual: ongkir dikonfirmasi lewat WhatsApp
                 $deliveryFee = 0;
             }
 
-            // Gratis ongkir di atas minimal belanja (berlaku untuk flat & zone)
+            // Gratis ongkir di atas minimal belanja (berlaku untuk flat, zone, & distance)
             if (
                 $deliveryMode !== self::DELIVERY_MANUAL
                 && $outlet->free_delivery_min_order
@@ -310,6 +630,9 @@ class OnlineStoreService
                 'delivery_address' => trim((string) $data['delivery_address']),
                 'delivery_notes' => trim((string) ($data['delivery_notes'] ?? '')) ?: null,
                 'delivery_zone_name' => $deliveryZoneName,
+                'customer_latitude' => $customerLat,
+                'customer_longitude' => $customerLng,
+                'delivery_distance_km' => $deliveryDistanceKm,
                 'delivery_fee_mode' => $deliveryMode,
                 'subtotal_amount' => $subtotalAmount,
                 'delivery_fee' => $deliveryFee,
@@ -334,7 +657,6 @@ class OnlineStoreService
 
     /**
      * Memperbarui status pesanan antar (diterima -> diproses -> diantar -> selesai / dibatalkan).
-     * Saat status menjadi "selesai", transaksi otomatis dicatat ke pembukuan outlet & stok dipantau dikurangi.
      */
     public function updateOrderStatus(
         OnlineOrder $order,
@@ -367,7 +689,6 @@ class OnlineStoreService
                 'handled_by' => $actor->id,
             ];
 
-            // Izinkan penyesuaian ongkir manual sebelum pesanan selesai
             if ($manualDeliveryFee !== null && $locked->delivery_fee_mode === self::DELIVERY_MANUAL) {
                 $safeFee = max(0, $manualDeliveryFee);
                 $updates['delivery_fee'] = $safeFee;
@@ -390,7 +711,6 @@ class OnlineStoreService
                     $updates['payment_confirmed_at'] = $completedAtUtc;
                 }
 
-                // Catat ke tabel transactions secara atomik jika belum pernah tercatat
                 if (! $locked->transaction_id) {
                     $finalTotal = (int) ($updates['total_amount'] ?? $locked->total_amount);
                     $txPaymentMethod = match ($locked->payment_method) {
@@ -493,6 +813,12 @@ class OnlineStoreService
             'delivery_address' => $order->delivery_address,
             'delivery_notes' => $order->delivery_notes,
             'delivery_zone_name' => $order->delivery_zone_name,
+            'customer_latitude' => $order->customer_latitude,
+            'customer_longitude' => $order->customer_longitude,
+            'customer_maps_url' => $order->customer_latitude !== null && $order->customer_longitude !== null
+                ? "https://www.google.com/maps?q={$order->customer_latitude},{$order->customer_longitude}"
+                : null,
+            'delivery_distance_km' => $order->delivery_distance_km,
             'delivery_fee_mode' => $order->delivery_fee_mode,
             'subtotal_amount' => (int) $order->subtotal_amount,
             'delivery_fee' => (int) $order->delivery_fee,

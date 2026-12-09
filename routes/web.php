@@ -96,7 +96,11 @@ Route::middleware('auth')->group(function () {
 
             Route::patch('/toko-online/pengaturan', [OnlineStoreController::class, 'updateSettings'])->name('online-store.settings.update');
             Route::post('/toko-online/zona', [OnlineStoreController::class, 'storeZone'])->name('online-store.zones.store');
+            Route::patch('/toko-online/zona/{zone}', [OnlineStoreController::class, 'updateZone'])->name('online-store.zones.update');
+            Route::post('/toko-online/zona/deteksi', [OnlineStoreController::class, 'discoverZones'])->name('online-store.zones.discover');
+            Route::post('/toko-online/zona/simpan-banyak', [OnlineStoreController::class, 'bulkStoreZones'])->name('online-store.zones.bulk-store');
             Route::delete('/toko-online/zona/{zone}', [OnlineStoreController::class, 'destroyZone'])->name('online-store.zones.destroy');
+            Route::get('/toko-online/cari-lokasi', [OnlineStoreController::class, 'geocode'])->name('online-store.geocode');
         });
 
         // Kelola Akun Kasir
@@ -141,6 +145,9 @@ Route::middleware('auth')->group(function () {
 Route::get('/{outletSlug}', [PublicStorefrontController::class, 'show'])
     ->where('outletSlug', '[a-z0-9-]+')
     ->name('storefront.show');
+Route::get('/{outletSlug}/cari-lokasi', [PublicStorefrontController::class, 'geocode'])
+    ->where('outletSlug', '[a-z0-9-]+')
+    ->name('storefront.geocode');
 Route::post('/{outletSlug}/pesan', [PublicStorefrontController::class, 'storeOrder'])
     ->where('outletSlug', '[a-z0-9-]+')
     ->name('storefront.order');

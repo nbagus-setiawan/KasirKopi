@@ -38,6 +38,9 @@ class OnlineOrder extends Model
         'delivery_address',
         'delivery_notes',
         'delivery_zone_name',
+        'customer_latitude',
+        'customer_longitude',
+        'delivery_distance_km',
         'delivery_fee_mode',
         'subtotal_amount',
         'delivery_fee',
@@ -57,6 +60,9 @@ class OnlineOrder extends Model
     protected function casts(): array
     {
         return [
+            'customer_latitude' => 'float',
+            'customer_longitude' => 'float',
+            'delivery_distance_km' => 'float',
             'subtotal_amount' => 'integer',
             'delivery_fee' => 'integer',
             'order_fee' => 'integer',

@@ -84,6 +84,8 @@ class PublicStorefrontController extends Controller
                 'name' => $outlet->name,
                 'slug' => $outlet->slug,
                 'address' => $outlet->address,
+                'latitude' => $outlet->latitude,
+                'longitude' => $outlet->longitude,
                 'timezone_short' => $outlet->timezoneShort(),
                 'logo_url' => $outlet->receiptLogoUrl(),
                 'qris_image_url' => $outlet->qrisImageUrl(),
@@ -92,6 +94,9 @@ class PublicStorefrontController extends Controller
                 'whatsapp_url' => $waDigits !== '' ? "https://wa.me/{$waDigits}" : null,
                 'delivery_fee_mode' => $outlet->delivery_fee_mode ?: OnlineStoreService::DELIVERY_FLAT,
                 'delivery_flat_fee' => (int) ($outlet->delivery_flat_fee ?? 0),
+                'delivery_max_radius_km' => (float) ($outlet->delivery_max_radius_km ?? 5.0),
+                'delivery_base_fee' => (int) ($outlet->delivery_base_fee ?? 3000),
+                'delivery_per_km_fee' => (int) ($outlet->delivery_per_km_fee ?? 2000),
                 'free_delivery_min_order' => $outlet->free_delivery_min_order ? (int) $outlet->free_delivery_min_order : null,
                 'online_order_fee_type' => $outlet->online_order_fee_type ?: 'none',
                 'online_order_fee_value' => (int) ($outlet->online_order_fee_value ?? 0),
@@ -103,6 +108,16 @@ class PublicStorefrontController extends Controller
             'menus' => $menus,
             'zones' => $zones,
             'paymentAccounts' => $paymentAccounts,
+        ]);
+    }
+
+    public function geocode(Request $request, string $outletSlug): JsonResponse
+    {
+        $this->resolvePublicOutlet($outletSlug);
+        $query = (string) $request->query('q', '');
+
+        return response()->json([
+            'results' => $this->onlineStoreService->searchLocation($query),
         ]);
     }
 
@@ -125,6 +140,8 @@ class PublicStorefrontController extends Controller
             'delivery_address' => ['required', 'string', 'min:6', 'max:500'],
             'delivery_notes' => ['nullable', 'string', 'max:255'],
             'delivery_zone_id' => ['nullable', 'uuid'],
+            'customer_latitude' => ['nullable', 'numeric', 'between:-90,90'],
+            'customer_longitude' => ['nullable', 'numeric', 'between:-180,180'],
             'payment_method' => ['required', 'in:cod,transfer,qris'],
             'payment_account_id' => ['nullable', 'uuid'],
             'payment_proof' => ['nullable', 'file', 'mimes:jpg,jpeg,png,webp', 'max:5120'],

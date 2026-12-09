@@ -1,7 +1,9 @@
 import { useMemo, useState } from 'react';
 import { Head, router } from '@inertiajs/react';
 import {
+    AlertTriangle,
     Check,
+    CheckCircle2,
     Coffee,
     Copy,
     MapPin,
@@ -16,7 +18,20 @@ import {
     X,
 } from 'lucide-react';
 import BrandLogo from '../../Components/BrandLogo';
+import LocationMapPicker from '../../Components/LocationMapPicker';
 import { formatRupiah } from '../../utils/format';
+
+function calculateRoadDistanceKm(lat1, lng1, lat2, lng2) {
+    const toRad = (deg) => (deg * Math.PI) / 180;
+    const R = 6371;
+    const dLat = toRad(lat2 - lat1);
+    const dLng = toRad(lng2 - lng1);
+    const a =
+        Math.sin(dLat / 2) ** 2 +
+        Math.cos(toRad(lat1)) * Math.cos(toRad(lat2)) * Math.sin(dLng / 2) ** 2;
+    const c = 2 * Math.atan2(Math.sqrt(a), Math.sqrt(1 - a));
+    return Math.round(R * c * 1.22 * 10) / 10;
+}
 
 export default function StorefrontShow({
     outlet,
@@ -36,6 +51,8 @@ export default function StorefrontShow({
     const [deliveryAddress, setDeliveryAddress] = useState('');
     const [deliveryNotes, setDeliveryNotes] = useState('');
     const [deliveryZoneId, setDeliveryZoneId] = useState(zones[0]?.id || '');
+    const [customerLat, setCustomerLat] = useState(null);
+    const [customerLng, setCustomerLng] = useState(null);
 
     const defaultPayment = outlet.allow_cod
         ? 'cod'
@@ -96,6 +113,31 @@ export default function StorefrontShow({
         [zones, deliveryZoneId],
     );
 
+    const calculatedDistanceKm = useMemo(() => {
+        if (
+            outlet.delivery_fee_mode !== 'distance' ||
+            outlet.latitude == null ||
+            outlet.longitude == null ||
+            customerLat == null ||
+            customerLng == null
+        ) {
+            return null;
+        }
+        return calculateRoadDistanceKm(
+            Number(outlet.latitude),
+            Number(outlet.longitude),
+            Number(customerLat),
+            Number(customerLng),
+        );
+    }, [outlet.delivery_fee_mode, outlet.latitude, outlet.longitude, customerLat, customerLng]);
+
+    const isOutOfRadius = useMemo(() => {
+        if (outlet.delivery_fee_mode !== 'distance' || calculatedDistanceKm === null) {
+            return false;
+        }
+        return calculatedDistanceKm > (Number(outlet.delivery_max_radius_km) || 5);
+    }, [outlet.delivery_fee_mode, outlet.delivery_max_radius_km, calculatedDistanceKm]);
+
     const isFreeDelivery = useMemo(() => {
         if (outlet.delivery_fee_mode === 'manual' || !outlet.free_delivery_min_order) {
             return false;
@@ -107,11 +149,16 @@ export default function StorefrontShow({
         if (cart.length === 0) return 0;
         if (outlet.delivery_fee_mode === 'manual') return 0;
         if (isFreeDelivery) return 0;
+        if (outlet.delivery_fee_mode === 'distance') {
+            if (calculatedDistanceKm === null) return 0;
+            const raw = (outlet.delivery_base_fee || 0) + Math.round(calculatedDistanceKm * (outlet.delivery_per_km_fee || 0));
+            return Math.round(raw / 500) * 500;
+        }
         if (outlet.delivery_fee_mode === 'zone') {
             return selectedZone ? selectedZone.fee : 0;
         }
         return outlet.delivery_flat_fee || 0;
-    }, [cart.length, outlet, isFreeDelivery, selectedZone]);
+    }, [cart.length, outlet, isFreeDelivery, calculatedDistanceKm, selectedZone]);
 
     const orderFee = useMemo(() => {
         if (cart.length === 0) return 0;
@@ -138,7 +185,7 @@ export default function StorefrontShow({
 
     const handleSubmitOrder = (e) => {
         e.preventDefault();
-        if (cart.length === 0 || submitting) return;
+        if (cart.length === 0 || submitting || isOutOfRadius) return;
 
         setSubmitting(true);
         setErrors({});
@@ -150,6 +197,10 @@ export default function StorefrontShow({
         formData.append('delivery_notes', deliveryNotes);
         if (outlet.delivery_fee_mode === 'zone' && deliveryZoneId) {
             formData.append('delivery_zone_id', deliveryZoneId);
+        }
+        if (customerLat != null && customerLng != null) {
+            formData.append('customer_latitude', String(customerLat));
+            formData.append('customer_longitude', String(customerLng));
         }
         formData.append('payment_method', paymentMethod);
         if (paymentMethod === 'transfer' && paymentAccountId) {
@@ -219,7 +270,7 @@ export default function StorefrontShow({
                         Belum ada menu dipilih. Ketuk tombol + pada daftar menu di samping.
                     </div>
                 ) : (
-                    <div className="max-h-[200px] space-y-2 overflow-y-auto pr-1">
+                    <div className="max-h-[190px] space-y-2 overflow-y-auto pr-1">
                         {cart.map((item) => (
                             <div
                                 key={item.menu_id}
@@ -281,6 +332,71 @@ export default function StorefrontShow({
                                 </p>
                             )}
                         </div>
+
+                        {/* PETA PILIH TITIK LOKASI PELANGGAN (MODE PER JARAK / RADIUS) */}
+                        {outlet.delivery_fee_mode === 'distance' && (
+                            <div className="space-y-2 rounded-xl border border-[#EEDCC7] bg-[#FAF6F0] p-3">
+                                <div className="text-[12px] font-extrabold text-[#3C2B20]">
+                                    Tentukan Titik Pengantaran (Maks.{' '}
+                                    {String(outlet.delivery_max_radius_km).replace('.', ',')} km)
+                                </div>
+
+                                <LocationMapPicker
+                                    latitude={customerLat}
+                                    longitude={customerLng}
+                                    outletPin={
+                                        outlet.latitude != null && outlet.longitude != null
+                                            ? { latitude: outlet.latitude, longitude: outlet.longitude }
+                                            : null
+                                    }
+                                    radiusKm={outlet.delivery_max_radius_km}
+                                    searchEndpoint={`/${outlet.slug}/cari-lokasi`}
+                                    heightClass="h-[200px]"
+                                    pinLabel="Tujuan Antar"
+                                    gpsButtonLabel="Lokasi Saya"
+                                    searchPlaceholder="Cari jalan atau alamat Anda..."
+                                    onChange={({ latitude, longitude, addressLabel }) => {
+                                        setCustomerLat(latitude);
+                                        setCustomerLng(longitude);
+                                        if (addressLabel && deliveryAddress.trim() === '') {
+                                            setDeliveryAddress(addressLabel);
+                                        }
+                                    }}
+                                />
+
+                                {calculatedDistanceKm !== null && (
+                                    <div
+                                        className={`flex items-center justify-between gap-2 rounded-xl border px-3 py-2 text-[12px] font-bold ${
+                                            isOutOfRadius
+                                                ? 'border-[#FECACA] bg-[#FEF2F2] text-[#B91C1C]'
+                                                : 'border-[#BBF7D0] bg-[#F0FDF4] text-[#15803D]'
+                                        }`}
+                                    >
+                                        <span className="inline-flex items-center gap-1.5">
+                                            {isOutOfRadius ? (
+                                                <AlertTriangle className="h-4 w-4 shrink-0" aria-hidden="true" />
+                                            ) : (
+                                                <CheckCircle2 className="h-4 w-4 shrink-0" aria-hidden="true" />
+                                            )}
+                                            <span>
+                                                {isOutOfRadius
+                                                    ? `Di luar radius maks. ${String(outlet.delivery_max_radius_km).replace('.', ',')} km`
+                                                    : 'Dalam jangkauan antar'}
+                                            </span>
+                                        </span>
+                                        <span className="tabular-nums">
+                                            {String(calculatedDistanceKm).replace('.', ',')} km
+                                        </span>
+                                    </div>
+                                )}
+
+                                {errors.customer_latitude && (
+                                    <p className="text-[11.5px] font-semibold text-[#B91C1C]">
+                                        {errors.customer_latitude}
+                                    </p>
+                                )}
+                            </div>
+                        )}
 
                         {outlet.delivery_fee_mode === 'zone' && zones.length > 0 && (
                             <div>
@@ -473,13 +589,20 @@ export default function StorefrontShow({
                             <span className="font-bold text-[#1A110B]">{formatRupiah(subtotalAmount)}</span>
                         </div>
                         <div className="flex justify-between text-[#5C4433]">
-                            <span>Ongkos Kirim</span>
+                            <span>
+                                Ongkos Kirim
+                                {calculatedDistanceKm !== null
+                                    ? ` (${String(calculatedDistanceKm).replace('.', ',')} km)`
+                                    : ''}
+                            </span>
                             <span className="font-bold text-[#1A110B]">
                                 {outlet.delivery_fee_mode === 'manual'
                                     ? 'Dikonfirmasi WA'
-                                    : isFreeDelivery
-                                      ? 'Gratis'
-                                      : formatRupiah(deliveryFee)}
+                                    : outlet.delivery_fee_mode === 'distance' && calculatedDistanceKm === null
+                                      ? 'Pilih titik di peta'
+                                      : isFreeDelivery
+                                        ? 'Gratis'
+                                        : formatRupiah(deliveryFee)}
                             </span>
                         </div>
                         {orderFee > 0 && (
@@ -494,17 +617,25 @@ export default function StorefrontShow({
                         </div>
                     </div>
 
-                    {errors.items && (
-                        <p className="text-[12px] font-semibold text-[#B91C1C]">{errors.items}</p>
-                    )}
+                    {errors.items && <p className="text-[12px] font-semibold text-[#B91C1C]">{errors.items}</p>}
 
                     <button
                         type="submit"
-                        disabled={submitting}
-                        className="touch-target inline-flex h-[48px] w-full items-center justify-center gap-2 rounded-xl bg-[#8B5A2B] px-5 text-[14px] font-extrabold text-white shadow-sm transition hover:bg-[#734821] disabled:opacity-50"
+                        disabled={
+                            submitting ||
+                            isOutOfRadius ||
+                            (outlet.delivery_fee_mode === 'distance' && calculatedDistanceKm === null)
+                        }
+                        className="touch-target inline-flex h-[48px] w-full items-center justify-center gap-2 rounded-xl bg-[#8B5A2B] px-5 text-[14px] font-extrabold text-white shadow-sm transition hover:bg-[#734821] disabled:cursor-not-allowed disabled:opacity-45"
                     >
                         <Truck className="h-4 w-4" aria-hidden="true" />
-                        <span>{submitting ? 'Mengirim Pesanan...' : 'Kirim Pesanan Sekarang'}</span>
+                        <span>
+                            {submitting
+                                ? 'Mengirim Pesanan...'
+                                : isOutOfRadius
+                                  ? 'Alamat di Luar Radius Pengantaran'
+                                  : 'Kirim Pesanan Sekarang'}
+                        </span>
                     </button>
                 </>
             )}
@@ -515,7 +646,6 @@ export default function StorefrontShow({
         <div className="min-h-screen bg-[#F6F1EA] pb-24 text-[#1A110B] lg:pb-10">
             <Head title={`Pesan Online - ${outlet.name}`} />
 
-            {/* Header Toko */}
             <header className="sticky top-0 z-20 border-b border-[#E5D9CA] bg-white/95 backdrop-blur-sm">
                 <div className="mx-auto flex max-w-[1160px] items-center justify-between gap-3 px-4 py-3.5">
                     <div className="flex min-w-0 items-center gap-3">
@@ -548,9 +678,9 @@ export default function StorefrontShow({
             </header>
 
             <main className="mx-auto max-w-[1160px] px-4 pt-5">
-                {outlet.description && (
+                {(outlet.description || (outlet.free_delivery_min_order && outlet.delivery_fee_mode !== 'manual')) && (
                     <div className="mb-4 flex flex-wrap items-center justify-between gap-2 rounded-xl border border-[#EEDCC7] bg-[#FAF1E6] px-4 py-2.5 text-[12.5px] font-semibold text-[#5C4433]">
-                        <span>{outlet.description}</span>
+                        <span>{outlet.description || `Pesan langsung dari ${outlet.name}`}</span>
                         {outlet.free_delivery_min_order && outlet.delivery_fee_mode !== 'manual' && (
                             <span className="rounded-full bg-white px-2.5 py-0.5 text-[11px] font-extrabold text-[#15803D] tabular-nums">
                                 Gratis Ongkir min. {formatRupiah(outlet.free_delivery_min_order)}
@@ -560,9 +690,7 @@ export default function StorefrontShow({
                 )}
 
                 <div className="grid grid-cols-1 gap-6 lg:grid-cols-12">
-                    {/* KIRI (7/12): KATALOG MENU */}
                     <div className="space-y-4 lg:col-span-7">
-                        {/* Cari + Kategori */}
                         <div className="space-y-3 rounded-2xl border border-[#E5D9CA] bg-white p-4 shadow-2xs">
                             <div className="relative">
                                 <Search
@@ -607,7 +735,6 @@ export default function StorefrontShow({
                             </div>
                         </div>
 
-                        {/* Grid Menu */}
                         <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
                             {filteredMenus.map((menu) => {
                                 const qty = getQty(menu.id);
@@ -691,12 +818,13 @@ export default function StorefrontShow({
                         </div>
                     </div>
 
-                    {/* KANAN (5/12): PANEL CHECKOUT DESKTOP */}
                     <div className="hidden lg:col-span-5 lg:block">
                         <div className="sticky top-[80px] rounded-2xl border border-[#E5D9CA] bg-white p-5 shadow-2xs">
                             <div className="mb-4 flex items-center gap-2 border-b border-[#EFE6DC] pb-3.5">
                                 <ShoppingBag className="h-5 w-5 text-[#8B5A2B]" aria-hidden="true" />
-                                <h2 className="text-[15.5px] font-extrabold text-[#1A110B]">Keranjang &amp; Pengantaran</h2>
+                                <h2 className="text-[15.5px] font-extrabold text-[#1A110B]">
+                                    Keranjang &amp; Pengantaran
+                                </h2>
                             </div>
                             {renderCheckoutForm()}
                         </div>
@@ -704,7 +832,6 @@ export default function StorefrontShow({
                 </div>
             </main>
 
-            {/* BOTTOM BAR MOBILE */}
             {totalItemsCount > 0 && (
                 <div className="fixed inset-x-0 bottom-0 z-30 border-t border-[#E5D9CA] bg-white p-3.5 shadow-xl lg:hidden">
                     <button
@@ -721,7 +848,6 @@ export default function StorefrontShow({
                 </div>
             )}
 
-            {/* SLIDE-UP SHEET CHECKOUT MOBILE */}
             {mobileCheckoutOpen && (
                 <div
                     className="fixed inset-0 z-50 flex items-end justify-center bg-[#1A110B]/50 lg:hidden"
