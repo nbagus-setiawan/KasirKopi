@@ -9,9 +9,9 @@ import {
     Croissant,
     CupSoda,
     FolderCog,
-    FolderPlus,
     Layers,
     Lock,
+    Minus,
     Package,
     Pencil,
     Plus,
@@ -26,6 +26,10 @@ import { formatRupiah } from '../../../utils/format';
 import { kasirSwal, showLockedFeatureAlert } from '../../../utils/swal';
 
 const PER_PAGE_OPTIONS = [5, 10, 25];
+
+const QUICK_PRICE_PRESETS = [15000, 18000, 20000, 25000, 30000];
+
+const SUGGESTED_CATEGORIES = ['Manual Brew', 'Kopi Literan', 'Pastry', 'Teh & Matcha', 'Camilan'];
 
 const STATUS_FILTERS = [
     { key: 'all', label: 'Semua' },
@@ -485,66 +489,52 @@ export default function MenusIndex({ categories = [], menus = [] }) {
                 {/* Toolbar Kategori Horizontal + Pencarian + Filter Status */}
                 <div className="space-y-3 rounded-2xl border border-[#E5D9CA] bg-white p-3.5 shadow-2xs sm:p-4">
                     {/* Baris 1: Tab Kategori Horizontal */}
-                    <div className="flex flex-wrap items-center justify-between gap-2 border-b border-[#F2E9DF] pb-3">
-                        <div className="flex flex-wrap items-center gap-1.5">
-                            <button
-                                type="button"
-                                onClick={() => setSelectedCategoryId('all')}
-                                className={`compact-control inline-flex h-[36px] items-center gap-2 rounded-full px-3.5 text-[12.5px] font-bold transition-all ${
-                                    selectedCategoryId === 'all'
-                                        ? 'bg-[#8B5A2B] text-white shadow-2xs'
-                                        : 'border border-[#E5D9CA] bg-[#FCF9F5] text-[#4A3425] hover:border-[#C7A27E] hover:bg-[#FAF1E6]'
-                                }`}
-                            >
-                                <span>Semua Kategori</span>
-                                <span
-                                    className={`rounded-full px-1.5 py-0.5 text-[10.5px] font-extrabold tabular-nums ${
-                                        selectedCategoryId === 'all'
-                                            ? 'bg-white/20 text-white'
-                                            : 'bg-[#EFE6DC] text-[#6F451E]'
-                                    }`}
-                                >
-                                    {menus.length}
-                                </span>
-                            </button>
-
-                            {categories.map((cat) => {
-                                const active = selectedCategoryId === cat.id;
-                                return (
-                                    <button
-                                        key={cat.id}
-                                        type="button"
-                                        onClick={() => setSelectedCategoryId(cat.id)}
-                                        className={`compact-control inline-flex h-[36px] items-center gap-2 rounded-full px-3.5 text-[12.5px] font-bold transition-all ${
-                                            active
-                                                ? 'bg-[#8B5A2B] text-white shadow-2xs'
-                                                : 'border border-[#E5D9CA] bg-[#FCF9F5] text-[#4A3425] hover:border-[#C7A27E] hover:bg-[#FAF1E6]'
-                                        }`}
-                                    >
-                                        <span>{cat.name}</span>
-                                        <span
-                                            className={`rounded-full px-1.5 py-0.5 text-[10.5px] font-extrabold tabular-nums ${
-                                                active ? 'bg-white/20 text-white' : 'bg-[#EFE6DC] text-[#6F451E]'
-                                            }`}
-                                        >
-                                            {cat.menus_count}
-                                        </span>
-                                    </button>
-                                );
-                            })}
-                        </div>
-
+                    <div className="flex flex-wrap items-center gap-1.5 border-b border-[#F2E9DF] pb-3">
                         <button
                             type="button"
-                            onClick={() => {
-                                setEditingCategory(null);
-                                setCategoryModalOpen(true);
-                            }}
-                            className="compact-control inline-flex h-[34px] shrink-0 items-center gap-1.5 rounded-full border border-dashed border-[#D2BCA6] bg-[#FCF9F5] px-3 text-[12px] font-bold text-[#6F451E] transition hover:border-[#8B5A2B] hover:bg-[#FAF1E6]"
+                            onClick={() => setSelectedCategoryId('all')}
+                            className={`compact-control inline-flex h-[36px] items-center gap-2 rounded-full px-3.5 text-[12.5px] font-bold transition-all ${
+                                selectedCategoryId === 'all'
+                                    ? 'bg-[#8B5A2B] text-white shadow-2xs'
+                                    : 'border border-[#E5D9CA] bg-[#FCF9F5] text-[#4A3425] hover:border-[#C7A27E] hover:bg-[#FAF1E6]'
+                            }`}
                         >
-                            <FolderPlus className="h-3.5 w-3.5" aria-hidden="true" />
-                            <span>Atur Kategori</span>
+                            <span>Semua Kategori</span>
+                            <span
+                                className={`rounded-full px-1.5 py-0.5 text-[10.5px] font-extrabold tabular-nums ${
+                                    selectedCategoryId === 'all'
+                                        ? 'bg-white/20 text-white'
+                                        : 'bg-[#EFE6DC] text-[#6F451E]'
+                                }`}
+                            >
+                                {menus.length}
+                            </span>
                         </button>
+
+                        {categories.map((cat) => {
+                            const active = selectedCategoryId === cat.id;
+                            return (
+                                <button
+                                    key={cat.id}
+                                    type="button"
+                                    onClick={() => setSelectedCategoryId(cat.id)}
+                                    className={`compact-control inline-flex h-[36px] items-center gap-2 rounded-full px-3.5 text-[12.5px] font-bold transition-all ${
+                                        active
+                                            ? 'bg-[#8B5A2B] text-white shadow-2xs'
+                                            : 'border border-[#E5D9CA] bg-[#FCF9F5] text-[#4A3425] hover:border-[#C7A27E] hover:bg-[#FAF1E6]'
+                                    }`}
+                                >
+                                    <span>{cat.name}</span>
+                                    <span
+                                        className={`rounded-full px-1.5 py-0.5 text-[10.5px] font-extrabold tabular-nums ${
+                                            active ? 'bg-white/20 text-white' : 'bg-[#EFE6DC] text-[#6F451E]'
+                                        }`}
+                                    >
+                                        {cat.menus_count}
+                                    </span>
+                                </button>
+                            );
+                        })}
                     </div>
 
                     {/* Baris 2: Pencarian & Filter Status */}
@@ -958,397 +948,721 @@ export default function MenusIndex({ categories = [], menus = [] }) {
                 </section>
             </div>
 
-            {/* Modal Kelola Kategori */}
-            {categoryModalOpen && (
-                <div
-                    className="animate-pos-fade fixed inset-0 z-50 flex items-end justify-center bg-[#1A110B]/45 p-0 backdrop-blur-[2px] sm:items-center sm:p-4"
-                    onClick={() => {
-                        setCategoryModalOpen(false);
-                        setEditingCategory(null);
-                    }}
-                    role="dialog"
-                    aria-modal="true"
-                    aria-label="Kelola Kategori Menu"
-                >
+            {/* Modal Kelola Kategori (Lega, Saran Cepat, & Proteksi Kategori Terpakai) */}
+            {categoryModalOpen && (() => {
+                const existingLower = new Set(categories.map((c) => c.name.trim().toLowerCase()));
+                const unusedSuggestions = SUGGESTED_CATEGORIES.filter(
+                    (name) => !existingLower.has(name.toLowerCase()),
+                );
+
+                return (
                     <div
-                        onClick={(e) => e.stopPropagation()}
-                        className="animate-pos-sheet sm:animate-pos-modal flex max-h-[88dvh] w-full flex-col overflow-hidden rounded-t-3xl bg-white shadow-2xl sm:max-w-[480px] sm:rounded-2xl sm:border sm:border-[#E5D9CA]"
+                        className="animate-pos-fade fixed inset-0 z-50 flex items-end justify-center bg-[#1A110B]/45 p-0 backdrop-blur-[2px] sm:items-center sm:p-4"
+                        onClick={() => {
+                            setCategoryModalOpen(false);
+                            setEditingCategory(null);
+                        }}
+                        role="dialog"
+                        aria-modal="true"
+                        aria-label="Kelola Kategori Menu"
                     >
-                        <div className="flex items-center justify-between border-b border-[#EFE6DC] bg-[#FCF9F5] px-5 py-4">
-                            <div>
-                                <h3 className="text-[17px] font-extrabold text-[#1A110B]">Kelola Kategori Menu</h3>
-                                <p className="text-[12px] text-[#7A6250]">
-                                    Tambah, ubah nama, atau hapus kategori katalog outlet Anda
-                                </p>
+                        <div
+                            onClick={(e) => e.stopPropagation()}
+                            className="animate-pos-sheet sm:animate-pos-modal flex max-h-[88dvh] w-full flex-col overflow-hidden rounded-t-3xl bg-white shadow-2xl sm:max-w-[560px] sm:rounded-2xl sm:border sm:border-[#E5D9CA]"
+                        >
+                            {/* Pegangan Geser HP */}
+                            <div className="flex justify-center bg-[#FCF9F5] pt-2.5 sm:hidden">
+                                <span className="h-1 w-10 rounded-full bg-[#D8C8B6]" aria-hidden="true" />
                             </div>
-                            <button
-                                type="button"
-                                onClick={() => {
-                                    setCategoryModalOpen(false);
-                                    setEditingCategory(null);
-                                }}
-                                aria-label="Tutup jendela kategori"
-                                className="compact-control flex h-9 w-9 items-center justify-center rounded-xl text-[#7A6250] hover:bg-[#EFE6DC] hover:text-[#1A110B]"
-                            >
-                                <X className="h-5 w-5" aria-hidden="true" />
-                            </button>
-                        </div>
 
-                        <div className="sidebar-scroll space-y-4 overflow-y-auto px-5 py-4">
-                            {/* Form Tambah Kategori Baru */}
-                            <form onSubmit={handleCreateCategory} className="space-y-1.5">
-                                <label
-                                    htmlFor="new_category_name"
-                                    className="block text-[12px] font-bold text-[#3D271A]"
-                                >
-                                    Tambah Kategori Baru
-                                </label>
-                                <div className="flex gap-2">
-                                    <input
-                                        id="new_category_name"
-                                        type="text"
-                                        required
-                                        value={categoryForm.data.category_name}
-                                        onChange={(e) => categoryForm.setData('category_name', e.target.value)}
-                                        placeholder="Contoh: Kopi Literan, Pastry"
-                                        className="h-[42px] flex-1 rounded-xl border border-[#DFD1C2] bg-[#FCF9F5] px-3.5 text-[13.5px] text-[#1A110B] outline-none focus:border-[#8B5A2B] focus:bg-white"
-                                    />
-                                    <button
-                                        type="submit"
-                                        disabled={categoryForm.processing}
-                                        className="compact-control inline-flex h-[42px] shrink-0 items-center gap-1.5 rounded-xl bg-[#8B5A2B] px-4 text-[13px] font-extrabold text-white transition hover:bg-[#70461E] disabled:opacity-60"
-                                    >
-                                        <Plus className="h-4 w-4" aria-hidden="true" />
-                                        <span>Simpan</span>
-                                    </button>
-                                </div>
-                                {categoryForm.errors.category_name && (
-                                    <p className="text-[12px] font-semibold text-[#DC2626]">
-                                        {categoryForm.errors.category_name}
-                                    </p>
-                                )}
-                            </form>
-
-                            {/* Daftar Kategori Tersimpan */}
-                            <div>
-                                <div className="mb-2 flex items-center justify-between text-[11.5px] font-extrabold tracking-wider text-[#856D5B] uppercase">
-                                    <span>Kategori Tersimpan</span>
-                                    <span className="tabular-nums">{categories.length} kategori</span>
-                                </div>
-
-                                {categories.length === 0 ? (
-                                    <div className="rounded-xl border border-dashed border-[#DFD1C2] bg-[#FCF9F5] px-4 py-6 text-center text-[13px] text-[#7A6250]">
-                                        Belum ada kategori. Tambahkan kategori pertama di atas.
+                            {/* Header Berikon */}
+                            <div className="flex items-center justify-between gap-3 border-b border-[#EFE6DC] bg-[#FCF9F5] px-5 py-4 sm:px-6">
+                                <div className="flex items-center gap-3">
+                                    <span className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl border border-[#EEDCC7] bg-[#FAF1E6] text-[#8B5A2B]">
+                                        <Layers className="h-5 w-5" aria-hidden="true" />
+                                    </span>
+                                    <div>
+                                        <h3 className="text-[17px] font-extrabold text-[#1A110B]">
+                                            Kelola Kategori Menu
+                                        </h3>
+                                        <p className="text-[12px] text-[#7A6250]">
+                                            Kelompokkan menu agar kasir lebih cepat mencari pesanan
+                                        </p>
                                     </div>
-                                ) : (
-                                    <div className="divide-y divide-[#F3EAE0] rounded-xl border border-[#EFE6DC] bg-white">
-                                        {categories.map((cat) => {
-                                            const isEditing = editingCategory?.id === cat.id;
-                                            const visual = getCategoryVisual(cat.name);
-                                            const CatIcon = visual.icon;
+                                </div>
+                                <button
+                                    type="button"
+                                    onClick={() => {
+                                        setCategoryModalOpen(false);
+                                        setEditingCategory(null);
+                                    }}
+                                    aria-label="Tutup jendela kategori"
+                                    className="compact-control flex h-9 w-9 shrink-0 items-center justify-center rounded-xl text-[#7A6250] transition hover:bg-[#EFE6DC] hover:text-[#1A110B]"
+                                >
+                                    <X className="h-5 w-5" aria-hidden="true" />
+                                </button>
+                            </div>
 
-                                            return (
-                                                <div key={cat.id} className="px-3.5 py-2.5">
-                                                    {isEditing ? (
-                                                        <form
-                                                            onSubmit={handleUpdateCategory}
-                                                            className="flex items-center gap-2"
-                                                        >
-                                                            <input
-                                                                type="text"
-                                                                required
-                                                                autoFocus
-                                                                value={editCategoryForm.data.category_name}
-                                                                onChange={(e) =>
-                                                                    editCategoryForm.setData(
-                                                                        'category_name',
-                                                                        e.target.value,
-                                                                    )
-                                                                }
-                                                                className="h-[36px] flex-1 rounded-lg border border-[#8B5A2B] bg-white px-2.5 text-[13px] font-bold text-[#1A110B] outline-none"
-                                                            />
-                                                            <button
-                                                                type="submit"
-                                                                disabled={editCategoryForm.processing}
-                                                                aria-label="Simpan nama kategori"
-                                                                className="compact-control flex h-[36px] w-[36px] items-center justify-center rounded-lg bg-[#16A34A] text-white hover:bg-[#15803D]"
+                            <div className="sidebar-scroll space-y-5 overflow-y-auto px-5 py-5 sm:px-6">
+                                {/* Form Tambah Kategori + Saran Cepat */}
+                                <div className="rounded-2xl border border-[#EFE6DC] bg-[#FCF9F5] p-4">
+                                    <form onSubmit={handleCreateCategory} className="space-y-2">
+                                        <label
+                                            htmlFor="new_category_name"
+                                            className="block text-[12.5px] font-extrabold text-[#2B1C14]"
+                                        >
+                                            Tambah Kategori Baru
+                                        </label>
+                                        <div className="flex gap-2">
+                                            <input
+                                                id="new_category_name"
+                                                type="text"
+                                                required
+                                                value={categoryForm.data.category_name}
+                                                onChange={(e) => categoryForm.setData('category_name', e.target.value)}
+                                                placeholder="Ketik nama kategori, mis. Kopi Literan"
+                                                className="h-[44px] flex-1 rounded-xl border border-[#DFD1C2] bg-white px-3.5 text-[13.5px] font-semibold text-[#1A110B] placeholder-[#9A8472] transition outline-none focus:border-[#8B5A2B] focus:ring-2 focus:ring-[#8B5A2B]/12"
+                                            />
+                                            <button
+                                                type="submit"
+                                                disabled={categoryForm.processing}
+                                                className="compact-control inline-flex h-[44px] shrink-0 items-center gap-1.5 rounded-xl bg-gradient-to-b from-[#9A6535] to-[#7D4F25] px-4 text-[13px] font-extrabold text-white shadow-xs transition hover:from-[#8B5A2B] hover:to-[#6F451E] disabled:opacity-60"
+                                            >
+                                                <Plus className="h-4 w-4" aria-hidden="true" />
+                                                <span>Tambah</span>
+                                            </button>
+                                        </div>
+                                        {categoryForm.errors.category_name && (
+                                            <p className="text-[12px] font-semibold text-[#DC2626]">
+                                                {categoryForm.errors.category_name}
+                                            </p>
+                                        )}
+                                    </form>
+
+                                    {unusedSuggestions.length > 0 && (
+                                        <div className="mt-3 flex flex-wrap items-center gap-1.5">
+                                            <span className="text-[11px] font-bold text-[#856D5B]">Saran cepat:</span>
+                                            {unusedSuggestions.map((label) => (
+                                                <button
+                                                    key={label}
+                                                    type="button"
+                                                    onClick={() => categoryForm.setData('category_name', label)}
+                                                    className="compact-control rounded-full border border-[#E2D4C4] bg-white px-2.5 py-1 text-[11.5px] font-bold text-[#5C4433] transition hover:border-[#8B5A2B] hover:bg-[#FAF1E6] hover:text-[#6F451E]"
+                                                >
+                                                    + {label}
+                                                </button>
+                                            ))}
+                                        </div>
+                                    )}
+                                </div>
+
+                                {/* Daftar Kategori Tersimpan */}
+                                <div>
+                                    <div className="mb-2.5 flex items-center justify-between text-[11.5px] font-extrabold tracking-wider text-[#856D5B] uppercase">
+                                        <span>Kategori Tersimpan</span>
+                                        <span className="tabular-nums">{categories.length} kategori</span>
+                                    </div>
+
+                                    {categories.length === 0 ? (
+                                        <div className="rounded-xl border border-dashed border-[#DFD1C2] bg-[#FCF9F5] px-4 py-8 text-center text-[13px] text-[#7A6250]">
+                                            Belum ada kategori. Tambahkan kategori pertama Anda di atas.
+                                        </div>
+                                    ) : (
+                                        <div className="divide-y divide-[#F3EAE0] overflow-hidden rounded-2xl border border-[#EFE6DC] bg-white">
+                                            {categories.map((cat) => {
+                                                const isEditing = editingCategory?.id === cat.id;
+                                                const visual = getCategoryVisual(cat.name);
+                                                const CatIcon = visual.icon;
+                                                const hasMenus = (cat.menus_count || 0) > 0;
+
+                                                return (
+                                                    <div
+                                                        key={cat.id}
+                                                        className={`px-4 py-3 transition-colors ${
+                                                            isEditing ? 'bg-[#FAF1E6]/70' : 'hover:bg-[#FCF9F5]'
+                                                        }`}
+                                                    >
+                                                        {isEditing ? (
+                                                            <form
+                                                                onSubmit={handleUpdateCategory}
+                                                                className="flex flex-col gap-2 sm:flex-row sm:items-center"
                                                             >
-                                                                <Check className="h-4 w-4" aria-hidden="true" />
-                                                            </button>
-                                                            <button
-                                                                type="button"
-                                                                onClick={() => setEditingCategory(null)}
-                                                                aria-label="Batal ubah kategori"
-                                                                className="compact-control flex h-[36px] w-[36px] items-center justify-center rounded-lg border border-[#DFD1C2] bg-white text-[#7A6250] hover:bg-[#FAF6F0]"
-                                                            >
-                                                                <X className="h-4 w-4" aria-hidden="true" />
-                                                            </button>
-                                                        </form>
-                                                    ) : (
-                                                        <div className="flex items-center justify-between gap-2">
-                                                            <div className="flex min-w-0 items-center gap-2.5">
-                                                                <span
-                                                                    className={`flex h-8 w-8 shrink-0 items-center justify-center rounded-lg border ${visual.iconBox}`}
-                                                                >
-                                                                    <CatIcon className="h-3.5 w-3.5" aria-hidden="true" />
-                                                                </span>
-                                                                <div className="min-w-0">
-                                                                    <div className="truncate text-[13.5px] font-bold text-[#1A110B]">
-                                                                        {cat.name}
-                                                                    </div>
-                                                                    <div className="text-[11px] font-semibold text-[#856D5B] tabular-nums">
-                                                                        {cat.menus_count} menu
+                                                                <input
+                                                                    type="text"
+                                                                    required
+                                                                    autoFocus
+                                                                    value={editCategoryForm.data.category_name}
+                                                                    onChange={(e) =>
+                                                                        editCategoryForm.setData(
+                                                                            'category_name',
+                                                                            e.target.value,
+                                                                        )
+                                                                    }
+                                                                    className="h-[40px] flex-1 rounded-xl border-2 border-[#8B5A2B] bg-white px-3 text-[13.5px] font-bold text-[#1A110B] outline-none"
+                                                                />
+                                                                <div className="flex items-center gap-1.5">
+                                                                    <button
+                                                                        type="submit"
+                                                                        disabled={editCategoryForm.processing}
+                                                                        className="compact-control inline-flex h-[40px] flex-1 items-center justify-center gap-1.5 rounded-xl bg-[#16A34A] px-3.5 text-[12.5px] font-extrabold text-white transition hover:bg-[#15803D] sm:flex-none"
+                                                                    >
+                                                                        <Check className="h-4 w-4" aria-hidden="true" />
+                                                                        <span>Simpan</span>
+                                                                    </button>
+                                                                    <button
+                                                                        type="button"
+                                                                        onClick={() => setEditingCategory(null)}
+                                                                        className="compact-control inline-flex h-[40px] items-center justify-center rounded-xl border border-[#DFD1C2] bg-white px-3 text-[12.5px] font-bold text-[#5C4433] hover:bg-[#FAF6F0]"
+                                                                    >
+                                                                        Batal
+                                                                    </button>
+                                                                </div>
+                                                            </form>
+                                                        ) : (
+                                                            <div className="flex items-center justify-between gap-3">
+                                                                <div className="flex min-w-0 items-center gap-3">
+                                                                    <span
+                                                                        className={`flex h-9 w-9 shrink-0 items-center justify-center rounded-xl border ${visual.iconBox}`}
+                                                                    >
+                                                                        <CatIcon className="h-4 w-4" aria-hidden="true" />
+                                                                    </span>
+                                                                    <div className="min-w-0">
+                                                                        <div className="truncate text-[14px] font-extrabold text-[#1A110B]">
+                                                                            {cat.name}
+                                                                        </div>
+                                                                        <div className="mt-0.5 text-[11.5px] font-semibold text-[#856D5B] tabular-nums">
+                                                                            {hasMenus
+                                                                                ? `Digunakan ${cat.menus_count} menu`
+                                                                                : 'Belum ada menu'}
+                                                                        </div>
                                                                     </div>
                                                                 </div>
-                                                            </div>
 
-                                                            <div className="flex shrink-0 items-center gap-1">
-                                                                <button
-                                                                    type="button"
-                                                                    onClick={() => startEditCategory(cat)}
-                                                                    aria-label={`Ubah kategori ${cat.name}`}
-                                                                    className="compact-control flex h-8 w-8 items-center justify-center rounded-lg border border-[#E5D9CA] bg-[#FCF9F5] text-[#5C4433] transition hover:border-[#8B5A2B] hover:text-[#8B5A2B]"
-                                                                >
-                                                                    <Pencil className="h-3.5 w-3.5" aria-hidden="true" />
-                                                                </button>
-                                                                <button
-                                                                    type="button"
-                                                                    onClick={() => handleDeleteCategory(cat)}
-                                                                    aria-label={`Hapus kategori ${cat.name}`}
-                                                                    className="compact-control flex h-8 w-8 items-center justify-center rounded-lg border border-[#FECACA] bg-white text-[#B91C1C] transition hover:bg-[#FEF2F2]"
-                                                                >
-                                                                    <Trash2 className="h-3.5 w-3.5" aria-hidden="true" />
-                                                                </button>
+                                                                <div className="flex shrink-0 items-center gap-1.5">
+                                                                    <button
+                                                                        type="button"
+                                                                        onClick={() => startEditCategory(cat)}
+                                                                        className="compact-control inline-flex h-[34px] items-center gap-1 rounded-lg border border-[#E2D4C4] bg-[#FCF9F5] px-2.5 text-[12px] font-bold text-[#4A3425] transition hover:border-[#8B5A2B] hover:bg-[#FAF1E6] hover:text-[#6F451E]"
+                                                                    >
+                                                                        <Pencil
+                                                                            className="h-3.5 w-3.5"
+                                                                            aria-hidden="true"
+                                                                        />
+                                                                        <span>Ubah</span>
+                                                                    </button>
+
+                                                                    {hasMenus ? (
+                                                                        <span
+                                                                            title="Pindahkan atau hapus menu di kategori ini terlebih dahulu untuk menghapus kategori"
+                                                                            className="inline-flex h-[34px] items-center rounded-lg border border-[#EFE6DC] bg-[#FAF6F0] px-2.5 text-[11px] font-bold text-[#9A8472]"
+                                                                        >
+                                                                            Terpakai
+                                                                        </span>
+                                                                    ) : (
+                                                                        <button
+                                                                            type="button"
+                                                                            onClick={() => handleDeleteCategory(cat)}
+                                                                            className="compact-control inline-flex h-[34px] items-center gap-1 rounded-lg border border-[#FECACA] bg-white px-2.5 text-[12px] font-bold text-[#B91C1C] transition hover:bg-[#FEF2F2]"
+                                                                        >
+                                                                            <Trash2
+                                                                                className="h-3.5 w-3.5"
+                                                                                aria-hidden="true"
+                                                                            />
+                                                                            <span>Hapus</span>
+                                                                        </button>
+                                                                    )}
+                                                                </div>
                                                             </div>
-                                                        </div>
-                                                    )}
-                                                </div>
-                                            );
-                                        })}
-                                    </div>
-                                )}
+                                                        )}
+                                                    </div>
+                                                );
+                                            })}
+                                        </div>
+                                    )}
+                                </div>
+                            </div>
+
+                            <div className="safe-bottom-bar flex justify-end border-t border-[#EFE6DC] bg-[#FCF9F5] px-5 py-3.5 sm:px-6">
+                                <button
+                                    type="button"
+                                    onClick={() => {
+                                        setCategoryModalOpen(false);
+                                        setEditingCategory(null);
+                                    }}
+                                    className="compact-control h-[40px] rounded-xl border border-[#DFD1C2] bg-white px-5 text-[13px] font-bold text-[#4A3222] transition hover:bg-[#FAF1E6]"
+                                >
+                                    Selesai
+                                </button>
                             </div>
                         </div>
                     </div>
-                </div>
-            )}
+                );
+            })()}
 
-            {/* Modal Tambah / Ubah Menu */}
-            {menuModalOpen && (
-                <div
-                    className="animate-pos-fade fixed inset-0 z-50 flex items-end justify-center bg-[#1A110B]/45 p-0 backdrop-blur-[2px] sm:items-center sm:p-4"
-                    onClick={() => setMenuModalOpen(false)}
-                    role="dialog"
-                    aria-modal="true"
-                    aria-label={editingMenu ? 'Ubah Data Menu' : 'Tambah Menu Baru'}
-                >
+            {/* Modal Tambah / Ubah Menu (2 Kolom Modern dengan Visual Kategori, Preset Harga, Toggle Switch & Pratinjau Kartu Kasir) */}
+            {menuModalOpen && (() => {
+                const selectedCategoryObj =
+                    categories.find((c) => c.id === menuForm.data.category_id) || categories[0] || null;
+                const previewCategoryName = selectedCategoryObj?.name || 'Kategori';
+                const previewVisual = getCategoryVisual(previewCategoryName);
+                const PreviewCatIcon = previewVisual.icon;
+                const previewPriceNumber = Number(menuForm.data.price) || 0;
+                const previewStockQty = Number(menuForm.data.stock_qty) || 0;
+                const previewLowThreshold = Number(menuForm.data.low_stock_threshold) || 0;
+                const previewIsLowStock = menuForm.data.track_stock && previewStockQty <= previewLowThreshold;
+
+                const adjustStockField = (field, delta) => {
+                    const current = Number(menuForm.data[field]) || 0;
+                    const next = Math.max(0, Math.min(999999, current + delta));
+                    menuForm.setData(field, String(next));
+                };
+
+                return (
                     <div
-                        onClick={(e) => e.stopPropagation()}
-                        className="animate-pos-sheet sm:animate-pos-modal flex max-h-[90dvh] w-full flex-col overflow-hidden rounded-t-3xl bg-white shadow-2xl sm:max-w-[500px] sm:rounded-2xl sm:border sm:border-[#E5D9CA]"
+                        className="animate-pos-fade fixed inset-0 z-50 flex items-end justify-center bg-[#1A110B]/45 p-0 backdrop-blur-[2px] sm:items-center sm:p-4"
+                        onClick={() => setMenuModalOpen(false)}
+                        role="dialog"
+                        aria-modal="true"
+                        aria-label={editingMenu ? 'Ubah Data Menu' : 'Tambah Menu Baru'}
                     >
-                        <div className="flex items-center justify-between border-b border-[#EFE6DC] bg-[#FCF9F5] px-5 py-4">
-                            <div>
-                                <h3 className="text-[17px] font-extrabold text-[#1A110B]">
-                                    {editingMenu ? 'Ubah Data Menu' : 'Tambah Menu Baru'}
-                                </h3>
-                                <p className="text-[12px] text-[#7A6250]">
-                                    Lengkapi nama, kategori, dan harga jual Rupiah bulat
-                                </p>
-                            </div>
-                            <button
-                                type="button"
-                                onClick={() => setMenuModalOpen(false)}
-                                aria-label="Tutup jendela menu"
-                                className="compact-control flex h-9 w-9 items-center justify-center rounded-xl text-[#7A6250] hover:bg-[#EFE6DC] hover:text-[#1A110B]"
-                            >
-                                <X className="h-5 w-5" aria-hidden="true" />
-                            </button>
-                        </div>
-
-                        <form onSubmit={handleSaveMenu} className="sidebar-scroll space-y-4 overflow-y-auto px-5 py-4">
-                            <div>
-                                <label htmlFor="menu_name" className="mb-1 block text-[12.5px] font-bold text-[#3D271A]">
-                                    Nama Menu
-                                </label>
-                                <input
-                                    id="menu_name"
-                                    type="text"
-                                    required
-                                    value={menuForm.data.name}
-                                    onChange={(e) => menuForm.setData('name', e.target.value)}
-                                    placeholder="Contoh: Es Kopi Susu Gula Aren"
-                                    className="h-[44px] w-full rounded-xl border border-[#DFD1C2] bg-[#FCF9F5] px-3.5 text-[14px] font-semibold text-[#1A110B] outline-none focus:border-[#8B5A2B] focus:bg-white"
-                                />
-                                {menuForm.errors.name && (
-                                    <p className="mt-1 text-[12px] font-semibold text-[#DC2626]">{menuForm.errors.name}</p>
-                                )}
+                        <div
+                            onClick={(e) => e.stopPropagation()}
+                            className="animate-pos-sheet sm:animate-pos-modal flex max-h-[92dvh] w-full flex-col overflow-hidden rounded-t-3xl bg-white shadow-2xl sm:max-h-[88dvh] sm:max-w-[760px] sm:rounded-2xl sm:border sm:border-[#E5D9CA]"
+                        >
+                            {/* Pegangan Geser HP */}
+                            <div className="flex justify-center bg-[#FCF9F5] pt-2.5 sm:hidden">
+                                <span className="h-1 w-10 rounded-full bg-[#D8C8B6]" aria-hidden="true" />
                             </div>
 
-                            <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
-                                <div>
-                                    <label
-                                        htmlFor="menu_category"
-                                        className="mb-1 block text-[12.5px] font-bold text-[#3D271A]"
-                                    >
-                                        Kategori
-                                    </label>
-                                    <select
-                                        id="menu_category"
-                                        required
-                                        value={menuForm.data.category_id}
-                                        onChange={(e) => menuForm.setData('category_id', e.target.value)}
-                                        className="h-[44px] w-full rounded-xl border border-[#DFD1C2] bg-[#FCF9F5] px-3 text-[13.5px] font-semibold text-[#1A110B] outline-none focus:border-[#8B5A2B] focus:bg-white"
-                                    >
-                                        {categories.map((cat) => (
-                                            <option key={cat.id} value={cat.id}>
-                                                {cat.name}
-                                            </option>
-                                        ))}
-                                    </select>
-                                    {menuForm.errors.category_id && (
-                                        <p className="mt-1 text-[12px] font-semibold text-[#DC2626]">
-                                            {menuForm.errors.category_id}
-                                        </p>
-                                    )}
-                                </div>
-
-                                <div>
-                                    <label
-                                        htmlFor="menu_price"
-                                        className="mb-1 block text-[12.5px] font-bold text-[#3D271A]"
-                                    >
-                                        Harga Jual
-                                    </label>
-                                    <div className="relative">
-                                        <span className="pointer-events-none absolute top-1/2 left-3.5 -translate-y-1/2 text-[13px] font-extrabold text-[#856D5B]">
-                                            Rp
-                                        </span>
-                                        <input
-                                            id="menu_price"
-                                            type="text"
-                                            inputMode="numeric"
-                                            required
-                                            value={formatThousands(menuForm.data.price)}
-                                            onChange={(e) =>
-                                                menuForm.setData('price', e.target.value.replace(/\D/g, '').slice(0, 9))
-                                            }
-                                            placeholder="18.000"
-                                            className="h-[44px] w-full rounded-xl border border-[#DFD1C2] bg-[#FCF9F5] pr-3.5 pl-10 text-[14.5px] font-extrabold tabular-nums text-[#1A110B] outline-none focus:border-[#8B5A2B] focus:bg-white"
-                                        />
-                                    </div>
-                                    {menuForm.errors.price && (
-                                        <p className="mt-1 text-[12px] font-semibold text-[#DC2626]">
-                                            {menuForm.errors.price}
-                                        </p>
-                                    )}
-                                </div>
-                            </div>
-
-                            <label className="flex cursor-pointer items-center justify-between gap-3 rounded-xl border border-[#EFE6DC] bg-[#FCF9F5] px-4 py-3">
-                                <div>
-                                    <div className="text-[13px] font-bold text-[#1A110B]">Tampilkan di Layar Kasir</div>
-                                    <div className="text-[11.5px] text-[#7A6250]">
-                                        Menu aktif dapat langsung dipilih saat transaksi
-                                    </div>
-                                </div>
-                                <input
-                                    type="checkbox"
-                                    checked={menuForm.data.is_active}
-                                    onChange={(e) => menuForm.setData('is_active', e.target.checked)}
-                                    className="h-4.5 w-4.5 rounded accent-[#8B5A2B]"
-                                />
-                            </label>
-
-                            <div className="rounded-xl border border-[#EFE6DC] bg-[#FCF9F5] p-4">
-                                <label className="flex cursor-pointer items-center justify-between gap-3">
+                            {/* Header Berikon */}
+                            <div className="flex items-center justify-between gap-3 border-b border-[#EFE6DC] bg-[#FCF9F5] px-5 py-4 sm:px-6">
+                                <div className="flex items-center gap-3">
+                                    <span className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl border border-[#EEDCC7] bg-[#FAF1E6] text-[#8B5A2B]">
+                                        {editingMenu ? (
+                                            <Pencil className="h-5 w-5" aria-hidden="true" />
+                                        ) : (
+                                            <UtensilsCrossed className="h-5 w-5" aria-hidden="true" />
+                                        )}
+                                    </span>
                                     <div>
-                                        <div className="text-[13px] font-bold text-[#1A110B]">
-                                            Pantau Stok Produk (Opsional)
-                                        </div>
-                                        <div className="text-[11.5px] text-[#7A6250]">
-                                            Stok berkurang otomatis tiap kali menu terjual
-                                        </div>
+                                        <h3 className="text-[17px] font-extrabold text-[#1A110B]">
+                                            {editingMenu ? 'Ubah Data Menu' : 'Tambah Menu Baru'}
+                                        </h3>
+                                        <p className="text-[12px] text-[#7A6250]">
+                                            Atur informasi menu, harga jual, dan tampilan kartu di layar kasir
+                                        </p>
                                     </div>
-                                    <input
-                                        type="checkbox"
-                                        checked={menuForm.data.track_stock}
-                                        onChange={(e) => menuForm.setData('track_stock', e.target.checked)}
-                                        className="h-4.5 w-4.5 rounded accent-[#8B5A2B]"
-                                    />
-                                </label>
-
-                                {menuForm.data.track_stock && (
-                                    <div className="animate-pos-item mt-3 grid grid-cols-2 gap-3 border-t border-[#EAE0D5] pt-3">
-                                        <div>
-                                            <label
-                                                htmlFor="menu_stock_qty"
-                                                className="mb-1 block text-[12px] font-bold text-[#5C4332]"
-                                            >
-                                                Stok Saat Ini
-                                            </label>
-                                            <input
-                                                id="menu_stock_qty"
-                                                type="text"
-                                                inputMode="numeric"
-                                                value={menuForm.data.stock_qty}
-                                                onChange={(e) =>
-                                                    menuForm.setData(
-                                                        'stock_qty',
-                                                        e.target.value.replace(/\D/g, '').slice(0, 6),
-                                                    )
-                                                }
-                                                className="h-[40px] w-full rounded-lg border border-[#D9C8B6] bg-white px-3 text-[13.5px] font-bold tabular-nums outline-none focus:border-[#8B5A2B]"
-                                            />
-                                        </div>
-                                        <div>
-                                            <label
-                                                htmlFor="menu_stock_threshold"
-                                                className="mb-1 block text-[12px] font-bold text-[#5C4332]"
-                                            >
-                                                Batas Menipis
-                                            </label>
-                                            <input
-                                                id="menu_stock_threshold"
-                                                type="text"
-                                                inputMode="numeric"
-                                                value={menuForm.data.low_stock_threshold}
-                                                onChange={(e) =>
-                                                    menuForm.setData(
-                                                        'low_stock_threshold',
-                                                        e.target.value.replace(/\D/g, '').slice(0, 6),
-                                                    )
-                                                }
-                                                className="h-[40px] w-full rounded-lg border border-[#D9C8B6] bg-white px-3 text-[13.5px] font-bold tabular-nums outline-none focus:border-[#8B5A2B]"
-                                            />
-                                        </div>
-                                    </div>
-                                )}
-                            </div>
-
-                            <div className="flex justify-end gap-2.5 border-t border-[#EFE6DC] pt-4">
+                                </div>
                                 <button
                                     type="button"
                                     onClick={() => setMenuModalOpen(false)}
-                                    className="h-[44px] rounded-xl border border-[#DFD1C2] bg-white px-4 text-[13px] font-bold text-[#4A3222] transition hover:bg-[#FAF6F0]"
+                                    aria-label="Tutup jendela menu"
+                                    className="compact-control flex h-9 w-9 shrink-0 items-center justify-center rounded-xl text-[#7A6250] transition hover:bg-[#EFE6DC] hover:text-[#1A110B]"
                                 >
-                                    Batal
-                                </button>
-                                <button
-                                    type="submit"
-                                    disabled={menuForm.processing}
-                                    className="h-[44px] rounded-xl bg-gradient-to-b from-[#9A6535] to-[#7D4F25] px-5 text-[13.5px] font-extrabold text-white shadow-xs transition hover:from-[#8B5A2B] hover:to-[#6F451E] disabled:opacity-60"
-                                >
-                                    {menuForm.processing
-                                        ? 'Menyimpan...'
-                                        : editingMenu
-                                          ? 'Simpan Perubahan'
-                                          : 'Tambahkan Menu'}
+                                    <X className="h-5 w-5" aria-hidden="true" />
                                 </button>
                             </div>
-                        </form>
+
+                            {/* Isi Form 2 Kolom (Kiri Form, Kanan Live Preview POS) */}
+                            <form onSubmit={handleSaveMenu} className="flex min-h-0 flex-1 flex-col">
+                                <div className="sidebar-scroll grid grid-cols-1 gap-6 overflow-y-auto px-5 py-5 sm:px-6 md:grid-cols-12">
+                                    {/* Kolom Kiri (7 col): Input Terstruktur */}
+                                    <div className="space-y-4 md:col-span-7">
+                                        <div>
+                                            <label
+                                                htmlFor="menu_name"
+                                                className="mb-1.5 block text-[12.5px] font-extrabold text-[#2B1C14]"
+                                            >
+                                                Nama Menu
+                                            </label>
+                                            <input
+                                                id="menu_name"
+                                                type="text"
+                                                required
+                                                autoFocus
+                                                value={menuForm.data.name}
+                                                onChange={(e) => menuForm.setData('name', e.target.value)}
+                                                placeholder="Contoh: Es Kopi Susu Gula Aren"
+                                                className="h-[46px] w-full rounded-xl border border-[#DFD1C2] bg-[#FCF9F5] px-3.5 text-[14px] font-semibold text-[#1A110B] placeholder-[#9A8472] transition outline-none focus:border-[#8B5A2B] focus:bg-white focus:ring-2 focus:ring-[#8B5A2B]/12"
+                                            />
+                                            {menuForm.errors.name && (
+                                                <p className="mt-1 text-[12px] font-semibold text-[#DC2626]">
+                                                    {menuForm.errors.name}
+                                                </p>
+                                            )}
+                                        </div>
+
+                                        {/* Pilihan Kategori Visual Pill (Pengganti Dropdown Kaku) */}
+                                        <div>
+                                            <div className="mb-1.5 flex items-center justify-between">
+                                                <span className="text-[12.5px] font-extrabold text-[#2B1C14]">
+                                                    Kategori Menu
+                                                </span>
+                                                <span className="text-[11px] font-semibold text-[#856D5B]">
+                                                    Pilih salah satu
+                                                </span>
+                                            </div>
+                                            <div className="flex flex-wrap gap-2">
+                                                {categories.map((cat) => {
+                                                    const selected = menuForm.data.category_id === cat.id;
+                                                    const visual = getCategoryVisual(cat.name);
+                                                    const CatIcon = visual.icon;
+
+                                                    return (
+                                                        <button
+                                                            key={cat.id}
+                                                            type="button"
+                                                            onClick={() => menuForm.setData('category_id', cat.id)}
+                                                            className={`compact-control inline-flex h-[38px] items-center gap-2 rounded-xl border px-3 text-[12.5px] font-bold transition-all ${
+                                                                selected
+                                                                    ? 'border-[#8B5A2B] bg-[#FAF1E6] text-[#6F451E] shadow-2xs ring-2 ring-[#8B5A2B]/20'
+                                                                    : 'border-[#E5D9CA] bg-white text-[#4A3425] hover:border-[#C7A27E] hover:bg-[#FCF9F5]'
+                                                            }`}
+                                                        >
+                                                            <CatIcon
+                                                                className={`h-3.5 w-3.5 ${
+                                                                    selected ? 'text-[#8B5A2B]' : 'text-[#8D735F]'
+                                                                }`}
+                                                                aria-hidden="true"
+                                                            />
+                                                            <span>{cat.name}</span>
+                                                            {selected && (
+                                                                <Check
+                                                                    className="h-3.5 w-3.5 text-[#8B5A2B]"
+                                                                    aria-hidden="true"
+                                                                />
+                                                            )}
+                                                        </button>
+                                                    );
+                                                })}
+                                            </div>
+                                            {menuForm.errors.category_id && (
+                                                <p className="mt-1 text-[12px] font-semibold text-[#DC2626]">
+                                                    {menuForm.errors.category_id}
+                                                </p>
+                                            )}
+                                        </div>
+
+                                        {/* Harga Jual + Preset Harga Cepat */}
+                                        <div>
+                                            <label
+                                                htmlFor="menu_price"
+                                                className="mb-1.5 block text-[12.5px] font-extrabold text-[#2B1C14]"
+                                            >
+                                                Harga Jual (Rupiah Bulat)
+                                            </label>
+                                            <div className="relative">
+                                                <span className="pointer-events-none absolute top-1/2 left-4 -translate-y-1/2 text-[15px] font-extrabold text-[#856D5B]">
+                                                    Rp
+                                                </span>
+                                                <input
+                                                    id="menu_price"
+                                                    type="text"
+                                                    inputMode="numeric"
+                                                    required
+                                                    value={formatThousands(menuForm.data.price)}
+                                                    onChange={(e) =>
+                                                        menuForm.setData(
+                                                            'price',
+                                                            e.target.value.replace(/\D/g, '').slice(0, 9),
+                                                        )
+                                                    }
+                                                    placeholder="18.000"
+                                                    className="h-[48px] w-full rounded-xl border border-[#DFD1C2] bg-[#FCF9F5] pr-4 pl-11 text-[18px] font-extrabold tabular-nums text-[#1A110B] placeholder-[#B09B88] transition outline-none focus:border-[#8B5A2B] focus:bg-white focus:ring-2 focus:ring-[#8B5A2B]/12"
+                                                />
+                                            </div>
+                                            <div className="mt-2 flex flex-wrap gap-1.5">
+                                                {QUICK_PRICE_PRESETS.map((preset) => {
+                                                    const active = previewPriceNumber === preset;
+                                                    return (
+                                                        <button
+                                                            key={preset}
+                                                            type="button"
+                                                            onClick={() => menuForm.setData('price', String(preset))}
+                                                            className={`compact-control rounded-lg border px-2.5 py-1 text-[11.5px] font-bold tabular-nums transition ${
+                                                                active
+                                                                    ? 'border-[#8B5A2B] bg-[#8B5A2B] text-white'
+                                                                    : 'border-[#E5D9CA] bg-[#FCF9F5] text-[#5C4433] hover:border-[#C7A27E] hover:bg-[#FAF1E6]'
+                                                            }`}
+                                                        >
+                                                            {formatRupiah(preset)}
+                                                        </button>
+                                                    );
+                                                })}
+                                            </div>
+                                            {menuForm.errors.price && (
+                                                <p className="mt-1 text-[12px] font-semibold text-[#DC2626]">
+                                                    {menuForm.errors.price}
+                                                </p>
+                                            )}
+                                        </div>
+
+                                        {/* Saklar Tampilan & Pemantauan Stok Modern */}
+                                        <div className="divide-y divide-[#EFE6DC] rounded-2xl border border-[#EFE6DC] bg-[#FCF9F5]">
+                                            <div className="flex items-center justify-between gap-3 px-4 py-3">
+                                                <div>
+                                                    <div className="text-[13px] font-extrabold text-[#1A110B]">
+                                                        Tampilkan di Layar Kasir
+                                                    </div>
+                                                    <div className="text-[11.5px] text-[#7A6250]">
+                                                        Langsung tersedia untuk dipilih saat transaksi
+                                                    </div>
+                                                </div>
+                                                <button
+                                                    type="button"
+                                                    role="switch"
+                                                    aria-checked={menuForm.data.is_active}
+                                                    onClick={() => menuForm.setData('is_active', !menuForm.data.is_active)}
+                                                    className={`compact-control relative inline-flex h-6 w-11 shrink-0 items-center rounded-full transition-colors ${
+                                                        menuForm.data.is_active ? 'bg-[#16A34A]' : 'bg-[#D6C7B8]'
+                                                    }`}
+                                                >
+                                                    <span
+                                                        className={`inline-block h-4.5 w-4.5 transform rounded-full bg-white shadow-xs transition-transform ${
+                                                            menuForm.data.is_active ? 'translate-x-5.5' : 'translate-x-1'
+                                                        }`}
+                                                    />
+                                                </button>
+                                            </div>
+
+                                            <div className="px-4 py-3">
+                                                <div className="flex items-center justify-between gap-3">
+                                                    <div>
+                                                        <div className="text-[13px] font-extrabold text-[#1A110B]">
+                                                            Pantau Stok Produk
+                                                        </div>
+                                                        <div className="text-[11.5px] text-[#7A6250]">
+                                                            Otomatis berkurang saat terjual &amp; beri tanda menipis
+                                                        </div>
+                                                    </div>
+                                                    <button
+                                                        type="button"
+                                                        role="switch"
+                                                        aria-checked={menuForm.data.track_stock}
+                                                        onClick={() =>
+                                                            menuForm.setData('track_stock', !menuForm.data.track_stock)
+                                                        }
+                                                        className={`compact-control relative inline-flex h-6 w-11 shrink-0 items-center rounded-full transition-colors ${
+                                                            menuForm.data.track_stock ? 'bg-[#8B5A2B]' : 'bg-[#D6C7B8]'
+                                                        }`}
+                                                    >
+                                                        <span
+                                                            className={`inline-block h-4.5 w-4.5 transform rounded-full bg-white shadow-xs transition-transform ${
+                                                                menuForm.data.track_stock
+                                                                    ? 'translate-x-5.5'
+                                                                    : 'translate-x-1'
+                                                            }`}
+                                                        />
+                                                    </button>
+                                                </div>
+
+                                                {menuForm.data.track_stock && (
+                                                    <div className="animate-pos-item mt-3 grid grid-cols-2 gap-3 border-t border-[#EAE0D5] pt-3">
+                                                        <div>
+                                                            <label
+                                                                htmlFor="menu_stock_qty"
+                                                                className="mb-1 block text-[11.5px] font-bold text-[#5C4332]"
+                                                            >
+                                                                Stok Saat Ini
+                                                            </label>
+                                                            <div className="flex items-center overflow-hidden rounded-xl border border-[#DFD1C2] bg-white">
+                                                                <button
+                                                                    type="button"
+                                                                    onClick={() => adjustStockField('stock_qty', -1)}
+                                                                    aria-label="Kurangi stok"
+                                                                    className="compact-control flex h-[38px] w-9 items-center justify-center text-[#6F451E] hover:bg-[#FAF1E6]"
+                                                                >
+                                                                    <Minus className="h-3.5 w-3.5" aria-hidden="true" />
+                                                                </button>
+                                                                <input
+                                                                    id="menu_stock_qty"
+                                                                    type="text"
+                                                                    inputMode="numeric"
+                                                                    value={menuForm.data.stock_qty}
+                                                                    onChange={(e) =>
+                                                                        menuForm.setData(
+                                                                            'stock_qty',
+                                                                            e.target.value.replace(/\D/g, '').slice(0, 6),
+                                                                        )
+                                                                    }
+                                                                    className="h-[38px] w-full min-w-0 border-x border-[#EFE6DC] text-center text-[13.5px] font-extrabold tabular-nums text-[#1A110B] outline-none"
+                                                                />
+                                                                <button
+                                                                    type="button"
+                                                                    onClick={() => adjustStockField('stock_qty', 1)}
+                                                                    aria-label="Tambah stok"
+                                                                    className="compact-control flex h-[38px] w-9 items-center justify-center text-[#6F451E] hover:bg-[#FAF1E6]"
+                                                                >
+                                                                    <Plus className="h-3.5 w-3.5" aria-hidden="true" />
+                                                                </button>
+                                                            </div>
+                                                        </div>
+
+                                                        <div>
+                                                            <label
+                                                                htmlFor="menu_stock_threshold"
+                                                                className="mb-1 block text-[11.5px] font-bold text-[#5C4332]"
+                                                            >
+                                                                Batas Menipis
+                                                            </label>
+                                                            <div className="flex items-center overflow-hidden rounded-xl border border-[#DFD1C2] bg-white">
+                                                                <button
+                                                                    type="button"
+                                                                    onClick={() =>
+                                                                        adjustStockField('low_stock_threshold', -1)
+                                                                    }
+                                                                    aria-label="Kurangi batas menipis"
+                                                                    className="compact-control flex h-[38px] w-9 items-center justify-center text-[#6F451E] hover:bg-[#FAF1E6]"
+                                                                >
+                                                                    <Minus className="h-3.5 w-3.5" aria-hidden="true" />
+                                                                </button>
+                                                                <input
+                                                                    id="menu_stock_threshold"
+                                                                    type="text"
+                                                                    inputMode="numeric"
+                                                                    value={menuForm.data.low_stock_threshold}
+                                                                    onChange={(e) =>
+                                                                        menuForm.setData(
+                                                                            'low_stock_threshold',
+                                                                            e.target.value.replace(/\D/g, '').slice(0, 6),
+                                                                        )
+                                                                    }
+                                                                    className="h-[38px] w-full min-w-0 border-x border-[#EFE6DC] text-center text-[13.5px] font-extrabold tabular-nums text-[#1A110B] outline-none"
+                                                                />
+                                                                <button
+                                                                    type="button"
+                                                                    onClick={() =>
+                                                                        adjustStockField('low_stock_threshold', 1)
+                                                                    }
+                                                                    aria-label="Tambah batas menipis"
+                                                                    className="compact-control flex h-[38px] w-9 items-center justify-center text-[#6F451E] hover:bg-[#FAF1E6]"
+                                                                >
+                                                                    <Plus className="h-3.5 w-3.5" aria-hidden="true" />
+                                                                </button>
+                                                            </div>
+                                                        </div>
+                                                    </div>
+                                                )}
+                                            </div>
+                                        </div>
+                                    </div>
+
+                                    {/* Kolom Kanan (5 col): Pratinjau Kartu Kasir Live */}
+                                    <div className="md:col-span-5">
+                                        <div className="flex h-full flex-col justify-between rounded-2xl border border-[#EAE0D5] bg-[#FAF6F0] p-4">
+                                            <div>
+                                                <div className="mb-3 flex items-center justify-between">
+                                                    <span className="text-[11px] font-extrabold tracking-wider text-[#7A6250] uppercase">
+                                                        Pratinjau di Layar Kasir
+                                                    </span>
+                                                    <span
+                                                        className={`rounded-full px-2 py-0.5 text-[10.5px] font-extrabold ${
+                                                            menuForm.data.is_active
+                                                                ? 'bg-[#DCFCE7] text-[#15803D]'
+                                                                : 'bg-[#EFE6DC] text-[#7A6250]'
+                                                        }`}
+                                                    >
+                                                        {menuForm.data.is_active ? 'Aktif' : 'Nonaktif'}
+                                                    </span>
+                                                </div>
+
+                                                {/* Replika Kartu Menu POS */}
+                                                <div
+                                                    className={`rounded-2xl border border-[#E5D9CA] bg-white p-4 shadow-sm transition-opacity ${
+                                                        menuForm.data.is_active ? '' : 'opacity-55'
+                                                    }`}
+                                                >
+                                                    <div className="flex items-start justify-between gap-2">
+                                                        <span
+                                                            className={`flex h-11 w-11 items-center justify-center rounded-xl border ${previewVisual.iconBox}`}
+                                                        >
+                                                            <PreviewCatIcon className="h-5 w-5" aria-hidden="true" />
+                                                        </span>
+                                                        <span
+                                                            className={`rounded-full border px-2.5 py-0.5 text-[10.5px] font-bold ${previewVisual.badge}`}
+                                                        >
+                                                            {previewCategoryName}
+                                                        </span>
+                                                    </div>
+
+                                                    <div className="mt-3.5 min-h-[42px]">
+                                                        <div className="line-clamp-2 text-[15px] leading-snug font-extrabold text-[#1A110B]">
+                                                            {menuForm.data.name.trim() || 'Nama Menu Baru'}
+                                                        </div>
+                                                        {menuForm.data.track_stock && (
+                                                            <div
+                                                                className={`mt-1 text-[11px] font-bold tabular-nums ${
+                                                                    previewIsLowStock
+                                                                        ? 'text-[#B45309]'
+                                                                        : 'text-[#7A6250]'
+                                                                }`}
+                                                            >
+                                                                Stok tersedia: {previewStockQty}
+                                                                {previewIsLowStock ? ' · Menipis' : ''}
+                                                            </div>
+                                                        )}
+                                                    </div>
+
+                                                    <div className="mt-3 flex items-center justify-between border-t border-[#F3EAE0] pt-3">
+                                                        <span className="text-[17px] font-extrabold tabular-nums text-[#8B5A2B]">
+                                                            {formatRupiah(previewPriceNumber)}
+                                                        </span>
+                                                        <span className="inline-flex h-8 w-8 items-center justify-center rounded-xl bg-[#FAF1E6] text-[#8B5A2B]">
+                                                            <Plus className="h-4 w-4" aria-hidden="true" />
+                                                        </span>
+                                                    </div>
+                                                </div>
+                                            </div>
+
+                                            <div className="mt-4 space-y-1.5 rounded-xl border border-[#EAE0D5] bg-white/80 p-3 text-[11.5px] text-[#6E5644]">
+                                                <div className="flex items-center justify-between">
+                                                    <span>Status Kasir</span>
+                                                    <strong className="font-extrabold text-[#1A110B]">
+                                                        {menuForm.data.is_active ? 'Tampil di POS' : 'Disembunyikan'}
+                                                    </strong>
+                                                </div>
+                                                <div className="flex items-center justify-between">
+                                                    <span>Pemantauan Stok</span>
+                                                    <strong className="font-extrabold text-[#1A110B] tabular-nums">
+                                                        {menuForm.data.track_stock
+                                                            ? `${previewStockQty} unit`
+                                                            : 'Tanpa batas'}
+                                                    </strong>
+                                                </div>
+                                            </div>
+                                        </div>
+                                    </div>
+                                </div>
+
+                                {/* Footer Aksi Bersih */}
+                                <div className="safe-bottom-bar flex items-center justify-end gap-2.5 border-t border-[#EFE6DC] bg-[#FCF9F5] px-5 py-4 sm:px-6">
+                                    <button
+                                        type="button"
+                                        onClick={() => setMenuModalOpen(false)}
+                                        className="h-[44px] rounded-xl border border-[#DFD1C2] bg-white px-5 text-[13px] font-bold text-[#4A3222] transition hover:bg-[#FAF1E6]"
+                                    >
+                                        Batal
+                                    </button>
+                                    <button
+                                        type="submit"
+                                        disabled={menuForm.processing}
+                                        className="inline-flex h-[44px] items-center gap-2 rounded-xl bg-gradient-to-b from-[#9A6535] to-[#7D4F25] px-6 text-[13.5px] font-extrabold text-white shadow-xs transition hover:from-[#8B5A2B] hover:to-[#6F451E] disabled:opacity-60"
+                                    >
+                                        <Check className="h-4 w-4" aria-hidden="true" />
+                                        <span>
+                                            {menuForm.processing
+                                                ? 'Menyimpan...'
+                                                : editingMenu
+                                                  ? 'Simpan Perubahan'
+                                                  : 'Tambahkan Menu'}
+                                        </span>
+                                    </button>
+                                </div>
+                            </form>
+                        </div>
                     </div>
-                </div>
-            )}
+                );
+            })()}
         </AppLayout>
     );
 }
