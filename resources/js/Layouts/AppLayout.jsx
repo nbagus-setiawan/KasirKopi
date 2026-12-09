@@ -210,9 +210,11 @@ export default function AppLayout({
                     {
                         key: 'ekspor',
                         label: 'Ekspor Data',
+                        href: '/ekspor',
                         featureName: 'Ekspor Data (CSV, XML, XLSX)',
                         requiredPlan: 'starter',
-                        built: false,
+                        built: true,
+                        enforcePlanLock: true,
                     },
                 ],
             },

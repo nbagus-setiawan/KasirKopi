@@ -1,3 +1,4 @@
+import { useEffect, useRef, useState } from 'react';
 import { Head, Link, router, usePage } from '@inertiajs/react';
 import {
     ArrowDownRight,
@@ -8,11 +9,15 @@ import {
     BarChart3,
     Calendar,
     CheckCircle2,
+    ChevronDown,
     ChevronLeft,
     ChevronRight,
     Clock,
     CreditCard,
     Download,
+    FileCode2,
+    FileSpreadsheet,
+    FileText,
     Lock,
     ReceiptText,
     ShoppingBag,
@@ -22,7 +27,7 @@ import {
 import { HourlySalesBarChart, PaymentDonutChart } from '../../../Components/DashboardCharts';
 import AppLayout from '../../../Layouts/AppLayout';
 import { formatRupiah } from '../../../utils/format';
-import { kasirSwal, showLockedFeatureAlert } from '../../../utils/swal';
+import { kasirToast, showLockedFeatureAlert } from '../../../utils/swal';
 
 function formatCompactRp(value) {
     const num = Number(value) || 0;
@@ -39,8 +44,22 @@ function formatCompactRp(value) {
 export default function DailyReport({ report, todayDate, yesterdayDate }) {
     const { auth } = usePage().props;
     const currentPlan = String(auth?.outlet?.subscription_plan || 'pemula').toLowerCase();
-    const currentPlanLabel = currentPlan === 'bisnis' ? 'Bisnis' : currentPlan === 'starter' ? 'Starter' : 'Pemula';
     const hasStarterAccess = currentPlan === 'starter' || currentPlan === 'bisnis';
+    const [exportMenuOpen, setExportMenuOpen] = useState(false);
+    const exportMenuRef = useRef(null);
+
+    useEffect(() => {
+        if (!exportMenuOpen) {
+            return undefined;
+        }
+        const handleClickOutside = (event) => {
+            if (exportMenuRef.current && !exportMenuRef.current.contains(event.target)) {
+                setExportMenuOpen(false);
+            }
+        };
+        document.addEventListener('mousedown', handleClickOutside);
+        return () => document.removeEventListener('mousedown', handleClickOutside);
+    }, [exportMenuOpen]);
 
     const {
         summary,
@@ -50,15 +69,24 @@ export default function DailyReport({ report, todayDate, yesterdayDate }) {
         peak_hour: peakHour = null,
     } = report;
 
-    const handleExportClick = () => {
+    const handleDownloadReport = (format) => {
+        setExportMenuOpen(false);
+        kasirToast.fire({
+            icon: 'success',
+            iconColor: '#15803D',
+            title: `Mengunduh laporan harian (${format.toUpperCase()})...`,
+        });
+        const params = new URLSearchParams({
+            dataset: 'daily_report',
+            format,
+            report_date: report.date,
+        });
+        window.location.href = `/ekspor/unduh?${params.toString()}`;
+    };
+
+    const handleExportButtonClick = () => {
         if (hasStarterAccess) {
-            kasirSwal.fire({
-                icon: 'info',
-                iconColor: '#8B5A2B',
-                title: 'Ekspor Data (CSV, XML, XLSX)',
-                text: `Fitur ini sudah termasuk dalam Paket ${currentPlanLabel} Anda dan sedang disiapkan pada pembaruan berikutnya.`,
-                confirmButtonText: 'Mengerti',
-            });
+            setExportMenuOpen((prev) => !prev);
             return;
         }
 
@@ -108,23 +136,66 @@ export default function DailyReport({ report, todayDate, yesterdayDate }) {
                         <span className="sm:hidden">Riwayat</span>
                     </Link>
 
-                    <button
-                        type="button"
-                        onClick={handleExportClick}
-                        className={`compact-control inline-flex h-[40px] items-center gap-1.5 rounded-xl border border-[#DFD1C2] bg-white px-3.5 text-[12.5px] font-bold shadow-2xs transition ${
-                            hasStarterAccess
-                                ? 'text-[#4A3222] hover:border-[#C7A27E] hover:bg-[#FAF1E6]'
-                                : 'text-[#6E5644] hover:bg-[#FAF6F0]'
-                        }`}
-                    >
-                        {hasStarterAccess ? (
-                            <Download className="h-4 w-4 text-[#8B5A2B]" aria-hidden="true" />
-                        ) : (
-                            <Lock className="h-3.5 w-3.5 text-[#8B5A2B]" aria-hidden="true" />
+                    <div className="relative" ref={exportMenuRef}>
+                        <button
+                            type="button"
+                            onClick={handleExportButtonClick}
+                            className={`compact-control inline-flex h-[40px] items-center gap-1.5 rounded-xl border border-[#DFD1C2] bg-white px-3.5 text-[12.5px] font-bold shadow-2xs transition ${
+                                hasStarterAccess
+                                    ? 'text-[#4A3222] hover:border-[#C7A27E] hover:bg-[#FAF1E6]'
+                                    : 'text-[#6E5644] hover:bg-[#FAF6F0]'
+                            }`}
+                        >
+                            {hasStarterAccess ? (
+                                <Download className="h-4 w-4 text-[#8B5A2B]" aria-hidden="true" />
+                            ) : (
+                                <Lock className="h-3.5 w-3.5 text-[#8B5A2B]" aria-hidden="true" />
+                            )}
+                            <span className="hidden sm:inline">Ekspor Data</span>
+                            <span className="sm:hidden">Ekspor</span>
+                            {hasStarterAccess && (
+                                <ChevronDown className="h-3.5 w-3.5 text-[#8B7564]" aria-hidden="true" />
+                            )}
+                        </button>
+
+                        {hasStarterAccess && exportMenuOpen && (
+                            <div className="absolute right-0 z-30 mt-2 w-[230px] overflow-hidden rounded-xl border border-[#E5D9CA] bg-white p-1.5 shadow-xl">
+                                <button
+                                    type="button"
+                                    onClick={() => handleDownloadReport('xlsx')}
+                                    className="compact-control flex w-full items-center gap-2.5 rounded-lg px-3 py-2 text-left text-[12.5px] font-bold text-[#1A110B] transition hover:bg-[#FAF1E6]"
+                                >
+                                    <FileSpreadsheet className="h-4 w-4 text-[#15803D]" aria-hidden="true" />
+                                    <span>Unduh Excel (.xlsx)</span>
+                                </button>
+                                <button
+                                    type="button"
+                                    onClick={() => handleDownloadReport('csv')}
+                                    className="compact-control flex w-full items-center gap-2.5 rounded-lg px-3 py-2 text-left text-[12.5px] font-bold text-[#1A110B] transition hover:bg-[#FAF1E6]"
+                                >
+                                    <FileText className="h-4 w-4 text-[#8B5A2B]" aria-hidden="true" />
+                                    <span>Unduh CSV (.csv)</span>
+                                </button>
+                                <button
+                                    type="button"
+                                    onClick={() => handleDownloadReport('xml')}
+                                    className="compact-control flex w-full items-center gap-2.5 rounded-lg px-3 py-2 text-left text-[12.5px] font-bold text-[#1A110B] transition hover:bg-[#FAF1E6]"
+                                >
+                                    <FileCode2 className="h-4 w-4 text-[#1D4ED8]" aria-hidden="true" />
+                                    <span>Unduh XML (.xml)</span>
+                                </button>
+                                <div className="my-1 border-t border-[#EFE6DC]" />
+                                <Link
+                                    href="/ekspor"
+                                    onClick={() => setExportMenuOpen(false)}
+                                    className="compact-control flex w-full items-center justify-between rounded-lg px-3 py-2 text-[12px] font-extrabold text-[#8B5A2B] transition hover:bg-[#FAF1E6]"
+                                >
+                                    <span>Buka Pusat Ekspor</span>
+                                    <ArrowRight className="h-3.5 w-3.5" aria-hidden="true" />
+                                </Link>
+                            </div>
                         )}
-                        <span className="hidden sm:inline">Ekspor Data</span>
-                        <span className="sm:hidden">Ekspor</span>
-                    </button>
+                    </div>
                 </div>
             }
         >
