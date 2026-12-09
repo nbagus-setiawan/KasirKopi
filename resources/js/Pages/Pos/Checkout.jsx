@@ -375,92 +375,71 @@ export default function PosCheckout({ paymentAccounts = [] }) {
                     </div>
                 </div>
 
-                {/* Tata Letak 2 Kolom Lebar Penuh & Tinggi Sejajar */}
-                <div className="grid grid-cols-1 gap-6 lg:grid-cols-12 lg:items-stretch">
-                    {/* KOLOM KIRI (5 col): Nota Pesanan Berkarakter + Ubah Jumlah Cepat */}
-                    <section className="flex flex-col overflow-hidden rounded-2xl border border-[#E5D9CA] bg-white shadow-2xs lg:col-span-5">
-                        {/* Banner Sorotan Total Tagihan */}
-                        <div className="border-b border-[#E8DACA] bg-gradient-to-br from-[#FCF7EF] via-[#F9EFE3] to-[#F3E4D2] px-5 py-5">
-                            <div className="flex items-start justify-between gap-3">
-                                <div>
-                                    <div className="text-[11px] font-extrabold tracking-wider text-[#8B5A2B] uppercase">
-                                        Total Tagihan
-                                    </div>
-                                    <div className="mt-1 text-[32px] leading-none font-extrabold tracking-tight tabular-nums text-[#1A110B]">
-                                        {formatRupiah(totalAmount)}
-                                    </div>
-                                    <div className="mt-2 flex items-center gap-2 text-[12px] font-semibold text-[#6E5644] tabular-nums">
-                                        <span>{totalItems} item pesanan</span>
-                                        {discountAmount > 0 && (
-                                            <span className="rounded-full bg-[#DCFCE7] px-2 py-0.5 text-[10.5px] font-extrabold text-[#15803D]">
-                                                Hemat {formatRupiah(discountAmount)}
-                                            </span>
-                                        )}
-                                    </div>
-                                </div>
+                {/* Tata Letak 2 Kolom Rapi & Proporsional (4:8 di Desktop Lebar) */}
+                <div className="grid grid-cols-1 gap-6 lg:grid-cols-12 lg:items-start">
+                    {/* KOLOM KIRI (4 col di xl): Kartu Nota Pesanan Ringkas & Rapat */}
+                    <section className="overflow-hidden rounded-2xl border border-[#E5D9CA] bg-white shadow-2xs lg:col-span-5 xl:col-span-4">
+                        {/* Header Ringkas Nota */}
+                        <div className="flex flex-wrap items-center justify-between gap-2 border-b border-[#E8DACA] bg-gradient-to-r from-[#FCF7EF] to-[#F6ECE0] px-4 py-3.5 sm:px-5">
+                            <div>
+                                <h2 className="text-[15px] font-extrabold text-[#1A110B]">Rincian Pesanan</h2>
+                                <p className="text-[11.5px] font-semibold text-[#7A6250] tabular-nums">
+                                    {totalItems} item dipilih
+                                </p>
+                            </div>
 
-                                <div className="inline-flex rounded-xl border border-[#E2D0BC] bg-white/85 p-1 shadow-2xs">
-                                    <button
-                                        type="button"
-                                        onClick={() => setOrderType('dine_in')}
-                                        className={`compact-control inline-flex h-[32px] items-center gap-1 rounded-lg px-2.5 text-[11.5px] font-bold transition ${
-                                            orderType === 'dine_in'
-                                                ? 'bg-[#8B5A2B] text-white shadow-2xs'
-                                                : 'text-[#5C4332] hover:text-[#1A110B]'
-                                        }`}
-                                    >
-                                        <UtensilsCrossed className="h-3 w-3" aria-hidden="true" />
-                                        <span>Dine In</span>
-                                    </button>
-                                    <button
-                                        type="button"
-                                        onClick={() => setOrderType('take_away')}
-                                        className={`compact-control inline-flex h-[32px] items-center gap-1 rounded-lg px-2.5 text-[11.5px] font-bold transition ${
-                                            orderType === 'take_away'
-                                                ? 'bg-[#8B5A2B] text-white shadow-2xs'
-                                                : 'text-[#5C4332] hover:text-[#1A110B]'
-                                        }`}
-                                    >
-                                        <ShoppingBag className="h-3 w-3" aria-hidden="true" />
-                                        <span>Take Away</span>
-                                    </button>
-                                </div>
+                            <div className="inline-flex rounded-xl border border-[#E2D0BC] bg-white/90 p-0.5 shadow-2xs">
+                                <button
+                                    type="button"
+                                    onClick={() => setOrderType('dine_in')}
+                                    className={`compact-control inline-flex h-[30px] items-center gap-1 rounded-lg px-2.5 text-[11px] font-bold transition ${
+                                        orderType === 'dine_in'
+                                            ? 'bg-[#8B5A2B] text-white shadow-2xs'
+                                            : 'text-[#5C4332] hover:text-[#1A110B]'
+                                    }`}
+                                >
+                                    <UtensilsCrossed className="h-3 w-3" aria-hidden="true" />
+                                    <span>Dine In</span>
+                                </button>
+                                <button
+                                    type="button"
+                                    onClick={() => setOrderType('take_away')}
+                                    className={`compact-control inline-flex h-[30px] items-center gap-1 rounded-lg px-2.5 text-[11px] font-bold transition ${
+                                        orderType === 'take_away'
+                                            ? 'bg-[#8B5A2B] text-white shadow-2xs'
+                                            : 'text-[#5C4332] hover:text-[#1A110B]'
+                                    }`}
+                                >
+                                    <ShoppingBag className="h-3 w-3" aria-hidden="true" />
+                                    <span>Take Away</span>
+                                </button>
                             </div>
                         </div>
 
-                        {/* Daftar Item Pesanan (Dengan Kontrol Cepat - / +) */}
-                        <div className="sidebar-scroll flex-1 overflow-y-auto px-5 py-4">
-                            <div className="mb-2.5 flex items-center justify-between">
-                                <span className="text-[11px] font-extrabold tracking-wider text-[#856D5B] uppercase">
-                                    Rincian Menu
-                                </span>
-                                <span className="text-[11px] font-semibold text-[#856D5B]">
-                                    Sesuaikan jumlah bila perlu
-                                </span>
-                            </div>
-
+                        {/* Daftar Item Pesanan (Rapat Alami, Tanpa Ruang Kosong Melar) */}
+                        <div className="sidebar-scroll max-h-[290px] overflow-y-auto px-4 py-3 sm:px-5">
                             <div className="divide-y divide-[#F3EAE0]">
                                 {cart.map((item) => (
                                     <div
                                         key={item.menu_id}
-                                        className="flex items-center justify-between gap-3 py-3 first:pt-1"
+                                        className="flex items-center justify-between gap-2.5 py-2.5 first:pt-0.5"
                                     >
                                         <div className="flex min-w-0 items-start gap-2.5">
                                             <span className="mt-0.5 flex h-8 w-8 shrink-0 items-center justify-center rounded-xl bg-[#FAF1E6] text-[#8B5A2B]">
                                                 <Coffee className="h-4 w-4" aria-hidden="true" />
                                             </span>
                                             <div className="min-w-0">
-                                                <div className="truncate text-[13.5px] font-extrabold text-[#1A110B]">
+                                                <div className="truncate text-[13px] font-extrabold text-[#1A110B]">
                                                     {item.name}
                                                 </div>
-                                                <div className="text-[11.5px] font-medium text-[#856D5B] tabular-nums">
-                                                    {formatRupiah(item.price)} / item
+                                                <div className="text-[11px] font-medium text-[#856D5B] tabular-nums">
+                                                    {formatRupiah(item.price)}
                                                     {item.notes ? ` · ${item.notes}` : ''}
                                                 </div>
                                             </div>
                                         </div>
 
-                                        <div className="flex shrink-0 items-center gap-2.5">
+                                        <div className="flex shrink-0 items-center gap-2">
                                             <div className="inline-flex items-center gap-0.5 rounded-lg border border-[#E5D9CA] bg-[#FAF6F1] p-0.5">
                                                 <button
                                                     type="button"
@@ -470,7 +449,7 @@ export default function PosCheckout({ paymentAccounts = [] }) {
                                                 >
                                                     <Minus className="h-3 w-3" aria-hidden="true" />
                                                 </button>
-                                                <span className="min-w-[22px] text-center text-[12px] font-extrabold tabular-nums text-[#1A110B]">
+                                                <span className="min-w-[20px] text-center text-[12px] font-extrabold tabular-nums text-[#1A110B]">
                                                     {item.qty}
                                                 </span>
                                                 <button
@@ -483,17 +462,25 @@ export default function PosCheckout({ paymentAccounts = [] }) {
                                                 </button>
                                             </div>
 
-                                            <div className="min-w-[74px] text-right text-[13.5px] font-extrabold tabular-nums text-[#1A110B]">
+                                            <div className="min-w-[68px] text-right text-[13px] font-extrabold tabular-nums text-[#1A110B]">
                                                 {formatRupiah(item.price * item.qty)}
                                             </div>
                                         </div>
                                     </div>
                                 ))}
                             </div>
+
+                            <Link
+                                href="/kasir"
+                                className="compact-control mt-3 flex h-[36px] w-full items-center justify-center gap-1.5 rounded-xl border border-dashed border-[#D8C6B4] bg-[#FCF9F5] text-[12px] font-bold text-[#6F451E] transition hover:border-[#8B5A2B] hover:bg-[#FAF1E6]"
+                            >
+                                <Plus className="h-3.5 w-3.5" aria-hidden="true" />
+                                <span>Tambah Menu Lain</span>
+                            </Link>
                         </div>
 
                         {/* Baris Penyesuaian: Diskon, Member & Poin, Voucher + Ringkasan Bawah */}
-                        <div className="mt-auto border-t border-[#EFE6DC] bg-[#FCF9F5]">
+                        <div className="border-t border-[#EFE6DC] bg-[#FCF9F5]">
                             <div className="divide-y divide-[#EFE6DC] px-5">
                                 {allowDiscount && (
                                     <div className="py-3">
@@ -598,7 +585,7 @@ export default function PosCheckout({ paymentAccounts = [] }) {
                                 </button>
                             </div>
 
-                            <div className="border-t border-[#E6DACB] bg-white px-5 py-4 text-[13px] tabular-nums">
+                            <div className="border-t border-[#E6DACB] bg-gradient-to-b from-white to-[#FCF8F2] px-5 py-4 text-[13px] tabular-nums">
                                 <div className="flex justify-between text-[#7A6250]">
                                     <span>Subtotal ({totalItems} item)</span>
                                     <span className="font-semibold text-[#2B1C14]">{formatRupiah(subtotalAmount)}</span>
@@ -613,9 +600,9 @@ export default function PosCheckout({ paymentAccounts = [] }) {
                                         <span>-{formatRupiah(discountAmount)}</span>
                                     </div>
                                 )}
-                                <div className="mt-2.5 flex items-baseline justify-between border-t border-dashed border-[#DFD0BE] pt-2.5">
-                                    <span className="text-[14px] font-extrabold text-[#1A110B]">Total Bayar</span>
-                                    <span className="text-[20px] font-extrabold text-[#8B5A2B]">
+                                <div className="mt-3 flex items-baseline justify-between border-t border-dashed border-[#DFD0BE] pt-3">
+                                    <span className="text-[14px] font-extrabold text-[#1A110B]">Total Tagihan</span>
+                                    <span className="text-[26px] font-extrabold tracking-tight text-[#8B5A2B]">
                                         {formatRupiah(totalAmount)}
                                     </span>
                                 </div>
@@ -623,8 +610,8 @@ export default function PosCheckout({ paymentAccounts = [] }) {
                         </div>
                     </section>
 
-                    {/* KOLOM KANAN (7 col): Terminal Pembayaran Terpadu */}
-                    <section className="flex flex-col overflow-hidden rounded-2xl border border-[#E5D9CA] bg-white shadow-2xs lg:col-span-7">
+                    {/* KOLOM KANAN (8 col di xl): Terminal Pembayaran Terpadu */}
+                    <section className="flex flex-col overflow-hidden rounded-2xl border border-[#E5D9CA] bg-white shadow-2xs lg:col-span-7 xl:col-span-8">
                         {/* 4 Tab Metode Pembayaran */}
                         <div className="border-b border-[#EFE6DC] bg-[#FCF9F5] p-3.5 sm:px-6 sm:py-4">
                             <div className="grid grid-cols-2 gap-1.5 rounded-xl bg-[#EFE6DC] p-1 sm:grid-cols-4">
