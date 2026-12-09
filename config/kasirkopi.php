@@ -53,8 +53,6 @@ return [
         'ekspor',
         'stok',
         'kasir-akun',
-        'toko-online',
-        'pesanan-antar',
         'struk',
         'aktivasi-akun',
     ],

@@ -50,7 +50,7 @@ Sebagian besar aplikasi kasir terlalu rumit untuk kedai kopi skala 1 outlet, lam
 | Paket | Biaya | Pengguna | Fokus Utama |
 | :--- | :--- | :--- | :--- |
 | **Pemula** | Gratis selamanya | 1 Owner | Kasir POS, Tunai/QRIS/Transfer, Struk 58 mm & WhatsApp, Kelola Menu, Riwayat & Void |
-| **Starter** | Rp150.000/bulan *(diskon 10% bulan pertama)* | 1 Owner + 2 Kasir | Laporan harian, Diskon transaksi, Shift kasir, Stok produk opsional, Ekspor/Impor, Link Toko Online & Pesanan Antar |
+| **Starter** | Rp150.000/bulan *(diskon 10% bulan pertama)* | 1 Owner + 2 Kasir | Laporan harian, Diskon transaksi, Shift kasir, Stok produk opsional, Ekspor/Impor, & Chat Admin |
 | **Bisnis** | Rp250.000/bulan *(diskon 15% bulan pertama)* | 1 Owner + 10 Kasir | Laporan lengkap & profit (HPP), Member & Poin pelanggan, Kitchen Display System (KDS), Dukungan prioritas |
 
 ---
@@ -72,7 +72,7 @@ Sebagian besar aplikasi kasir terlalu rumit untuk kedai kopi skala 1 outlet, lam
 - **Fase 1 · Tahap 1 (Sedang Berjalan — MVP Web):** Autentikasi & pendaftaran 3 langkah, Dashboard Owner, Kelola Menu & Kategori, Layar Kasir POS, Pembayaran Tunai/QRIS/Transfer, Struk 58 mm & WhatsApp, Riwayat & Void Owner, Laporan Harian, Pengaturan Outlet, dan Kelola Akun Kasir.
 - **Fase 2 (Aplikasi Android):** React Native menggunakan API Laravel yang sama, kunci harian PIN 6 digit, antrean transaksi offline SQLite, dan cetak langsung printer thermal Bluetooth.
 - **Tahap 2:** Diskon transaksi, impor/ekspor CSV/XML/XLSX, logo struk, stok produk opsional, shift kasir, dan Pusat Bantuan.
-- **Tahap 3 & 4:** Harga modal/HPP, member & poin, link toko online (`kasirkopi.com/nama-outlet`) & pesanan antar, sistem langganan otomatis dengan Bot Telegram Admin, serta Kitchen Display System (KDS).
+- **Tahap 3 & 4:** Harga modal/HPP, member & poin, sistem langganan otomatis dengan Bot Telegram Admin, serta Kitchen Display System (KDS).
 
 ---
 

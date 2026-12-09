@@ -34,7 +34,7 @@ const PLAN_HIGHLIGHTS = {
         '1 Pemilik + Akun Kasir karyawan',
         'Diskon transaksi & logo di struk 58 mm',
         'Laporan harian, stok opsional, & shift kasir',
-        'Link toko online, ekspor/impor, & chat admin',
+        'Ekspor/impor data (CSV, XML, XLSX) & chat admin',
     ],
     bisnis: [
         '1 Pemilik + hingga 10 Akun Kasir',

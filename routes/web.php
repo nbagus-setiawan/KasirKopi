@@ -9,10 +9,8 @@ use App\Http\Controllers\ExportController;
 use App\Http\Controllers\HelpCenterController;
 use App\Http\Controllers\MenuImportController;
 use App\Http\Controllers\MenuManagementController;
-use App\Http\Controllers\OnlineStoreController;
 use App\Http\Controllers\OutletSettingController;
 use App\Http\Controllers\PosController;
-use App\Http\Controllers\PublicStorefrontController;
 use App\Http\Controllers\ReportController;
 use App\Http\Controllers\ShiftController;
 use App\Http\Controllers\StockController;
@@ -67,14 +65,11 @@ Route::middleware('auth')->group(function () {
         Route::get('/bantuan', [HelpCenterController::class, 'index'])->name('help.index');
         Route::post('/bantuan/masukan', [HelpCenterController::class, 'storeFeedback'])->name('help.feedback.store');
 
-        // Shift Kasir & Pesanan Antar Online (Paket Starter & Bisnis)
+        // Shift Kasir (Paket Starter & Bisnis)
         Route::middleware('plan:starter')->group(function () {
             Route::get('/shift', [ShiftController::class, 'index'])->name('shifts.index');
             Route::post('/shift/buka', [ShiftController::class, 'open'])->name('shifts.open');
             Route::post('/shift/{shift}/tutup', [ShiftController::class, 'close'])->name('shifts.close');
-
-            Route::get('/toko-online', [OnlineStoreController::class, 'index'])->name('online-store.index');
-            Route::post('/toko-online/pesanan/{order}/status', [OnlineStoreController::class, 'updateOrderStatus'])->name('online-store.orders.status');
         });
     });
 
@@ -84,7 +79,7 @@ Route::middleware('auth')->group(function () {
         Route::post('/riwayat/{transaction}/void', [TransactionHistoryController::class, 'void'])->name('transactions.void');
         Route::get('/laporan', [ReportController::class, 'daily'])->name('reports.index');
 
-        // Fitur Paket Starter & Bisnis: Ekspor Data, Impor Menu, & Pengaturan Toko Online
+        // Fitur Paket Starter & Bisnis: Ekspor Data & Impor Menu
         Route::middleware('plan:starter')->group(function () {
             Route::get('/ekspor', [ExportController::class, 'index'])->name('exports.index');
             Route::get('/ekspor/unduh', [ExportController::class, 'download'])->name('exports.download');
@@ -93,17 +88,6 @@ Route::middleware('auth')->group(function () {
             Route::get('/menu/impor/template/{format}', [MenuImportController::class, 'downloadTemplate'])->name('menus.import.template');
             Route::post('/menu/impor/pratinjau', [MenuImportController::class, 'preview'])->name('menus.import.preview');
             Route::post('/menu/impor/simpan', [MenuImportController::class, 'store'])->name('menus.import.store');
-
-            Route::patch('/toko-online/status', [OnlineStoreController::class, 'toggleStatus'])->name('online-store.status.toggle');
-            Route::patch('/toko-online/pengaturan', [OnlineStoreController::class, 'updateSettings'])->name('online-store.settings.update');
-            Route::patch('/toko-online/lokasi', [OnlineStoreController::class, 'updateLocation'])->name('online-store.location.update');
-            Route::post('/toko-online/zona', [OnlineStoreController::class, 'storeZone'])->name('online-store.zones.store');
-            Route::patch('/toko-online/zona/{zone}', [OnlineStoreController::class, 'updateZone'])->name('online-store.zones.update');
-            Route::post('/toko-online/zona/deteksi', [OnlineStoreController::class, 'discoverZones'])->name('online-store.zones.discover');
-            Route::post('/toko-online/zona/simpan-banyak', [OnlineStoreController::class, 'bulkStoreZones'])->name('online-store.zones.bulk-store');
-            Route::delete('/toko-online/zona/{zone}', [OnlineStoreController::class, 'destroyZone'])->name('online-store.zones.destroy');
-            Route::get('/toko-online/cari-lokasi', [OnlineStoreController::class, 'geocode'])->name('online-store.geocode');
-            Route::get('/toko-online/alamat-koordinat', [OnlineStoreController::class, 'reverseGeocode'])->name('online-store.reverse-geocode');
         });
 
         // Kelola Akun Kasir
@@ -143,23 +127,3 @@ Route::middleware('auth')->group(function () {
         Route::delete('/pengaturan/rekening/{account}', [OutletSettingController::class, 'destroyPaymentAccount'])->name('settings.accounts.destroy');
     });
 });
-
-// Halaman Toko Online Publik per Outlet (Bagian 9 & 14 PRD — diletakkan paling bawah agar tidak bentrok dengan rute sistem)
-Route::get('/{outletSlug}', [PublicStorefrontController::class, 'show'])
-    ->where('outletSlug', '[a-z0-9-]+')
-    ->name('storefront.show');
-Route::get('/{outletSlug}/cari-lokasi', [PublicStorefrontController::class, 'geocode'])
-    ->where('outletSlug', '[a-z0-9-]+')
-    ->name('storefront.geocode');
-Route::get('/{outletSlug}/alamat-koordinat', [PublicStorefrontController::class, 'reverseGeocode'])
-    ->where('outletSlug', '[a-z0-9-]+')
-    ->name('storefront.reverse-geocode');
-Route::post('/{outletSlug}/pesan', [PublicStorefrontController::class, 'storeOrder'])
-    ->where('outletSlug', '[a-z0-9-]+')
-    ->name('storefront.order');
-Route::get('/{outletSlug}/pesanan/{orderCode}', [PublicStorefrontController::class, 'showOrderStatus'])
-    ->where('outletSlug', '[a-z0-9-]+')
-    ->name('storefront.order.status');
-Route::get('/{outletSlug}/pesanan/{orderCode}/cek', [PublicStorefrontController::class, 'checkOrderStatus'])
-    ->where('outletSlug', '[a-z0-9-]+')
-    ->name('storefront.order.status.check');

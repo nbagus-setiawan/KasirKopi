@@ -58,7 +58,7 @@ export function showPackagesInfoAlert({ currentPlan = 'pemula' } = {}) {
                         <strong style="font-size:14px;color:#23140C;">Starter · Rp150.000/bulan</strong>
                         ${badge('starter')}
                     </div>
-                    <p style="margin:4px 0 0;font-size:12px;color:#6E5746;">1 Owner + kasir · Diskon transaksi, logo & footer struk, laporan harian, stok produk, shift kasir, impor/ekspor data, toko online & pesan antar, chat admin.</p>
+                    <p style="margin:4px 0 0;font-size:12px;color:#6E5746;">1 Owner + kasir · Diskon transaksi, logo &amp; footer struk, laporan harian, stok produk, shift kasir, impor/ekspor data, chat admin.</p>
                 </div>
                 <div style="border:1px solid ${activeKey === 'bisnis' ? '#8B5A2B' : '#EAE0D5'};border-radius:12px;padding:12px 14px;background:${activeKey === 'bisnis' ? '#FCF8F3' : '#FFFFFF'};">
                     <div style="display:flex;justify-content:space-between;align-items:center;gap:8px;">

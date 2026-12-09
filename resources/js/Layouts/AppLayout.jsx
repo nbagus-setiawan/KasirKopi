@@ -66,7 +66,6 @@ export default function AppLayout({
     const outlet = auth?.outlet;
     const lowStockCount = auth?.low_stock_count || 0;
     const hasOpenShift = Boolean(auth?.has_open_shift);
-    const pendingOnlineOrdersCount = auth?.pending_online_orders_count || 0;
     const isOwner = user?.role === 'owner';
     const isKasir = user?.role === 'kasir';
 
@@ -225,20 +224,10 @@ export default function AppLayout({
                 ],
             },
             {
-                key: 'toko-pelanggan',
-                label: 'Toko & Pelanggan',
+                key: 'pelanggan-promo',
+                label: 'Pelanggan & Promo',
                 icon: ShoppingBag,
                 items: [
-                    {
-                        key: 'toko-online',
-                        label: 'Toko Online & Antar',
-                        href: '/toko-online',
-                        featureName: 'Link Toko Online & Pesanan Antar',
-                        requiredPlan: 'starter',
-                        built: true,
-                        enforcePlanLock: true,
-                        badgeCount: pendingOnlineOrdersCount,
-                    },
                     {
                         key: 'member',
                         label: 'Member & Poin',
@@ -287,7 +276,7 @@ export default function AppLayout({
                 ],
             },
         ],
-        [lowStockCount, hasOpenShift, pendingOnlineOrdersCount],
+        [lowStockCount, hasOpenShift],
     );
 
     const kasirGroups = useMemo(
@@ -319,20 +308,10 @@ export default function AppLayout({
                 ],
             },
             {
-                key: 'toko-pelanggan',
-                label: 'Pesanan & Member',
+                key: 'pelanggan-promo',
+                label: 'Pelanggan & Member',
                 icon: ShoppingBag,
                 items: [
-                    {
-                        key: 'toko-online',
-                        label: 'Pesanan Antar',
-                        href: '/toko-online',
-                        featureName: 'Pesanan Antar dari Toko Online',
-                        requiredPlan: 'starter',
-                        built: true,
-                        enforcePlanLock: true,
-                        badgeCount: pendingOnlineOrdersCount,
-                    },
                     {
                         key: 'member',
                         label: 'Member & Poin',
@@ -349,7 +328,7 @@ export default function AppLayout({
                 items: [{ key: 'bantuan', label: 'Pusat Bantuan', href: '/bantuan', requiredPlan: 'pemula', built: true }],
             },
         ],
-        [hasOpenShift, pendingOnlineOrdersCount],
+        [hasOpenShift],
     );
 
     const navGroups = isOwner ? ownerGroups : kasirGroups;

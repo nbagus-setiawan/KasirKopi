@@ -15,8 +15,6 @@ class Outlet extends Model
         'name',
         'slug',
         'address',
-        'latitude',
-        'longitude',
         'timezone',
         'qris_image_path',
         'receipt_logo_path',
@@ -25,40 +23,14 @@ class Outlet extends Model
         'max_discount_percent',
         'subscription_plan',
         'subscription_expires_at',
-        'online_store_enabled',
-        'online_store_whatsapp',
-        'online_store_description',
-        'delivery_fee_mode',
-        'delivery_flat_fee',
-        'delivery_max_radius_km',
-        'delivery_base_fee',
-        'delivery_per_km_fee',
-        'free_delivery_min_order',
-        'online_order_fee_type',
-        'online_order_fee_value',
-        'online_allow_cod',
-        'online_allow_transfer',
-        'online_allow_qris',
     ];
 
     protected function casts(): array
     {
         return [
-            'latitude' => 'float',
-            'longitude' => 'float',
             'allow_discount' => 'boolean',
             'max_discount_percent' => 'integer',
             'subscription_expires_at' => 'datetime',
-            'online_store_enabled' => 'boolean',
-            'delivery_flat_fee' => 'integer',
-            'delivery_max_radius_km' => 'float',
-            'delivery_base_fee' => 'integer',
-            'delivery_per_km_fee' => 'integer',
-            'free_delivery_min_order' => 'integer',
-            'online_order_fee_value' => 'integer',
-            'online_allow_cod' => 'boolean',
-            'online_allow_transfer' => 'boolean',
-            'online_allow_qris' => 'boolean',
         ];
     }
 
@@ -100,16 +72,6 @@ class Outlet extends Model
     public function shifts(): HasMany
     {
         return $this->hasMany(CashierShift::class);
-    }
-
-    public function deliveryZones(): HasMany
-    {
-        return $this->hasMany(DeliveryZone::class)->orderBy('sort_order')->orderBy('name');
-    }
-
-    public function onlineOrders(): HasMany
-    {
-        return $this->hasMany(OnlineOrder::class);
     }
 
     public function hasPlanAtLeast(string $requiredPlan): bool

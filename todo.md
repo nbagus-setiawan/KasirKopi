@@ -41,7 +41,7 @@ Dokumen ini membagi seluruh tugas pengembangan berdasarkan 3 peran pengguna (**O
 - [x] **Dashboard Owner & Navigasi Lengkap**
   - [x] Ringkasan hari ini: total omzet bersih (tanpa transaksi batal), jumlah transaksi selesai, rincian metode bayar (Tunai, QRIS, Transfer), dan 5 menu terlaris
   - [x] Daftar transaksi terbaru hari ini
-  - [x] Sidebar/navigasi adaptif (Desktop, Tablet, HP) memuat menu Tahap 1 dan menu fitur paket lanjutan (Diskon, Stok, Shift, Toko Online, Member) berikon gembok SVG
+  - [x] Sidebar/navigasi adaptif (Desktop, Tablet, HP) memuat menu Tahap 1 dan menu fitur paket lanjutan (Diskon, Stok, Shift, Member) berikon gembok SVG
   - [x] Popup SweetAlert2 "Fitur terkunci" saat menu bergembok ditekan (menampilkan paket terendah yang mendukung + tombol Lihat Paket & Nanti saja)
 - [x] **Kelola Menu & Kategori**
   - [x] Tambah, ubah, dan hapus kategori menu (validasi nama kategori per outlet)
@@ -70,11 +70,11 @@ Dokumen ini membagi seluruh tugas pengembangan berdasarkan 3 peran pengguna (**O
 ### B. Peta Jalan Owner (Setelah Tahap 1 Selesai)
 
 - [x] `[Tahap 2A]` Aturan diskon (nominal/persen), logo pada struk 58 mm, serta stok produk & pengingat stok menipis (opsional)
-- [ ] `[Tahap 2B]` Laporan shift kasir (buka/tutup kas & selisih kas)
-- [ ] `[Tahap 2C]` Ekspor/impor menu & data (CSV, XML, XLSX) serta Pusat Bantuan (FAQ & kirim masukan)
+- [x] `[Tahap 2B]` Laporan shift kasir (buka/tutup kas & selisih kas)
+- [x] `[Tahap 2C]` Ekspor/impor menu & data (CSV, XML, XLSX) serta Pusat Bantuan (FAQ & kirim masukan)
 - [ ] `[Fase 2 · Android]` Masuk & buka kunci aplikasi dengan PIN 6 digit, reset PIN via OTP, serta pairing printer thermal Bluetooth (ESC/POS)
-- [ ] `[Tahap 3]` Harga modal & laporan profit/HPP (Bisnis), data member & aturan poin (Bisnis), link toko online (`kasirkopi.com/nama-outlet`) dengan validasi nama cadangan sistem, pengaturan tarif ongkir & biaya order, pilih paket langganan (Starter/Bisnis) + transfer kode unik 3 digit + unggah bukti pembayaran, dan chat dengan Admin
-- [ ] `[Tahap 4]` Laporan lanjutan (mingguan, bulanan, per kasir, per menu, profit lengkap) dan penyesuaian lanjutan pesanan antar
+- [ ] `[Tahap 3]` Harga modal & laporan profit/HPP (Bisnis), data member & aturan poin (Bisnis), pilih paket langganan (Starter/Bisnis) + transfer kode unik 3 digit + unggah bukti pembayaran, dan chat dengan Admin
+- [ ] `[Tahap 4]` Laporan lanjutan (mingguan, bulanan, per kasir, per menu, profit lengkap)
 
 ---
 
@@ -108,9 +108,9 @@ Dokumen ini membagi seluruh tugas pengembangan berdasarkan 3 peran pengguna (**O
 ### B. Peta Jalan Kasir (Setelah Tahap 1 Selesai)
 
 - [x] `[Tahap 2A]` Terapkan diskon transaksi (nominal atau persen) saat pembayaran di layar kasir
-- [ ] `[Tahap 2B]` Buka/tutup shift kasir dan hitung selisih kas
+- [x] `[Tahap 2B]` Buka/tutup shift kasir dan hitung selisih kas
 - [ ] `[Fase 2 · Android]` Kunci harian dengan PIN 6 digit, simpan transaksi ke antrean lokal SQLite saat sinyal putus, sinkronisasi otomatis ke server saat internet kembali, dan cetak langsung ke printer thermal Bluetooth (ESC/POS)
-- [ ] `[Tahap 3]` Pilih atau daftarkan member (nama & nomor HP) di kasir, tukar poin, serta terima dan proses pesanan antar dari link toko online (`Diterima` -> `Diproses` -> `Diantar` -> `Selesai`)
+- [ ] `[Tahap 3]` Pilih atau daftarkan member (nama & nomor HP) di kasir dan tukar poin
 - [ ] `[Tahap 4]` Tampilan Kitchen Display System (KDS) untuk antrean dapur/barista
 
 ---

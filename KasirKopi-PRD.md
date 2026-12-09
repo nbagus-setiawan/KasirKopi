@@ -25,11 +25,11 @@ Model bisnis: tiga paket, yaitu Pemula (gratis), Starter, dan Bisnis (bulanan). 
 **Bukan tujuan MVP**
 
 - QRIS dinamis dan payment gateway
-- Integrasi GoFood/GrabFood/ShopeeFood (tidak dipakai; diganti pesanan antar lewat link toko online)
+- Integrasi GoFood/GrabFood/ShopeeFood
 - Stok produk, harga modal, dan HPP
 - Kitchen Display System (KDS)
 - Poin pelanggan dan membership
-- Multi-outlet, link toko online, dan pesanan antar (Tahap 3)
+- Multi-outlet (Tahap 3)
 - Penagihan otomatis, penguncian fitur per paket, dan role Admin (Tahap 3)
 
 ## 3. Target Pengguna
@@ -106,7 +106,7 @@ Perangkat target: browser di tablet, HP, atau PC (Fase 1), dan tablet atau HP An
 - **ItemTransaksi:** id, transaksi, menu, nama (salinan), harga (salinan), jumlah, catatan
 - **PengaturanOutlet:** nama outlet, alamat, gambar QRIS, rekening transfer (bank/e-wallet, nomor, nama pemilik), logo dan teks footer struk
 - **Langganan dan Tagihan:** paket, masa berlaku, nominal, kode unik, tujuan transfer, bukti pembayaran, status.
-- **Member dan PesananAntar (Tahap 3):** nomor HP, poin, alamat, ongkir, biaya order, status pesanan.
+- **Member (Tahap 3):** nomor HP, nama, poin, riwayat belanja.
 
 Catatan: nama dan harga menu disalin ke ItemTransaksi supaya laporan lama tidak berubah saat harga menu diedit.
 
@@ -159,9 +159,6 @@ Pengguna bebas memakai web atau aplikasi Android di semua paket. Fitur stok bers
 | Shift kasir (buka/tutup kas, selisih kas) | Terkunci | Ya | Ya |
 | Web (full online) dan aplikasi Android (opsional) | Ya | Ya | Ya |
 | Tahan gangguan sinyal (aplikasi Android): transaksi diantre lalu dikirim saat online | Ya | Ya | Ya |
-| **Toko online** |  |  |  |
-| Link toko online (kasirkopi.com/nama-outlet) | Terkunci | Ya | Ya |
-| Pesanan antar, ongkir diatur owner, biaya order | Terkunci | Ya | Ya |
 | **Pelanggan** |  |  |  |
 | Member per outlet: daftar pelanggan, poin, tukar poin, riwayat belanja | Terkunci | Terkunci | Ya |
 | Voucher dan promo | Terkunci | Terkunci | Ya (usulan) |
@@ -201,22 +198,12 @@ Tahap menunjukkan urutan fitur, sedangkan Fase menunjukkan platform: Fase 1 adal
 | --- | --- | --- |
 | 1 (MVP) | Daftar 3 langkah; buat dan atur akun kasir; kelola menu dan kategori; profil outlet dan gambar QRIS; lihat riwayat transaksi; void oleh owner; laporan harian; atur printer Bluetooth | Login email dan password (PIN di aplikasi Android); layar kasir dan keranjang; bayar tunai; bayar QRIS statis; bayar transfer; struk (tampil, WhatsApp, dan cetak printer Bluetooth); riwayat transaksi sendiri (tanpa void) |
 | 2 | Aturan diskon; ekspor/impor CSV, XML, dan XLSX; logo struk; stok produk dengan pengingat stok menipis; Pusat Bantuan (FAQ dan kirim masukan); backup cloud (sinkron satu arah); laporan shift | Pakai diskon; buka/tutup shift dan hitung selisih kas |
-| 3 | Harga modal per produk dan HPP; data member dan poin; atur link toko online, tarif ongkir, dan pesanan antar; atur paket langganan Starter/Bisnis; chat dengan admin | Pilih member di kasir; tukar poin; terima dan proses pesanan antar dari link toko online |
-| 4 | Laporan lanjutan (profit, per kasir); penyesuaian pesanan antar | Kitchen Display System (KDS) |
+| 3 | Harga modal per produk dan HPP; data member dan poin; atur paket langganan Starter/Bisnis; chat dengan admin | Pilih member di kasir; tukar poin |
+| 4 | Laporan lanjutan (profit, per kasir) | Kitchen Display System (KDS) |
 
 ### Member dan poin (Tahap 3)
 
 Poin menempel ke member. Member didaftarkan dengan nama dan nomor HP (nomor HP sebagai ID). Di kasir cukup mengetik nomor HP; jika belum terdaftar, kasir mendaftarkannya saat itu juga.
-
-### Link toko online dan pesanan antar (Tahap 3)
-
-Setiap kafe punya halaman katalog pesan online dengan link unik (contoh: kasirkopi.com/namakafe). Link ini tampil di dashboard owner supaya mudah disalin dan dibagikan lewat WhatsApp atau bio Instagram.
-
-- Pelanggan membuka link, memilih menu, mengisi nama, nomor HP, dan alamat, lalu mengirim pesanan.
-- Owner memilih sendiri cara menghitung ongkir di pengaturan: tarif tetap, per jarak (tarif dasar + tarif per km), per zona/area (misalnya per kelurahan), ongkir manual yang dikonfirmasi lewat WhatsApp, atau gratis ongkir di atas minimal belanja. Owner juga bisa mengatur jarak maksimal pengantaran.
-- Pembayaran: bayar di tempat (COD) atau transfer/QRIS statis dengan unggah bukti. Konfirmasi manual oleh kasir; tanpa payment gateway. Pesanan online bisa dikenai biaya order (bukan pajak) yang nominal atau persennya diatur owner; pesanan di kasir tidak dikenai biaya ini.
-- Pesanan masuk ke aplikasi kasir sebagai tipe "Antar" dengan status: diterima, diproses, diantar, selesai.
-- Fitur ini butuh server online. Layanan peta/geocoding hanya dibutuhkan untuk mode ongkir per jarak, sehingga mode tarif tetap, per zona, dan manual bisa dirilis lebih dulu. Ongkir per jarak memakai Google Routes: berbayar setelah kuota gratis 10.000 permintaan per bulan (sekitar $5 per 1.000 permintaan berikutnya), dan butuh penagihan aktif di akun Google Cloud.
 
 ### Online tetapi tetap bisa offline (offline-first dan sinkronisasi)
 
@@ -224,7 +211,7 @@ Semua transaksi disimpan dulu di database perangkat. Saat internet tersedia, apl
 
 - Web (Fase 1, mulai Tahap 1): full online, data langsung disimpan di server, tanpa mode offline.
 - Aplikasi Android (Fase 2): transaksi disimpan di perangkat dulu, lalu dikirim ke server saat internet ada (satu arah, perangkat ke server).
-- Tahap 3: server juga mengirim perubahan ke aplikasi (menu, harga, dan pesanan dari link toko online), sehingga sinkronisasi berjalan dua arah.
+- Tahap 3: server juga mengirim perubahan ke aplikasi (menu, harga, dan data member), sehingga sinkronisasi berjalan dua arah.
 
 ## 10. Rencana Kerja Tahap 1 Versi Web (±10 Hari)
 
@@ -310,13 +297,6 @@ Berlaku untuk PIN dan password (kata "PIN" diganti "password" saat yang salah ad
 - Uang disimpan sebagai bilangan bulat (rupiah), bukan angka desimal.
 - Semua tabel memakai ID unik (UUID) agar sinkronisasi di Tahap 2–3 tidak merombak database.
 - Waktu disimpan dalam UTC dan ditampilkan dalam waktu setempat.
-
-### Alamat link toko online
-
-- Setiap outlet mendapat alamat kasirkopi.com/nama-outlet (berbentuk path, seperti link undangan digital). Laravel membaca nama outlet dari alamat untuk menampilkan katalog outlet yang tepat.
-- Cukup satu sertifikat SSL biasa untuk kasirkopi.com. Tidak butuh wildcard DNS atau SSL wildcard, jadi hosting biasa pun bisa dipakai.
-- Nama outlet di link dibuat otomatis dari nama outlet (huruf kecil, spasi menjadi tanda hubung) dan harus unik. Nama tertentu dicadangkan dan tidak boleh dipakai outlet, supaya tidak bentrok dengan halaman sistem, misalnya admin, api, login, daftar, logout, dashboard, app, mail, dan www.
-- Fitur ini tersedia di paket Starter dan Bisnis.
 
 ## 15. Role Admin dan Konfirmasi Pembayaran
 

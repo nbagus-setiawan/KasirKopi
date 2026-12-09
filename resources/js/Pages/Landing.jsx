@@ -125,11 +125,11 @@ const FEATURE_CARDS = [
         tabKey: 'laporan',
     },
     {
-        title: 'Toko Online, Member & KDS',
+        title: 'Member, Profit (HPP) & KDS',
         description:
-            'Saat kedai berkembang, buka shift kasir, link toko online pesan antar, program member & poin pelanggan, laporan profit (HPP), hingga layar dapur (KDS).',
+            'Saat kedai berkembang, buka shift kasir, program member & poin pelanggan, laporan profit bersih (HPP), voucher promo, hingga layar dapur (KDS).',
         image: '/images/landing/feature-online.jpg',
-        imageAlt: 'Suasana kedai kopi modern yang melayani pelanggan di tempat dan pesan antar',
+        imageAlt: 'Suasana kedai kopi modern dengan operasional kasir dan dapur terkoordinasi',
         tag: 'Starter & Bisnis',
         href: '#modul',
         tabKey: 'toko',
@@ -199,10 +199,10 @@ const HOTSPOTS = [
     },
     {
         id: 'tumbuh',
-        label: 'Toko Online & KDS',
+        label: 'Member & KDS',
         position: 'top-[30%] right-[8%]',
-        title: 'Toko Online, Member & KDS',
-        description: 'Terima pesanan antar lewat link kedai sendiri, kelola member & poin, hingga Kitchen Display System.',
+        title: 'Member, Profit & KDS',
+        description: 'Kelola member & poin pelanggan, analisa harga modal (HPP), voucher promo, hingga Kitchen Display System.',
         plan: 'Starter & Bisnis',
     },
 ];
@@ -266,17 +266,17 @@ const MODULE_TABS = [
     },
     {
         key: 'toko',
-        label: 'Toko Online & Member',
+        label: 'Member & KDS',
         icon: ShoppingBag,
         image: '/images/landing/feature-online.jpg',
-        title: 'Perluas jangkauan pelanggan tanpa potongan aplikasi pesan antar',
+        title: 'Tingkatkan pelanggan setia dan kecepatan layanan bar & dapur',
         points: [
-            'Link toko online khusus kedai (kasirkopi.com/nama-outlet) siap dibagikan ke bio',
-            'Pesanan antar dengan pengaturan ongkir dan biaya order milik kafe sendiri',
-            'Program member pelanggan dengan nomor HP, kumpul poin, tukar poin, dan voucher',
-            'Kitchen Display System (KDS) dan laporan profit bersih (HPP) untuk kafe ramai',
+            'Program member pelanggan dengan nomor HP, kumpul poin, dan penukaran poin di kasir',
+            'Voucher promo dan potongan khusus untuk menarik kunjungan ulang pelanggan',
+            'Harga modal produk (HPP) dan laporan profit bersih per menu maupun periode',
+            'Kitchen Display System (KDS) agar pesanan dari kasir langsung tampil di layar dapur',
         ],
-        badge: 'Starter & Bisnis',
+        badge: 'Paket Bisnis',
     },
     {
         key: 'platform',
@@ -354,7 +354,7 @@ const PACKAGES = [
             'Logo outlet & teks ucapan di struk 58 mm',
             'Laporan harian & ekspor data (CSV, XML, XLSX)',
             'Stok produk opsional + pengingat menipis',
-            'Shift kasir, impor menu, toko online & chat admin',
+            'Shift kasir, impor menu massal, & chat admin',
         ],
     },
     {
@@ -407,7 +407,6 @@ const COMPARISON_ROWS = [
     { feature: 'Diskon transaksi & logo di kepala struk', pemula: false, starter: true, bisnis: true },
     { feature: 'Stok produk opsional & pengingat menipis', pemula: false, starter: true, bisnis: true },
     { feature: 'Laporan harian, shift kasir, & impor/ekspor data', pemula: false, starter: true, bisnis: true },
-    { feature: 'Link toko online & pesanan antar', pemula: false, starter: true, bisnis: true },
     { feature: 'Laporan lengkap, harga modal (HPP), & profit', pemula: false, starter: false, bisnis: true },
     { feature: 'Member & poin, voucher promo, & KDS', pemula: false, starter: false, bisnis: true },
 ];
@@ -495,7 +494,7 @@ export default function Landing() {
                                         { label: 'Struk Thermal 58 mm & WA', href: '#modul', tab: 'struk' },
                                         { label: 'Menu & Stok Opsional', href: '#modul', tab: 'katalog' },
                                         { label: 'Laporan Harian & Void', href: '#modul', tab: 'laporan' },
-                                        { label: 'Toko Online, Member & KDS', href: '#modul', tab: 'toko' },
+                                        { label: 'Member, Profit & KDS', href: '#modul', tab: 'toko' },
                                     ].map((item) => (
                                         <a
                                             key={item.label}
@@ -1477,7 +1476,7 @@ export default function Landing() {
                                 </li>
                                 <li>
                                     <a href="#modul" onClick={() => setActiveModule('toko')} className="transition hover:text-white">
-                                        Toko Online, Member &amp; KDS
+                                        Member, Profit &amp; KDS
                                     </a>
                                 </li>
                             </ul>
