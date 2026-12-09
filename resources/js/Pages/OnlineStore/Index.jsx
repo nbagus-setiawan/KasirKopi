@@ -275,8 +275,18 @@ export default function OnlineStoreIndex({
         e.preventDefault();
         settingsForm.transform((data) => ({
             ...data,
-            latitude: data.latitude === '' || data.latitude === null ? null : Number(data.latitude),
-            longitude: data.longitude === '' || data.longitude === null ? null : Number(data.longitude),
+            latitude:
+                data.latitude !== '' && data.latitude !== null
+                    ? Number(data.latitude)
+                    : settings?.latitude != null
+                      ? Number(settings.latitude)
+                      : null,
+            longitude:
+                data.longitude !== '' && data.longitude !== null
+                    ? Number(data.longitude)
+                    : settings?.longitude != null
+                      ? Number(settings.longitude)
+                      : null,
             delivery_flat_fee: data.delivery_flat_fee === '' ? 0 : Number(data.delivery_flat_fee),
             delivery_max_radius_km:
                 data.delivery_max_radius_km === '' ? 5 : Number(data.delivery_max_radius_km),
@@ -290,6 +300,13 @@ export default function OnlineStoreIndex({
             preserveScroll: true,
             onSuccess: () => {
                 setEditingSettings(false);
+                kasirToast.fire({ icon: 'success', title: 'Pengaturan toko online berhasil disimpan' });
+            },
+            onError: (errs) => {
+                const firstMsg = Object.values(errs)[0];
+                if (firstMsg) {
+                    kasirToast.fire({ icon: 'warning', title: firstMsg });
+                }
             },
         });
     };
@@ -1377,6 +1394,12 @@ export default function OnlineStoreIndex({
                                 ) : (
                                     /* MODE UBAH (EDIT FORM) */
                                     <form onSubmit={handleSaveSettings} className="space-y-5 p-5">
+                                        {Object.keys(settingsForm.errors).length > 0 && (
+                                            <div className="rounded-xl border border-[#FECACA] bg-[#FEF2F2] px-4 py-3 text-[12.5px] font-semibold text-[#B91C1C]">
+                                                {Object.values(settingsForm.errors)[0]}
+                                            </div>
+                                        )}
+
                                         {/* Sakelar Status Toko dengan Kontras Tegas */}
                                         <div className="flex items-center justify-between gap-4 rounded-xl border border-[#DECBB6] bg-[#FCF8F2] p-4">
                                             <div>

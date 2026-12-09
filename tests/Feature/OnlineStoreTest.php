@@ -294,5 +294,36 @@ class OnlineStoreTest extends TestCase
             ->assertRedirect();
 
         $this->assertFalse((bool) $bundle['outlet']->fresh()->online_store_enabled);
+
+        // Simpan lokasi kedai, lalu simpan pengaturan mode jarak tanpa mengirim koordinat ulang -> koordinat tetap terjaga
+        $this->actingAs($bundle['owner'])
+            ->patch('/toko-online/lokasi', [
+                'latitude' => -3.2303328,
+                'longitude' => 104.4880632,
+                'delivery_max_radius_km' => 5,
+            ])
+            ->assertRedirect();
+
+        $this->actingAs($bundle['owner'])
+            ->patch('/toko-online/pengaturan', [
+                'slug' => 'kopi-toggle',
+                'online_store_enabled' => true,
+                'delivery_fee_mode' => 'distance',
+                'delivery_flat_fee' => 5000,
+                'delivery_base_fee' => 3000,
+                'delivery_per_km_fee' => 2000,
+                'online_order_fee_type' => 'none',
+                'online_order_fee_value' => 0,
+                'online_allow_cod' => true,
+                'online_allow_transfer' => true,
+                'online_allow_qris' => true,
+            ])
+            ->assertRedirect();
+
+        $fresh = $bundle['outlet']->fresh();
+        $this->assertTrue((bool) $fresh->online_store_enabled);
+        $this->assertSame('distance', $fresh->delivery_fee_mode);
+        $this->assertNotNull($fresh->latitude);
+        $this->assertNotNull($fresh->longitude);
     }
 }

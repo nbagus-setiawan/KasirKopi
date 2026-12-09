@@ -79,10 +79,10 @@ class OnlineStoreService
         $deliveryMode = (string) ($data['delivery_fee_mode'] ?? self::DELIVERY_FLAT);
         $lat = isset($data['latitude']) && $data['latitude'] !== '' && $data['latitude'] !== null
             ? round((float) $data['latitude'], 7)
-            : null;
+            : $outlet->latitude;
         $lng = isset($data['longitude']) && $data['longitude'] !== '' && $data['longitude'] !== null
             ? round((float) $data['longitude'], 7)
-            : null;
+            : $outlet->longitude;
 
         if ($deliveryMode === self::DELIVERY_DISTANCE && ($lat === null || $lng === null)) {
             throw ValidationException::withMessages([
