@@ -73,7 +73,7 @@ export default function Receipt({ receipt }) {
                 }
             }
 
-            // Desktop / browser yang tidak mendukung lampiran berkas langsung
+            // Laptop / Desktop: langsung salin gambar PNG (tanpa unduh) lalu buka WhatsApp Web
             let copiedImage = false;
             if (navigator.clipboard && typeof window.ClipboardItem !== 'undefined') {
                 try {
@@ -84,22 +84,41 @@ export default function Receipt({ receipt }) {
                 }
             }
 
-            triggerDownloadBlob(blob, pngFileName);
+            if (copiedImage) {
+                const waWindow = window.open('https://web.whatsapp.com/', '_blank', 'noopener,noreferrer');
 
-            const result = await kasirSwal.fire({
-                icon: 'success',
-                title: 'Gambar Struk PNG Siap Dikirim',
-                html: copiedImage
-                    ? `Gambar struk <strong>${pngFileName}</strong> sudah otomatis disalin dan diunduh.<br/><br/>Buka WhatsApp Web lalu tekan <strong>Ctrl + V</strong> di chat pelanggan untuk langsung mengirim gambar struk.`
-                    : `Gambar struk <strong>${pngFileName}</strong> berhasil diunduh.<br/><br/>Buka WhatsApp Web lalu lampirkan gambar struk tersebut ke chat pelanggan.`,
-                showCancelButton: true,
-                confirmButtonText: 'Buka WhatsApp Web',
-                cancelButtonText: 'Tutup',
-            });
+                if (waWindow) {
+                    kasirToast.fire({
+                        icon: 'success',
+                        iconColor: '#15803D',
+                        title: 'Gambar struk disalin. Tekan Ctrl + V di chat WhatsApp.',
+                        timer: 4500,
+                    });
+                    return;
+                }
 
-            if (result.isConfirmed) {
-                window.open('https://web.whatsapp.com/', '_blank', 'noopener,noreferrer');
+                const result = await kasirSwal.fire({
+                    icon: 'success',
+                    title: 'Gambar Struk Siap Dikirim',
+                    html: 'Gambar struk sudah disalin. Buka WhatsApp Web lalu tekan <strong>Ctrl + V</strong> di chat pelanggan untuk langsung mengirim.',
+                    showCancelButton: true,
+                    confirmButtonText: 'Buka WhatsApp Web',
+                    cancelButtonText: 'Tutup',
+                });
+
+                if (result.isConfirmed) {
+                    window.open('https://web.whatsapp.com/', '_blank', 'noopener,noreferrer');
+                }
+                return;
             }
+
+            // Fallback bila browser membatasi salin gambar (tetap tanpa unduh otomatis)
+            await kasirSwal.fire({
+                icon: 'info',
+                title: 'Bagikan Langsung Tidak Didukung Browser Ini',
+                text: 'Browser ini belum mendukung bagikan gambar langsung ke WhatsApp. Gunakan tombol Unduh Gambar Struk (PNG) lalu lampirkan di WhatsApp.',
+                confirmButtonText: 'Mengerti',
+            });
         } catch {
             kasirToast.fire({
                 icon: 'error',
