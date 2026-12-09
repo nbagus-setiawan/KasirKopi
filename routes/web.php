@@ -94,6 +94,7 @@ Route::middleware('auth')->group(function () {
             Route::post('/menu/impor/pratinjau', [MenuImportController::class, 'preview'])->name('menus.import.preview');
             Route::post('/menu/impor/simpan', [MenuImportController::class, 'store'])->name('menus.import.store');
 
+            Route::patch('/toko-online/status', [OnlineStoreController::class, 'toggleStatus'])->name('online-store.status.toggle');
             Route::patch('/toko-online/pengaturan', [OnlineStoreController::class, 'updateSettings'])->name('online-store.settings.update');
             Route::patch('/toko-online/lokasi', [OnlineStoreController::class, 'updateLocation'])->name('online-store.location.update');
             Route::post('/toko-online/zona', [OnlineStoreController::class, 'storeZone'])->name('online-store.zones.store');

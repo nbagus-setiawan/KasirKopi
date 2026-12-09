@@ -268,4 +268,31 @@ class OnlineStoreTest extends TestCase
             ])
             ->assertForbidden();
     }
+
+    public function test_owner_can_quick_toggle_online_store_status_and_cashier_is_forbidden(): void
+    {
+        $bundle = $this->createOutletFixture('starter', 'kopi-toggle');
+        $bundle['outlet']->update(['online_store_enabled' => false]);
+
+        // Kasir tidak diizinkan mengubah status buka/tutup toko online
+        $this->actingAs($bundle['kasir'])
+            ->patchJson('/toko-online/status', ['online_store_enabled' => true])
+            ->assertForbidden();
+
+        $this->assertFalse((bool) $bundle['outlet']->fresh()->online_store_enabled);
+
+        // Owner dapat mengaktifkan toko online dalam 1 klik
+        $this->actingAs($bundle['owner'])
+            ->patch('/toko-online/status', ['online_store_enabled' => true])
+            ->assertRedirect();
+
+        $this->assertTrue((bool) $bundle['outlet']->fresh()->online_store_enabled);
+
+        // Owner dapat menutup sementara toko online dalam 1 klik
+        $this->actingAs($bundle['owner'])
+            ->patch('/toko-online/status', ['online_store_enabled' => false])
+            ->assertRedirect();
+
+        $this->assertFalse((bool) $bundle['outlet']->fresh()->online_store_enabled);
+    }
 }

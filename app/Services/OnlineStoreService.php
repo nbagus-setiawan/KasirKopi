@@ -135,6 +135,15 @@ class OnlineStoreService
         return $outlet->fresh();
     }
 
+    public function toggleStatus(Outlet $outlet, bool $enabled): Outlet
+    {
+        $outlet->update([
+            'online_store_enabled' => $enabled,
+        ]);
+
+        return $outlet->fresh();
+    }
+
     public function createZone(Outlet $outlet, string $name, int $fee, ?float $distanceKm = null): DeliveryZone
     {
         $cleanName = trim($name);

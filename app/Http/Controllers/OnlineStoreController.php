@@ -130,6 +130,25 @@ class OnlineStoreController extends Controller
             ->with('success', 'Pengaturan Toko Online & Pengantaran berhasil diperbarui.');
     }
 
+    public function toggleStatus(Request $request): RedirectResponse
+    {
+        $validated = $request->validate([
+            'online_store_enabled' => ['required', 'boolean'],
+        ]);
+
+        $enabled = (bool) $validated['online_store_enabled'];
+        $this->onlineStoreService->toggleStatus($request->user()->outlet, $enabled);
+
+        return redirect()
+            ->back()
+            ->with(
+                'success',
+                $enabled
+                    ? 'Toko Online kini aktif dan siap menerima pesanan pelanggan.'
+                    : 'Toko Online ditutup sementara.'
+            );
+    }
+
     public function storeZone(Request $request): RedirectResponse
     {
         $validated = $request->validate([

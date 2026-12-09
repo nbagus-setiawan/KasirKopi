@@ -16,6 +16,7 @@ import {
     PackageCheck,
     Pencil,
     Plus,
+    Power,
     Radar,
     Save,
     Settings,
@@ -28,6 +29,7 @@ import {
     XCircle,
 } from 'lucide-react';
 import LocationMapPicker from '../../Components/LocationMapPicker';
+import RupiahInput from '../../Components/RupiahInput';
 import AppLayout from '../../Layouts/AppLayout';
 import { formatRupiah } from '../../utils/format';
 import { kasirSwal, kasirToast } from '../../utils/swal';
@@ -88,6 +90,7 @@ export default function OnlineStoreIndex({
     const [selectedAreaNames, setSelectedAreaNames] = useState([]);
     const [discoverError, setDiscoverError] = useState('');
     const [savingBulkZones, setSavingBulkZones] = useState(false);
+    const [togglingStatus, setTogglingStatus] = useState(false);
 
     const buildInitialSettingsData = () => ({
         slug: settings?.slug || '',
@@ -439,6 +442,29 @@ export default function OnlineStoreIndex({
         );
     };
 
+    const handleToggleStoreStatus = (nextEnabled) => {
+        if (!isOwner || togglingStatus) return;
+        setTogglingStatus(true);
+        router.patch(
+            '/toko-online/status',
+            { online_store_enabled: Boolean(nextEnabled) },
+            {
+                preserveScroll: true,
+                onSuccess: () => {
+                    settingsForm.setData('online_store_enabled', Boolean(nextEnabled));
+                    kasirToast.fire({
+                        icon: 'success',
+                        title: nextEnabled ? 'Toko Online dibuka dan siap menerima pesanan' : 'Toko Online ditutup sementara',
+                    });
+                },
+                onError: () => {
+                    kasirToast.fire({ icon: 'error', title: 'Gagal memperbarui status toko online' });
+                },
+                onFinish: () => setTogglingStatus(false),
+            },
+        );
+    };
+
     return (
         <AppLayout
             title={isOwner ? 'Toko Online & Antar' : 'Pesanan Antar'}
@@ -448,9 +474,9 @@ export default function OnlineStoreIndex({
             <Head title="Toko Online & Antar" />
 
             <div className="space-y-5">
-                {/* BANNER LINK TOKO ONLINE */}
-                <section className="rounded-2xl border border-[#E5D9CA] bg-white p-5 shadow-2xs">
-                    <div className="flex flex-col gap-4 lg:flex-row lg:items-center lg:justify-between">
+                {/* BANNER LINK TOKO ONLINE & SAKELAR CEPAT 1-KLIK */}
+                <section className="overflow-hidden rounded-2xl border border-[#E5D9CA] bg-white shadow-2xs">
+                    <div className="flex flex-col gap-4 p-5 lg:flex-row lg:items-center lg:justify-between">
                         <div className="flex items-start gap-3.5">
                             <div className="flex h-11 w-11 shrink-0 items-center justify-center rounded-xl border border-[#EEDCC7] bg-[#FAF1E6] text-[#8B5A2B]">
                                 <Store className="h-5 w-5" aria-hidden="true" />
@@ -466,9 +492,9 @@ export default function OnlineStoreIndex({
                                             <span>Aktif Menerima Pesanan</span>
                                         </span>
                                     ) : (
-                                        <span className="inline-flex items-center gap-1.5 rounded-full border border-[#E5D9CA] bg-[#FAF6F0] px-2.5 py-0.5 text-[11px] font-bold text-[#7A6250]">
-                                            <span className="h-1.5 w-1.5 rounded-full bg-[#9A8170]" />
-                                            <span>Belum Diaktifkan</span>
+                                        <span className="inline-flex items-center gap-1.5 rounded-full border border-[#FDE68A] bg-[#FEF3C7] px-2.5 py-0.5 text-[11px] font-extrabold text-[#92400E]">
+                                            <span className="h-1.5 w-1.5 rounded-full bg-[#D97706]" />
+                                            <span>Tutup Sementara</span>
                                         </span>
                                     )}
                                 </div>
@@ -497,6 +523,29 @@ export default function OnlineStoreIndex({
                                         <ExternalLink className="h-3.5 w-3.5" aria-hidden="true" />
                                         <span>Buka Toko</span>
                                     </a>
+                                    {isOwner && (
+                                        <button
+                                            type="button"
+                                            disabled={togglingStatus}
+                                            onClick={() => handleToggleStoreStatus(!settings?.online_store_enabled)}
+                                            className={`compact-control inline-flex h-[34px] items-center gap-1.5 rounded-lg border px-3 text-[12px] font-extrabold transition disabled:opacity-50 ${
+                                                settings?.online_store_enabled
+                                                    ? 'border-[#BBF7D0] bg-[#F0FDF4] text-[#15803D] hover:bg-[#DCFCE7]'
+                                                    : 'border-[#15803D] bg-[#16A34A] text-white shadow-2xs hover:bg-[#15803D]'
+                                            }`}
+                                        >
+                                            {togglingStatus ? (
+                                                <Loader2 className="h-3.5 w-3.5 animate-spin" aria-hidden="true" />
+                                            ) : (
+                                                <Power className="h-3.5 w-3.5" aria-hidden="true" />
+                                            )}
+                                            <span>
+                                                {settings?.online_store_enabled
+                                                    ? 'Tutup Sementara'
+                                                    : 'Aktifkan Toko'}
+                                            </span>
+                                        </button>
+                                    )}
                                 </div>
                             </div>
                         </div>
@@ -541,6 +590,24 @@ export default function OnlineStoreIndex({
                             </div>
                         )}
                     </div>
+
+                    {isOwner && !settings?.online_store_enabled && (
+                        <div className="flex flex-wrap items-center justify-between gap-2 border-t border-[#FDE68A] bg-[#FFFBEB] px-5 py-2.5 text-[12px] font-semibold text-[#92400E]">
+                            <span>
+                                Toko Online sedang tutup sementara sehingga halaman katalog menampilkan pesan tutup bagi
+                                pelanggan.
+                            </span>
+                            <button
+                                type="button"
+                                disabled={togglingStatus}
+                                onClick={() => handleToggleStoreStatus(true)}
+                                className="compact-control inline-flex h-[30px] shrink-0 items-center gap-1.5 rounded-lg bg-[#16A34A] px-3 text-[11.5px] font-extrabold text-white transition hover:bg-[#15803D] disabled:opacity-50"
+                            >
+                                <Power className="h-3 w-3" aria-hidden="true" />
+                                <span>Aktifkan Sekarang</span>
+                            </button>
+                        </div>
+                    )}
                 </section>
 
                 {/* TAB 1: PESANAN ANTAR MASUK */}
@@ -591,19 +658,17 @@ export default function OnlineStoreIndex({
                                 <p className="mx-auto mt-1 max-w-[440px] text-[12.5px] text-[#7A6250]">
                                     {settings?.online_store_enabled
                                         ? 'Bagikan link toko online Anda di WhatsApp atau bio media sosial agar pelanggan bisa langsung memesan.'
-                                        : 'Aktifkan Toko Online di tab Pengaturan & Ongkir agar pelanggan bisa mulai mengirim pesanan.'}
+                                        : 'Aktifkan Toko Online agar pelanggan bisa langsung melihat menu dan mengirim pesanan antar.'}
                                 </p>
                                 {isOwner && !settings?.online_store_enabled && (
                                     <button
                                         type="button"
-                                        onClick={() => {
-                                            setActiveTab('settings');
-                                            handleStartEditSettings();
-                                        }}
-                                        className="mt-4 inline-flex h-[40px] items-center gap-1.5 rounded-xl bg-[#8B5A2B] px-4 text-[12.5px] font-bold text-white transition hover:bg-[#734821]"
+                                        disabled={togglingStatus}
+                                        onClick={() => handleToggleStoreStatus(true)}
+                                        className="mt-4 inline-flex h-[40px] items-center gap-1.5 rounded-xl bg-[#16A34A] px-4 text-[12.5px] font-extrabold text-white shadow-2xs transition hover:bg-[#15803D] disabled:opacity-50"
                                     >
-                                        <Settings className="h-4 w-4" aria-hidden="true" />
-                                        <span>Aktifkan Toko Online</span>
+                                        <Power className="h-4 w-4" aria-hidden="true" />
+                                        <span>Aktifkan Toko Online Sekarang</span>
                                     </button>
                                 )}
                             </div>
@@ -774,23 +839,23 @@ export default function OnlineStoreIndex({
                                                                 htmlFor={`manual-fee-${order.id}`}
                                                                 className="text-[11.5px] font-bold text-[#7C4E23]"
                                                             >
-                                                                Isi Ongkir Disepakati (Rp):
+                                                                Isi Ongkir Disepakati:
                                                             </label>
-                                                            <input
+                                                            <RupiahInput
                                                                 id={`manual-fee-${order.id}`}
-                                                                type="number"
-                                                                min="0"
                                                                 value={
                                                                     manualFeeDrafts[order.id] ??
                                                                     String(order.delivery_fee)
                                                                 }
-                                                                onChange={(e) =>
+                                                                onChange={(val) =>
                                                                     setManualFeeDrafts((prev) => ({
                                                                         ...prev,
-                                                                        [order.id]: e.target.value,
+                                                                        [order.id]: val,
                                                                     }))
                                                                 }
-                                                                className="h-[34px] w-[110px] rounded-lg border border-[#DFD1C2] bg-white px-2.5 text-right text-[12.5px] font-bold text-[#1A110B] tabular-nums"
+                                                                placeholder="5.000"
+                                                                className="h-[34px] w-[135px] rounded-lg bg-white"
+                                                                inputClassName="text-right text-[12.5px]"
                                                             />
                                                         </div>
                                                     )}
@@ -1487,20 +1552,16 @@ export default function OnlineStoreIndex({
                                                                 htmlFor="base_fee"
                                                                 className="block text-[12px] font-bold text-[#3C2B20]"
                                                             >
-                                                                Tarif Dasar (Rp)
+                                                                Tarif Dasar
                                                             </label>
-                                                            <input
+                                                            <RupiahInput
                                                                 id="base_fee"
-                                                                type="number"
-                                                                min="0"
                                                                 value={settingsForm.data.delivery_base_fee}
-                                                                onChange={(e) =>
-                                                                    settingsForm.setData(
-                                                                        'delivery_base_fee',
-                                                                        e.target.value,
-                                                                    )
+                                                                onChange={(val) =>
+                                                                    settingsForm.setData('delivery_base_fee', val)
                                                                 }
-                                                                className="mt-1 h-[40px] w-full rounded-xl border border-[#DFD1C2] bg-white px-3 text-[13px] font-bold text-[#1A110B] tabular-nums"
+                                                                placeholder="3.000"
+                                                                className="mt-1 h-[40px] w-full bg-white"
                                                             />
                                                         </div>
                                                         <div>
@@ -1508,20 +1569,16 @@ export default function OnlineStoreIndex({
                                                                 htmlFor="per_km_fee"
                                                                 className="block text-[12px] font-bold text-[#3C2B20]"
                                                             >
-                                                                Tarif Tambahan per Km (Rp)
+                                                                Tarif Tambahan per Km
                                                             </label>
-                                                            <input
+                                                            <RupiahInput
                                                                 id="per_km_fee"
-                                                                type="number"
-                                                                min="0"
                                                                 value={settingsForm.data.delivery_per_km_fee}
-                                                                onChange={(e) =>
-                                                                    settingsForm.setData(
-                                                                        'delivery_per_km_fee',
-                                                                        e.target.value,
-                                                                    )
+                                                                onChange={(val) =>
+                                                                    settingsForm.setData('delivery_per_km_fee', val)
                                                                 }
-                                                                className="mt-1 h-[40px] w-full rounded-xl border border-[#DFD1C2] bg-white px-3 text-[13px] font-bold text-[#1A110B] tabular-nums"
+                                                                placeholder="2.000"
+                                                                className="mt-1 h-[40px] w-full bg-white"
                                                             />
                                                         </div>
                                                     </div>
@@ -1540,20 +1597,17 @@ export default function OnlineStoreIndex({
                                                             htmlFor="flat_fee"
                                                             className="block text-[12.5px] font-bold text-[#3C2B20]"
                                                         >
-                                                            Tarif Ongkir Tetap (Rp)
+                                                            Tarif Ongkir Tetap
                                                         </label>
-                                                        <input
+                                                        <RupiahInput
                                                             id="flat_fee"
-                                                            type="number"
-                                                            min="0"
                                                             value={settingsForm.data.delivery_flat_fee}
-                                                            onChange={(e) =>
-                                                                settingsForm.setData(
-                                                                    'delivery_flat_fee',
-                                                                    e.target.value,
-                                                                )
+                                                            onChange={(val) =>
+                                                                settingsForm.setData('delivery_flat_fee', val)
                                                             }
-                                                            className="mt-1.5 h-[42px] w-full rounded-xl border border-[#DFD1C2] bg-[#FCF9F5] px-3.5 text-[13.5px] font-bold text-[#1A110B] tabular-nums focus:border-[#8B5A2B] focus:bg-white focus:outline-none"
+                                                            placeholder="5.000"
+                                                            className="mt-1.5 h-[42px] w-full"
+                                                            inputClassName="text-[13.5px]"
                                                         />
                                                     </div>
                                                 )}
@@ -1564,21 +1618,18 @@ export default function OnlineStoreIndex({
                                                             htmlFor="free_min"
                                                             className="block text-[12.5px] font-bold text-[#3C2B20]"
                                                         >
-                                                            Gratis Ongkir Min. Belanja (Rp, Opsional)
+                                                            Gratis Ongkir Min. Belanja (Opsional)
                                                         </label>
-                                                        <input
+                                                        <RupiahInput
                                                             id="free_min"
-                                                            type="number"
-                                                            min="0"
-                                                            placeholder="Kosongkan jika tidak ada"
+                                                            allowEmpty
+                                                            placeholder="50.000"
                                                             value={settingsForm.data.free_delivery_min_order}
-                                                            onChange={(e) =>
-                                                                settingsForm.setData(
-                                                                    'free_delivery_min_order',
-                                                                    e.target.value,
-                                                                )
+                                                            onChange={(val) =>
+                                                                settingsForm.setData('free_delivery_min_order', val)
                                                             }
-                                                            className="mt-1.5 h-[42px] w-full rounded-xl border border-[#DFD1C2] bg-[#FCF9F5] px-3.5 text-[13.5px] font-bold text-[#1A110B] tabular-nums focus:border-[#8B5A2B] focus:bg-white focus:outline-none"
+                                                            className="mt-1.5 h-[42px] w-full"
+                                                            inputClassName="text-[13.5px]"
                                                         />
                                                     </div>
                                                 )}
@@ -1604,24 +1655,38 @@ export default function OnlineStoreIndex({
                                                     <option value="percent">Persentase (%)</option>
                                                 </select>
 
-                                                {settingsForm.data.online_order_fee_type !== 'none' && (
-                                                    <input
-                                                        type="number"
-                                                        min="0"
+                                                {settingsForm.data.online_order_fee_type === 'nominal' && (
+                                                    <RupiahInput
                                                         value={settingsForm.data.online_order_fee_value}
-                                                        onChange={(e) =>
-                                                            settingsForm.setData(
-                                                                'online_order_fee_value',
-                                                                e.target.value,
-                                                            )
+                                                        onChange={(val) =>
+                                                            settingsForm.setData('online_order_fee_value', val)
                                                         }
-                                                        placeholder={
-                                                            settingsForm.data.online_order_fee_type === 'percent'
-                                                                ? 'Contoh: 5 (%)'
-                                                                : 'Contoh: 2000 (Rp)'
-                                                        }
-                                                        className="h-[42px] rounded-xl border border-[#DFD1C2] bg-[#FCF9F5] px-3.5 text-[13.5px] font-bold text-[#1A110B] tabular-nums focus:border-[#8B5A2B] focus:bg-white focus:outline-none"
+                                                        placeholder="3.000"
+                                                        className="h-[42px] w-full"
+                                                        inputClassName="text-[13.5px]"
                                                     />
+                                                )}
+
+                                                {settingsForm.data.online_order_fee_type === 'percent' && (
+                                                    <div className="flex h-[42px] items-center overflow-hidden rounded-xl border border-[#DFD1C2] bg-[#FCF9F5] focus-within:border-[#8B5A2B] focus-within:bg-white">
+                                                        <input
+                                                            type="number"
+                                                            min="0"
+                                                            max="50"
+                                                            value={settingsForm.data.online_order_fee_value}
+                                                            onChange={(e) =>
+                                                                settingsForm.setData(
+                                                                    'online_order_fee_value',
+                                                                    e.target.value,
+                                                                )
+                                                            }
+                                                            placeholder="Contoh: 5"
+                                                            className="h-full w-full bg-transparent px-3.5 text-[13.5px] font-bold text-[#1A110B] tabular-nums focus:outline-none"
+                                                        />
+                                                        <span className="pr-3.5 text-[13px] font-extrabold text-[#7A6250]">
+                                                            %
+                                                        </span>
+                                                    </div>
                                                 )}
                                             </div>
                                         </div>
@@ -1812,13 +1877,14 @@ export default function OnlineStoreIndex({
                                             placeholder="Nama desa / kelurahan / perumahan..."
                                             className="h-[38px] flex-1 rounded-lg border border-[#DFD1C2] bg-white px-3 text-[12.5px] font-semibold text-[#1A110B] focus:border-[#8B5A2B] focus:outline-none"
                                         />
-                                        <input
-                                            type="number"
-                                            min="0"
+                                        <RupiahInput
+                                            allowEmpty
+                                            ariaLabel="Tarif ongkir zona"
                                             value={zoneForm.data.fee}
-                                            onChange={(e) => zoneForm.setData('fee', e.target.value)}
-                                            placeholder="Ongkir (Rp)"
-                                            className="h-[38px] w-full rounded-lg border border-[#DFD1C2] bg-white px-3 text-[12.5px] font-bold text-[#1A110B] tabular-nums focus:border-[#8B5A2B] focus:outline-none sm:w-[115px]"
+                                            onChange={(val) => zoneForm.setData('fee', val)}
+                                            placeholder="5.000"
+                                            className="h-[38px] w-full rounded-lg bg-white sm:w-[140px]"
+                                            inputClassName="text-[12.5px]"
                                         />
                                         <button
                                             type="submit"
@@ -1862,14 +1928,13 @@ export default function OnlineStoreIndex({
                                                                 }
                                                                 className="h-[36px] min-w-[120px] flex-1 rounded-lg border border-[#C7A27E] bg-white px-2.5 text-[12.5px] font-bold text-[#1A110B] focus:outline-none"
                                                             />
-                                                            <input
-                                                                type="number"
-                                                                min="0"
+                                                            <RupiahInput
+                                                                ariaLabel="Ubah ongkir zona"
                                                                 value={editZoneForm.data.fee}
-                                                                onChange={(e) =>
-                                                                    editZoneForm.setData('fee', e.target.value)
-                                                                }
-                                                                className="h-[36px] w-[100px] rounded-lg border border-[#C7A27E] bg-white px-2.5 text-right text-[12.5px] font-bold text-[#1A110B] tabular-nums focus:outline-none"
+                                                                onChange={(val) => editZoneForm.setData('fee', val)}
+                                                                placeholder="5.000"
+                                                                className="h-[36px] w-[130px] rounded-lg border-[#C7A27E] bg-white"
+                                                                inputClassName="text-right text-[12.5px]"
                                                             />
                                                             <button
                                                                 type="submit"
