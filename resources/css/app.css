@@ -193,6 +193,17 @@ p, li {
     }
 }
 
+@keyframes posDrawerRight {
+    from {
+        opacity: 0;
+        transform: translateX(32px);
+    }
+    to {
+        opacity: 1;
+        transform: translateX(0);
+    }
+}
+
 .animate-pos-fade {
     animation: posFadeIn 180ms ease-out both;
 }
@@ -203,6 +214,10 @@ p, li {
 
 .animate-pos-sheet {
     animation: posSheetUp 260ms cubic-bezier(0.16, 1, 0.3, 1) both;
+}
+
+.animate-pos-drawer-right {
+    animation: posDrawerRight 260ms cubic-bezier(0.16, 1, 0.3, 1) both;
 }
 
 .animate-pos-item {
@@ -217,6 +232,7 @@ p, li {
     .animate-pos-fade,
     .animate-pos-modal,
     .animate-pos-sheet,
+    .animate-pos-drawer-right,
     .animate-pos-item,
     .animate-pos-receipt {
         animation: none !important;
