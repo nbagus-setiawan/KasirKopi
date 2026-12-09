@@ -1,5 +1,5 @@
 import { useEffect, useMemo, useRef, useState } from 'react';
-import { Head, router, useForm } from '@inertiajs/react';
+import { Head, router, useForm, usePage } from '@inertiajs/react';
 import {
     Check,
     CheckCircle2,
@@ -19,6 +19,7 @@ import {
     Search,
     Sparkles,
     Trash2,
+    Upload,
     UtensilsCrossed,
     X,
 } from 'lucide-react';
@@ -103,6 +104,11 @@ function buildPageItems(currentPage, lastPage) {
 }
 
 export default function MenusIndex({ categories = [], menus = [] }) {
+    const { auth } = usePage().props;
+    const currentPlan = String(auth?.outlet?.subscription_plan || 'pemula').toLowerCase();
+    const currentPlanLabel = currentPlan === 'bisnis' ? 'Bisnis' : currentPlan === 'starter' ? 'Starter' : 'Pemula';
+    const hasStarterAccess = currentPlan === 'starter' || currentPlan === 'bisnis';
+
     const [selectedCategoryId, setSelectedCategoryId] = useState('all');
     const [statusFilter, setStatusFilter] = useState('all');
     const [searchQuery, setSearchQuery] = useState('');
@@ -377,6 +383,26 @@ export default function MenusIndex({ categories = [], menus = [] }) {
             });
     };
 
+    const handleImportMenuClick = () => {
+        if (hasStarterAccess) {
+            kasirSwal.fire({
+                icon: 'info',
+                iconColor: '#8B5A2B',
+                title: 'Impor Menu (CSV, XML, XLSX)',
+                text: `Fitur ini sudah termasuk dalam Paket ${currentPlanLabel} Anda dan sedang disiapkan pada pembaruan berikutnya.`,
+                confirmButtonText: 'Mengerti',
+            });
+            return;
+        }
+
+        showLockedFeatureAlert({
+            featureName: 'Impor Menu (CSV, XML, XLSX)',
+            requiredPlan: 'Starter',
+            currentPlan,
+            onViewPackages: () => router.visit('/paket-langganan'),
+        });
+    };
+
     return (
         <AppLayout
             title="Menu & Kategori"
@@ -386,15 +412,18 @@ export default function MenusIndex({ categories = [], menus = [] }) {
                 <div className="flex flex-wrap items-center gap-2">
                     <button
                         type="button"
-                        onClick={() =>
-                            showLockedFeatureAlert({
-                                featureName: 'Impor Menu (CSV, XML, XLSX)',
-                                requiredPlan: 'Starter',
-                            })
-                        }
-                        className="compact-control hidden h-[40px] items-center gap-1.5 rounded-xl border border-[#DFD1C2] bg-white px-3.5 text-[12.5px] font-bold text-[#6E5644] shadow-2xs transition hover:bg-[#FAF6F0] sm:inline-flex"
+                        onClick={handleImportMenuClick}
+                        className={`compact-control hidden h-[40px] items-center gap-1.5 rounded-xl border border-[#DFD1C2] bg-white px-3.5 text-[12.5px] font-bold shadow-2xs transition sm:inline-flex ${
+                            hasStarterAccess
+                                ? 'text-[#4A3222] hover:border-[#C7A27E] hover:bg-[#FAF1E6]'
+                                : 'text-[#6E5644] hover:bg-[#FAF6F0]'
+                        }`}
                     >
-                        <Lock className="h-3.5 w-3.5 text-[#8B5A2B]" aria-hidden="true" />
+                        {hasStarterAccess ? (
+                            <Upload className="h-4 w-4 text-[#8B5A2B]" aria-hidden="true" />
+                        ) : (
+                            <Lock className="h-3.5 w-3.5 text-[#8B5A2B]" aria-hidden="true" />
+                        )}
                         <span>Impor Menu</span>
                     </button>
 

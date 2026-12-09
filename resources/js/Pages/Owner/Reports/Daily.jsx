@@ -1,4 +1,4 @@
-import { Head, Link, router } from '@inertiajs/react';
+import { Head, Link, router, usePage } from '@inertiajs/react';
 import {
     ArrowDownRight,
     ArrowRight,
@@ -12,6 +12,7 @@ import {
     ChevronRight,
     Clock,
     CreditCard,
+    Download,
     Lock,
     ReceiptText,
     ShoppingBag,
@@ -21,7 +22,7 @@ import {
 import { HourlySalesBarChart, PaymentDonutChart } from '../../../Components/DashboardCharts';
 import AppLayout from '../../../Layouts/AppLayout';
 import { formatRupiah } from '../../../utils/format';
-import { showLockedFeatureAlert } from '../../../utils/swal';
+import { kasirSwal, showLockedFeatureAlert } from '../../../utils/swal';
 
 function formatCompactRp(value) {
     const num = Number(value) || 0;
@@ -36,6 +37,11 @@ function formatCompactRp(value) {
 }
 
 export default function DailyReport({ report, todayDate, yesterdayDate }) {
+    const { auth } = usePage().props;
+    const currentPlan = String(auth?.outlet?.subscription_plan || 'pemula').toLowerCase();
+    const currentPlanLabel = currentPlan === 'bisnis' ? 'Bisnis' : currentPlan === 'starter' ? 'Starter' : 'Pemula';
+    const hasStarterAccess = currentPlan === 'starter' || currentPlan === 'bisnis';
+
     const {
         summary,
         payment_methods: methods,
@@ -43,6 +49,26 @@ export default function DailyReport({ report, todayDate, yesterdayDate }) {
         hourly_sales: hourlySales = [],
         peak_hour: peakHour = null,
     } = report;
+
+    const handleExportClick = () => {
+        if (hasStarterAccess) {
+            kasirSwal.fire({
+                icon: 'info',
+                iconColor: '#8B5A2B',
+                title: 'Ekspor Data (CSV, XML, XLSX)',
+                text: `Fitur ini sudah termasuk dalam Paket ${currentPlanLabel} Anda dan sedang disiapkan pada pembaruan berikutnya.`,
+                confirmButtonText: 'Mengerti',
+            });
+            return;
+        }
+
+        showLockedFeatureAlert({
+            featureName: 'Ekspor Data (CSV, XML, XLSX)',
+            requiredPlan: 'Starter',
+            currentPlan,
+            onViewPackages: () => router.visit('/paket-langganan'),
+        });
+    };
 
     const navigateDate = (nextDate) => {
         if (!nextDate) {
@@ -84,15 +110,18 @@ export default function DailyReport({ report, todayDate, yesterdayDate }) {
 
                     <button
                         type="button"
-                        onClick={() =>
-                            showLockedFeatureAlert({
-                                featureName: 'Ekspor Data (CSV, XML, XLSX)',
-                                requiredPlan: 'Starter',
-                            })
-                        }
-                        className="compact-control inline-flex h-[40px] items-center gap-1.5 rounded-xl border border-[#DFD1C2] bg-white px-3.5 text-[12.5px] font-bold text-[#6E5644] shadow-2xs transition hover:bg-[#FAF6F0]"
+                        onClick={handleExportClick}
+                        className={`compact-control inline-flex h-[40px] items-center gap-1.5 rounded-xl border border-[#DFD1C2] bg-white px-3.5 text-[12.5px] font-bold shadow-2xs transition ${
+                            hasStarterAccess
+                                ? 'text-[#4A3222] hover:border-[#C7A27E] hover:bg-[#FAF1E6]'
+                                : 'text-[#6E5644] hover:bg-[#FAF6F0]'
+                        }`}
                     >
-                        <Lock className="h-3.5 w-3.5 text-[#8B5A2B]" aria-hidden="true" />
+                        {hasStarterAccess ? (
+                            <Download className="h-4 w-4 text-[#8B5A2B]" aria-hidden="true" />
+                        ) : (
+                            <Lock className="h-3.5 w-3.5 text-[#8B5A2B]" aria-hidden="true" />
+                        )}
                         <span className="hidden sm:inline">Ekspor Data</span>
                         <span className="sm:hidden">Ekspor</span>
                     </button>

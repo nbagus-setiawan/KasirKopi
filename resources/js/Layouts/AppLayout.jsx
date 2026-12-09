@@ -379,13 +379,15 @@ export default function AppLayout({
         setOpenGroups((prev) => ({ ...prev, [groupKey]: true }));
     };
 
-    const isItemLocked = (item) => {
+    const isLockedByPlan = (item) => {
         if (item.built) {
             return false;
         }
         const neededRank = PLAN_RANK[item.requiredPlan] ?? 0;
-        return currentPlanRank < neededRank || !item.built;
+        return currentPlanRank < neededRank;
     };
+
+    const isComingSoon = (item) => !item.built && !item.action && !isLockedByPlan(item);
 
     const handleItemClick = (item) => {
         setDrawerOpen(false);
@@ -400,12 +402,24 @@ export default function AppLayout({
             return;
         }
 
-        const planName = PLAN_LABELS[item.requiredPlan] || 'Starter';
-        showLockedFeatureAlert({
-            featureName: item.featureName || item.label,
-            requiredPlan: planName,
-            isKasir,
-            currentPlan: currentPlanKey,
+        if (isLockedByPlan(item)) {
+            const planName = PLAN_LABELS[item.requiredPlan] || 'Starter';
+            showLockedFeatureAlert({
+                featureName: item.featureName || item.label,
+                requiredPlan: planName,
+                isKasir,
+                currentPlan: currentPlanKey,
+                onViewPackages: () => router.visit('/paket-langganan'),
+            });
+            return;
+        }
+
+        kasirSwal.fire({
+            icon: 'info',
+            iconColor: '#8B5A2B',
+            title: item.featureName || item.label,
+            text: `Fitur ini sudah termasuk dalam Paket ${currentPlanLabel} Anda dan sedang disiapkan pada pembaruan berikutnya.`,
+            confirmButtonText: 'Mengerti',
         });
     };
 
@@ -616,7 +630,8 @@ export default function AppLayout({
                                     <div className="mt-1 ml-[19px] space-y-0.5 border-l-2 border-[#EADFD2] pl-3 pb-1.5">
                                         {group.items.map((item) => {
                                             const active = isActiveHref(item.href);
-                                            const locked = isItemLocked(item);
+                                            const locked = isLockedByPlan(item);
+                                            const comingSoon = isComingSoon(item);
                                             const planLabel = PLAN_LABELS[item.requiredPlan];
 
                                             if (item.href && !locked) {
@@ -659,11 +674,17 @@ export default function AppLayout({
                                                     }`}
                                                 >
                                                     <span className="truncate">{item.label}</span>
-                                                    {locked && (
+                                                    {locked ? (
                                                         <span className="inline-flex shrink-0 items-center gap-1 rounded-md border border-[#E5D7C6] bg-[#FAF6F0] px-1.5 py-0.5 text-[10px] font-bold text-[#7C5A3B]">
                                                             <Lock className="h-2.5 w-2.5" aria-hidden="true" />
                                                             <span>{planLabel}</span>
                                                         </span>
+                                                    ) : (
+                                                        comingSoon && (
+                                                            <span className="inline-flex shrink-0 items-center rounded-md border border-[#EEDCC7] bg-[#FAF1E6] px-1.5 py-0.5 text-[10px] font-bold text-[#8B5A2B]">
+                                                                Segera
+                                                            </span>
+                                                        )
                                                     )}
                                                 </button>
                                             );
