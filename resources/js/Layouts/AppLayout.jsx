@@ -247,9 +247,11 @@ export default function AppLayout({
                     {
                         key: 'voucher',
                         label: 'Voucher & Promo',
+                        href: '/voucher',
                         featureName: 'Voucher & Promo Pelanggan',
                         requiredPlan: 'bisnis',
-                        built: false,
+                        built: true,
+                        enforcePlanLock: true,
                     },
                 ],
             },

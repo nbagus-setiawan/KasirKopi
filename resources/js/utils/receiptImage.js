@@ -198,7 +198,10 @@ export async function generateReceiptPngBlob(receipt) {
         bodyHeight += 48;
     }
 
-    const hasDiscountOrPoints = (receipt.discount_amount || 0) > 0 || (receipt.points_discount_amount || 0) > 0;
+    const hasDiscountOrPoints =
+        (receipt.discount_amount || 0) > 0 ||
+        (receipt.voucher_discount_amount || 0) > 0 ||
+        (receipt.points_discount_amount || 0) > 0;
     const hasMemberSummary = Boolean(receipt.member_name) && ((receipt.points_earned || 0) > 0 || (receipt.points_redeemed || 0) > 0);
 
     bodyHeight += 36; // divider 1
@@ -218,6 +221,7 @@ export async function generateReceiptPngBlob(receipt) {
     if (hasDiscountOrPoints) {
         bodyHeight += 28; // subtotal
         if ((receipt.discount_amount || 0) > 0) bodyHeight += 28;
+        if ((receipt.voucher_discount_amount || 0) > 0) bodyHeight += 28;
         if ((receipt.points_discount_amount || 0) > 0) bodyHeight += 28;
         bodyHeight += 6;
     }
@@ -419,6 +423,14 @@ export async function generateReceiptPngBlob(receipt) {
             ctx.fillText(discountLabel, contentLeft, y);
             ctx.textAlign = 'right';
             ctx.fillText(`-${formatRupiah(receipt.discount_amount)}`, contentRight, y);
+            y += 28;
+        }
+
+        if ((receipt.voucher_discount_amount || 0) > 0) {
+            ctx.textAlign = 'left';
+            ctx.fillText(`Voucher (${receipt.voucher_code || '-'})`, contentLeft, y);
+            ctx.textAlign = 'right';
+            ctx.fillText(`-${formatRupiah(receipt.voucher_discount_amount)}`, contentRight, y);
             y += 28;
         }
 

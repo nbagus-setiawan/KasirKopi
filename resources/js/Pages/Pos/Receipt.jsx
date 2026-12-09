@@ -341,7 +341,9 @@ export default function Receipt({ receipt }) {
 
                                 {/* Rincian Total & Pembayaran */}
                                 <div className="space-y-1 text-[11px] tabular-nums">
-                                    {(receipt.discount_amount > 0 || receipt.points_discount_amount > 0) && (
+                                    {(receipt.discount_amount > 0 ||
+                                        receipt.voucher_discount_amount > 0 ||
+                                        receipt.points_discount_amount > 0) && (
                                         <>
                                             <div className="flex justify-between">
                                                 <span>Subtotal ({totalQty} item)</span>
@@ -355,6 +357,12 @@ export default function Receipt({ receipt }) {
                                                             : 'Diskon'}
                                                     </span>
                                                     <span>-{formatRupiah(receipt.discount_amount)}</span>
+                                                </div>
+                                            )}
+                                            {receipt.voucher_discount_amount > 0 && (
+                                                <div className="flex justify-between">
+                                                    <span>Voucher ({receipt.voucher_code})</span>
+                                                    <span>-{formatRupiah(receipt.voucher_discount_amount)}</span>
                                                 </div>
                                             )}
                                             {receipt.points_discount_amount > 0 && (
@@ -673,7 +681,9 @@ export default function Receipt({ receipt }) {
                                     ))}
                                 </div>
 
-                                {(receipt.discount_amount > 0 || receipt.points_discount_amount > 0) && (
+                                {(receipt.discount_amount > 0 ||
+                                    receipt.voucher_discount_amount > 0 ||
+                                    receipt.points_discount_amount > 0) && (
                                     <div className="mt-3 space-y-1.5 border-t border-dashed border-[#DFD0BE] pt-3 text-[13px] font-bold text-[#15803D] tabular-nums">
                                         {receipt.discount_amount > 0 && (
                                             <div className="flex items-center justify-between">
@@ -683,6 +693,12 @@ export default function Receipt({ receipt }) {
                                                         : 'Diskon Nominal'}
                                                 </span>
                                                 <span>-{formatRupiah(receipt.discount_amount)}</span>
+                                            </div>
+                                        )}
+                                        {receipt.voucher_discount_amount > 0 && (
+                                            <div className="flex items-center justify-between">
+                                                <span>Voucher ({receipt.voucher_code})</span>
+                                                <span>-{formatRupiah(receipt.voucher_discount_amount)}</span>
                                             </div>
                                         )}
                                         {receipt.points_discount_amount > 0 && (

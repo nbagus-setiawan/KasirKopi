@@ -32,6 +32,7 @@ class Transaction extends Model
         'cashier_id',
         'shift_id',
         'member_id',
+        'voucher_id',
         'invoice_number',
         'transacted_at',
         'order_type',
@@ -39,6 +40,8 @@ class Transaction extends Model
         'discount_type',
         'discount_value',
         'discount_amount',
+        'voucher_code_snapshot',
+        'voucher_discount_amount',
         'points_earned',
         'points_redeemed',
         'points_discount_amount',
@@ -71,6 +74,7 @@ class Transaction extends Model
             'subtotal_amount' => 'integer',
             'discount_value' => 'integer',
             'discount_amount' => 'integer',
+            'voucher_discount_amount' => 'integer',
             'points_earned' => 'integer',
             'points_redeemed' => 'integer',
             'points_discount_amount' => 'integer',
@@ -100,6 +104,11 @@ class Transaction extends Model
     public function member(): BelongsTo
     {
         return $this->belongsTo(Member::class, 'member_id');
+    }
+
+    public function voucher(): BelongsTo
+    {
+        return $this->belongsTo(Voucher::class, 'voucher_id');
     }
 
     public function voider(): BelongsTo

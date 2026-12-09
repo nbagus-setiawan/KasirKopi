@@ -19,6 +19,7 @@ use App\Http\Controllers\ShiftController;
 use App\Http\Controllers\StockController;
 use App\Http\Controllers\SubscriptionPaymentController;
 use App\Http\Controllers\TransactionHistoryController;
+use App\Http\Controllers\VoucherController;
 use Illuminate\Support\Facades\Route;
 use Inertia\Inertia;
 
@@ -75,12 +76,14 @@ Route::middleware('auth')->group(function () {
             Route::post('/shift/{shift}/tutup', [ShiftController::class, 'close'])->name('shifts.close');
         });
 
-        // Member & Poin Pelanggan (Paket Bisnis — Owner & Kasir)
+        // Fitur Paket Bisnis untuk Owner & Kasir: Member/Poin & Cek Voucher POS
         Route::middleware('plan:bisnis')->group(function () {
             Route::get('/member', [MemberController::class, 'index'])->name('members.index');
             Route::get('/member/cari', [MemberController::class, 'lookup'])->name('members.lookup');
             Route::post('/member', [MemberController::class, 'store'])->name('members.store');
             Route::get('/member/{member}/riwayat', [MemberController::class, 'history'])->name('members.history');
+
+            Route::post('/voucher/cek', [VoucherController::class, 'check'])->name('vouchers.check');
         });
     });
 
@@ -101,7 +104,7 @@ Route::middleware('auth')->group(function () {
             Route::post('/menu/impor/simpan', [MenuImportController::class, 'store'])->name('menus.import.store');
         });
 
-        // Fitur Paket Bisnis Khusus Owner: Member/Poin, Harga Modal (HPP), dan Laporan Lengkap/Profit
+        // Fitur Paket Bisnis Khusus Owner: Member/Poin, Harga Modal (HPP), Laporan Lengkap/Profit, Voucher & Promo
         Route::middleware('plan:bisnis')->group(function () {
             Route::patch('/member/pengaturan-poin', [MemberController::class, 'updateSettings'])->name('members.settings.update');
             Route::patch('/member/{member}', [MemberController::class, 'update'])->name('members.update');
@@ -112,6 +115,12 @@ Route::middleware('auth')->group(function () {
             Route::post('/hpp/simpan-massal', [CostPriceController::class, 'bulkUpdate'])->name('hpp.bulk');
 
             Route::get('/laporan/lengkap', [AdvancedReportController::class, 'index'])->name('reports.advanced');
+
+            Route::get('/voucher', [VoucherController::class, 'index'])->name('vouchers.index');
+            Route::post('/voucher', [VoucherController::class, 'store'])->name('vouchers.store');
+            Route::patch('/voucher/{voucher}', [VoucherController::class, 'update'])->name('vouchers.update');
+            Route::patch('/voucher/{voucher}/status', [VoucherController::class, 'toggle'])->name('vouchers.toggle');
+            Route::delete('/voucher/{voucher}', [VoucherController::class, 'destroy'])->name('vouchers.destroy');
         });
 
         // Kelola Akun Kasir

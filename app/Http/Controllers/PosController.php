@@ -69,6 +69,7 @@ class PosController extends Controller
             'discount_value' => ['nullable', 'integer', 'min:0'],
             'member_id' => ['nullable', 'uuid'],
             'points_redeemed' => ['nullable', 'integer', 'min:0'],
+            'voucher_code' => ['nullable', 'string', 'max:32'],
             'cash_received' => ['nullable', 'integer', 'min:0'],
             'payment_account_id' => ['nullable', 'uuid'],
             'customer_name' => ['nullable', 'string', 'max:120'],

@@ -11,6 +11,7 @@ use App\Models\OutletPaymentAccount;
 use App\Models\Transaction;
 use App\Models\TransactionItem;
 use App\Models\User;
+use App\Models\Voucher;
 use App\Support\OutletTime;
 use Carbon\Carbon;
 use Illuminate\Contracts\Pagination\LengthAwarePaginator;
@@ -140,6 +141,27 @@ class TransactionService
 
             $afterDiscountAmount = max(0, $subtotalAmount - $discountAmount);
 
+            // Integrasi Voucher & Promo (Khusus Paket Bisnis)
+            /** @var Voucher|null $voucher */
+            $voucher = null;
+            $voucherCodeSnapshot = null;
+            $voucherDiscountAmount = 0;
+
+            $rawVoucherCode = trim((string) ($data['voucher_code'] ?? ''));
+            if ($rawVoucherCode !== '' && $outlet->hasPlanAtLeast('bisnis')) {
+                $voucherResult = app(VoucherService::class)->validateAndCalculate(
+                    $outlet,
+                    $rawVoucherCode,
+                    $afterDiscountAmount,
+                    true,
+                );
+                $voucher = $voucherResult['voucher'];
+                $voucherCodeSnapshot = $voucher->code;
+                $voucherDiscountAmount = $voucherResult['discount_amount'];
+            }
+
+            $afterPromoAmount = max(0, $afterDiscountAmount - $voucherDiscountAmount);
+
             // Integrasi Member & Poin (Khusus Paket Bisnis)
             /** @var Member|null $member */
             $member = null;
@@ -169,11 +191,11 @@ class TransactionService
 
                     $redeemValue = max(1, (int) ($outlet->point_redeem_value ?? 500));
                     $pointsRedeemed = $requestedRedeem;
-                    $pointsDiscountAmount = min($afterDiscountAmount, $pointsRedeemed * $redeemValue);
+                    $pointsDiscountAmount = min($afterPromoAmount, $pointsRedeemed * $redeemValue);
                 }
             }
 
-            $totalAmount = max(0, $afterDiscountAmount - $pointsDiscountAmount);
+            $totalAmount = max(0, $afterPromoAmount - $pointsDiscountAmount);
 
             $paymentMethod = $data['payment_method'];
             $cashReceived = null;
@@ -255,6 +277,7 @@ class TransactionService
                 'cashier_id' => $cashier->id,
                 'shift_id' => $activeShiftId,
                 'member_id' => $member?->id,
+                'voucher_id' => $voucher?->id,
                 'invoice_number' => $invoiceNumber,
                 'transacted_at' => $transactedAtUtc,
                 'order_type' => $data['order_type'],
@@ -262,6 +285,8 @@ class TransactionService
                 'discount_type' => $discountType,
                 'discount_value' => $discountValue,
                 'discount_amount' => $discountAmount,
+                'voucher_code_snapshot' => $voucherCodeSnapshot,
+                'voucher_discount_amount' => $voucherDiscountAmount,
                 'points_earned' => $pointsEarned,
                 'points_redeemed' => $pointsRedeemed,
                 'points_discount_amount' => $pointsDiscountAmount,
@@ -284,6 +309,11 @@ class TransactionService
                     'transaction_id' => $transaction->id,
                     ...$itemData,
                 ]);
+            }
+
+            // Tambah hitungan pemakaian voucher secara atomik
+            if ($voucher) {
+                $voucher->increment('used_count');
             }
 
             // Kurangi stok secara atomik hanya untuk menu yang dipantau
@@ -768,6 +798,14 @@ class TransactionService
                 }
             }
 
+            // Kembalikan kuota voucher bila transaksi menggunakan voucher
+            if ($transaction->voucher_id) {
+                $voucher = Voucher::query()->lockForUpdate()->find($transaction->voucher_id);
+                if ($voucher && $voucher->used_count > 0) {
+                    $voucher->decrement('used_count');
+                }
+            }
+
             return $transaction->fresh(['items', 'cashier:id,name', 'member', 'voider:id,name', 'settler:id,name', 'outlet']);
         });
     }
@@ -786,7 +824,7 @@ class TransactionService
 
         $subtotalAmount = $transaction->subtotal_amount > 0
             ? $transaction->subtotal_amount
-            : ($transaction->total_amount + $transaction->discount_amount + $transaction->points_discount_amount);
+            : ($transaction->total_amount + $transaction->discount_amount + $transaction->voucher_discount_amount + $transaction->points_discount_amount);
 
         $paidAmount = $transaction->status === Transaction::STATUS_COMPLETED && $transaction->paid_amount === 0
             ? $transaction->total_amount
@@ -808,6 +846,8 @@ class TransactionService
             'points_earned' => (int) ($transaction->points_earned ?? 0),
             'points_redeemed' => (int) ($transaction->points_redeemed ?? 0),
             'points_discount_amount' => (int) ($transaction->points_discount_amount ?? 0),
+            'voucher_code' => $transaction->voucher_code_snapshot,
+            'voucher_discount_amount' => (int) ($transaction->voucher_discount_amount ?? 0),
             'subtotal_amount' => $subtotalAmount,
             'discount_type' => $transaction->discount_type ?? Transaction::DISCOUNT_NONE,
             'discount_value' => $transaction->discount_value ?? 0,

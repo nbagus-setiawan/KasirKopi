@@ -106,6 +106,13 @@ export default function PosCheckout({ paymentAccounts = [] }) {
     const [registeringMember, setRegisteringMember] = useState(false);
     const [pointsToRedeemRaw, setPointsToRedeemRaw] = useState('');
 
+    // State Voucher & Promo (Paket Bisnis)
+    const [voucherPanelOpen, setVoucherPanelOpen] = useState(false);
+    const [voucherCodeInput, setVoucherCodeInput] = useState('');
+    const [checkingVoucher, setCheckingVoucher] = useState(false);
+    const [appliedVoucher, setAppliedVoucher] = useState(null);
+    const [voucherError, setVoucherError] = useState('');
+
     const totalItems = useMemo(() => cart.reduce((sum, item) => sum + item.qty, 0), [cart]);
     const subtotalAmount = useMemo(() => cart.reduce((sum, item) => sum + item.price * item.qty, 0), [cart]);
 
@@ -123,13 +130,32 @@ export default function PosCheckout({ paymentAccounts = [] }) {
 
     const afterDiscountAmount = Math.max(0, subtotalAmount - discountAmount);
 
-    const maxRedeemablePoints = useMemo(() => {
-        if (!isBisnisPlan || !selectedMember || selectedMember.points_balance <= 0 || afterDiscountAmount <= 0) {
+    const voucherDiscountAmount = useMemo(() => {
+        if (!isBisnisPlan || !appliedVoucher || afterDiscountAmount <= 0) {
             return 0;
         }
-        const neededToCover = Math.ceil(afterDiscountAmount / Math.max(1, pointRedeemValue));
+        if (afterDiscountAmount < (appliedVoucher.min_order_amount || 0)) {
+            return 0;
+        }
+        if (appliedVoucher.discount_type === 'percent') {
+            let calc = Math.round(afterDiscountAmount * (appliedVoucher.discount_value / 100));
+            if (appliedVoucher.max_discount_amount) {
+                calc = Math.min(calc, appliedVoucher.max_discount_amount);
+            }
+            return Math.min(afterDiscountAmount, Math.max(0, calc));
+        }
+        return Math.min(afterDiscountAmount, Math.max(0, appliedVoucher.discount_value || 0));
+    }, [isBisnisPlan, appliedVoucher, afterDiscountAmount]);
+
+    const afterPromoAmount = Math.max(0, afterDiscountAmount - voucherDiscountAmount);
+
+    const maxRedeemablePoints = useMemo(() => {
+        if (!isBisnisPlan || !selectedMember || selectedMember.points_balance <= 0 || afterPromoAmount <= 0) {
+            return 0;
+        }
+        const neededToCover = Math.ceil(afterPromoAmount / Math.max(1, pointRedeemValue));
         return Math.min(selectedMember.points_balance, neededToCover);
-    }, [isBisnisPlan, selectedMember, afterDiscountAmount, pointRedeemValue]);
+    }, [isBisnisPlan, selectedMember, afterPromoAmount, pointRedeemValue]);
 
     const pointsRedeemedNumber = useMemo(() => {
         if (!selectedMember || maxRedeemablePoints <= 0) {
@@ -142,10 +168,10 @@ export default function PosCheckout({ paymentAccounts = [] }) {
         if (pointsRedeemedNumber <= 0) {
             return 0;
         }
-        return Math.min(afterDiscountAmount, pointsRedeemedNumber * pointRedeemValue);
-    }, [afterDiscountAmount, pointsRedeemedNumber, pointRedeemValue]);
+        return Math.min(afterPromoAmount, pointsRedeemedNumber * pointRedeemValue);
+    }, [afterPromoAmount, pointsRedeemedNumber, pointRedeemValue]);
 
-    const totalAmount = Math.max(0, afterDiscountAmount - pointsDiscountAmount);
+    const totalAmount = Math.max(0, afterPromoAmount - pointsDiscountAmount);
 
     const [paymentMethod, setPaymentMethod] = useState('cash');
     const [cashReceivedRaw, setCashReceivedRaw] = useState(String(totalAmount));
@@ -420,6 +446,63 @@ export default function PosCheckout({ paymentAccounts = [] }) {
         setPointsToRedeemRaw('');
     };
 
+    const handleCheckVoucher = async (e) => {
+        if (e) {
+            e.preventDefault();
+        }
+        const code = voucherCodeInput.trim().toUpperCase();
+        if (!code) {
+            setVoucherError('Masukkan kode voucher terlebih dahulu.');
+            return;
+        }
+
+        setCheckingVoucher(true);
+        setVoucherError('');
+        try {
+            const res = await fetch('/voucher/cek', {
+                method: 'POST',
+                headers: {
+                    'Content-Type': 'application/json',
+                    Accept: 'application/json',
+                    'X-CSRF-TOKEN': getCsrfToken(),
+                },
+                credentials: 'same-origin',
+                body: JSON.stringify({
+                    voucher_code: code,
+                    subtotal_amount: afterDiscountAmount,
+                }),
+            });
+            const data = await res.json();
+            if (res.ok && data.valid && data.voucher) {
+                setAppliedVoucher(data.voucher);
+                setVoucherCodeInput(data.voucher.code);
+                setVoucherError('');
+                kasirToast.fire({
+                    icon: 'success',
+                    iconColor: '#15803D',
+                    title: `Voucher ${data.voucher.code} diterapkan (-${formatRupiah(data.discount_amount)}).`,
+                });
+            } else {
+                const msg =
+                    (data.errors ? Object.values(data.errors).flat()[0] : null) ||
+                    data.message ||
+                    'Kode voucher tidak dapat digunakan.';
+                setAppliedVoucher(null);
+                setVoucherError(msg);
+            }
+        } catch {
+            setVoucherError('Gagal memeriksa voucher. Periksa koneksi internet Anda lalu coba lagi.');
+        } finally {
+            setCheckingVoucher(false);
+        }
+    };
+
+    const handleRemoveVoucher = () => {
+        setAppliedVoucher(null);
+        setVoucherCodeInput('');
+        setVoucherError('');
+    };
+
     const handleCompletePayment = () => {
         if (!canSubmitPayment) {
             return;
@@ -435,6 +518,7 @@ export default function PosCheckout({ paymentAccounts = [] }) {
                 payment_method: paymentMethod,
                 discount_type: allowDiscount && discountAmount > 0 ? discountType : 'none',
                 discount_value: allowDiscount && discountAmount > 0 ? discountValueNumber : 0,
+                voucher_code: isBisnisPlan && appliedVoucher ? appliedVoucher.code : null,
                 member_id: isBisnisPlan && selectedMember ? selectedMember.id : null,
                 points_redeemed: isBisnisPlan && selectedMember ? pointsRedeemedNumber : 0,
                 cash_received: paymentMethod === 'cash' ? cashReceivedNumber : null,
@@ -901,24 +985,118 @@ export default function PosCheckout({ paymentAccounts = [] }) {
                                     )}
                                 </div>
 
-                                <button
-                                    type="button"
-                                    onClick={() => handleOpenBisnisFeature('Voucher & Promo')}
-                                    className="compact-control flex w-full items-center justify-between gap-2 py-3 text-left transition hover:text-[#8B5A2B]"
-                                >
-                                    <span className="inline-flex items-center gap-2 text-[12.5px] font-bold text-[#3D271A]">
-                                        <Ticket className="h-3.5 w-3.5 text-[#8B5A2B]" aria-hidden="true" />
-                                        <span>Voucher &amp; Promo</span>
-                                    </span>
-                                    {!isBisnisPlan ? (
-                                        <span className="inline-flex items-center gap-1 rounded-full border border-[#E5D6C5] bg-white px-2.5 py-0.5 text-[10.5px] font-extrabold text-[#8B5A2B]">
-                                            <Lock className="h-2.5 w-2.5" aria-hidden="true" />
-                                            <span>Bisnis</span>
+                                <div className="py-3">
+                                    <button
+                                        type="button"
+                                        onClick={() => {
+                                            if (!isBisnisPlan) {
+                                                handleOpenBisnisFeature('Voucher & Promo');
+                                                return;
+                                            }
+                                            setVoucherPanelOpen((prev) => !prev);
+                                        }}
+                                        className="compact-control flex w-full items-center justify-between gap-2 text-left transition hover:text-[#8B5A2B]"
+                                    >
+                                        <span className="inline-flex items-center gap-2 text-[12.5px] font-bold text-[#3D271A]">
+                                            <Ticket className="h-3.5 w-3.5 text-[#8B5A2B]" aria-hidden="true" />
+                                            <span>Voucher &amp; Promo</span>
                                         </span>
-                                    ) : (
-                                        <span className="text-[11.5px] font-semibold text-[#856D5B]">Pilih</span>
+                                        {!isBisnisPlan ? (
+                                            <span className="inline-flex items-center gap-1 rounded-full border border-[#E5D6C5] bg-white px-2.5 py-0.5 text-[10.5px] font-extrabold text-[#8B5A2B]">
+                                                <Lock className="h-2.5 w-2.5" aria-hidden="true" />
+                                                <span>Bisnis</span>
+                                            </span>
+                                        ) : appliedVoucher ? (
+                                            <span className="inline-flex items-center gap-1 rounded-full bg-[#DCFCE7] px-2.5 py-0.5 font-mono text-[11px] font-extrabold text-[#15803D]">
+                                                <span>{appliedVoucher.code}</span>
+                                                {voucherPanelOpen ? (
+                                                    <ChevronUp className="h-3 w-3" aria-hidden="true" />
+                                                ) : (
+                                                    <ChevronDown className="h-3 w-3" aria-hidden="true" />
+                                                )}
+                                            </span>
+                                        ) : (
+                                            <span className="inline-flex items-center gap-1 text-[11.5px] font-bold text-[#8B5A2B]">
+                                                <span>{voucherPanelOpen ? 'Tutup' : 'Masukkan Kode'}</span>
+                                                {voucherPanelOpen ? (
+                                                    <ChevronUp className="h-3.5 w-3.5" aria-hidden="true" />
+                                                ) : (
+                                                    <ChevronDown className="h-3.5 w-3.5" aria-hidden="true" />
+                                                )}
+                                            </span>
+                                        )}
+                                    </button>
+
+                                    {isBisnisPlan && voucherPanelOpen && (
+                                        <div className="animate-pos-item mt-2.5 space-y-2">
+                                            {!appliedVoucher ? (
+                                                <>
+                                                    <div className="flex items-center gap-1.5">
+                                                        <input
+                                                            type="text"
+                                                            value={voucherCodeInput}
+                                                            onChange={(e) => {
+                                                                setVoucherCodeInput(
+                                                                    e.target.value
+                                                                        .toUpperCase()
+                                                                        .replace(/[^A-Z0-9_-]/g, '')
+                                                                        .slice(0, 32),
+                                                                );
+                                                                setVoucherError('');
+                                                            }}
+                                                            onKeyDown={(e) => {
+                                                                if (e.key === 'Enter') {
+                                                                    handleCheckVoucher(e);
+                                                                }
+                                                            }}
+                                                            placeholder="Kode promo (mis. NGOPI10)"
+                                                            className="h-[38px] flex-1 rounded-lg border border-[#D9C8B6] bg-white px-3 font-mono text-[12.5px] font-extrabold text-[#1A110B] uppercase placeholder:font-sans placeholder:font-normal placeholder:normal-case placeholder-[#9A8472] outline-none focus:border-[#8B5A2B]"
+                                                        />
+                                                        <button
+                                                            type="button"
+                                                            disabled={checkingVoucher}
+                                                            onClick={handleCheckVoucher}
+                                                            className="compact-control h-[38px] shrink-0 rounded-lg bg-[#8B5A2B] px-3.5 text-[12px] font-extrabold text-white transition hover:bg-[#70461E] disabled:opacity-60"
+                                                        >
+                                                            {checkingVoucher ? 'Cek...' : 'Pakai'}
+                                                        </button>
+                                                    </div>
+                                                    {voucherError && (
+                                                        <p className="text-[11.5px] font-semibold text-[#DC2626]">
+                                                            {voucherError}
+                                                        </p>
+                                                    )}
+                                                </>
+                                            ) : (
+                                                <div className="flex items-center justify-between gap-2 rounded-xl border border-[#BBF7D0] bg-[#F0FDF4] px-3 py-2.5">
+                                                    <div className="min-w-0">
+                                                        <div className="flex items-center gap-1.5">
+                                                            <span className="font-mono text-[12px] font-extrabold text-[#15803D]">
+                                                                {appliedVoucher.code}
+                                                            </span>
+                                                            <span className="truncate text-[11.5px] font-bold text-[#166534]">
+                                                                · {appliedVoucher.name}
+                                                            </span>
+                                                        </div>
+                                                        <div className="text-[11.5px] font-extrabold tabular-nums text-[#15803D]">
+                                                            {voucherDiscountAmount > 0
+                                                                ? `Hemat ${formatRupiah(voucherDiscountAmount)}`
+                                                                : `Min. belanja ${formatRupiah(appliedVoucher.min_order_amount)}`}
+                                                        </div>
+                                                    </div>
+                                                    <button
+                                                        type="button"
+                                                        onClick={handleRemoveVoucher}
+                                                        aria-label="Hapus voucher"
+                                                        className="compact-control flex h-7 w-7 items-center justify-center rounded-lg text-[#15803D] hover:bg-[#DCFCE7]"
+                                                    >
+                                                        <X className="h-3.5 w-3.5" aria-hidden="true" />
+                                                    </button>
+                                                </div>
+                                            )}
+                                        </div>
                                     )}
-                                </button>
+                                </div>
                             </div>
 
                             <div className="border-t border-[#E6DACB] bg-gradient-to-b from-white to-[#FCF8F2] px-5 py-4 text-[13px] tabular-nums">
@@ -934,6 +1112,12 @@ export default function PosCheckout({ paymentAccounts = [] }) {
                                                 : 'Diskon Nominal'}
                                         </span>
                                         <span>-{formatRupiah(discountAmount)}</span>
+                                    </div>
+                                )}
+                                {voucherDiscountAmount > 0 && appliedVoucher && (
+                                    <div className="mt-1 flex justify-between font-bold text-[#15803D]">
+                                        <span>Voucher ({appliedVoucher.code})</span>
+                                        <span>-{formatRupiah(voucherDiscountAmount)}</span>
                                     </div>
                                 )}
                                 {pointsDiscountAmount > 0 && (

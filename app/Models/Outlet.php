@@ -115,6 +115,11 @@ class Outlet extends Model
         return Storage::disk('public')->url($this->receipt_logo_path);
     }
 
+    public function vouchers(): HasMany
+    {
+        return $this->hasMany(Voucher::class);
+    }
+
     public function timezoneShort(): string
     {
         $tzConfig = config('kasirkopi.timezones', []);

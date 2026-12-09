@@ -273,7 +273,7 @@ class AdvancedReportService
 
         foreach ($transactions as $tx) {
             $txSubtotal = (int) $tx->subtotal_amount;
-            $txDiscount = (int) $tx->discount_amount;
+            $txDiscount = (int) $tx->discount_amount + (int) ($tx->voucher_discount_amount ?? 0);
             $txPointsDisc = (int) ($tx->points_discount_amount ?? 0);
             $txNet = (int) $tx->total_amount;
 
