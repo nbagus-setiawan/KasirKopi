@@ -1,8 +1,9 @@
-import { useEffect, useMemo, useState } from 'react';
+import { useEffect, useMemo, useRef, useState } from 'react';
 import { Head, router, useForm } from '@inertiajs/react';
 import {
     Check,
     CheckCircle2,
+    ChevronDown,
     ChevronLeft,
     ChevronRight,
     Coffee,
@@ -110,6 +111,8 @@ export default function MenusIndex({ categories = [], menus = [] }) {
 
     const [menuModalOpen, setMenuModalOpen] = useState(false);
     const [editingMenu, setEditingMenu] = useState(null);
+    const [menuCategoryDropdownOpen, setMenuCategoryDropdownOpen] = useState(false);
+    const menuCategoryDropdownRef = useRef(null);
     const [categoryModalOpen, setCategoryModalOpen] = useState(false);
     const [editingCategory, setEditingCategory] = useState(null);
 
@@ -131,6 +134,25 @@ export default function MenusIndex({ categories = [], menus = [] }) {
         low_stock_threshold: '5',
     });
 
+    useEffect(() => {
+        if (!menuModalOpen) {
+            setMenuCategoryDropdownOpen(false);
+        }
+    }, [menuModalOpen]);
+
+    useEffect(() => {
+        if (!menuCategoryDropdownOpen) {
+            return undefined;
+        }
+        const handleOutside = (e) => {
+            if (menuCategoryDropdownRef.current && !menuCategoryDropdownRef.current.contains(e.target)) {
+                setMenuCategoryDropdownOpen(false);
+            }
+        };
+        document.addEventListener('mousedown', handleOutside);
+        return () => document.removeEventListener('mousedown', handleOutside);
+    }, [menuCategoryDropdownOpen]);
+
     // Tutup modal dengan tombol Escape
     useEffect(() => {
         if (!menuModalOpen && !categoryModalOpen) {
@@ -138,6 +160,10 @@ export default function MenusIndex({ categories = [], menus = [] }) {
         }
         const onKeyDown = (e) => {
             if (e.key === 'Escape') {
+                if (menuCategoryDropdownOpen) {
+                    setMenuCategoryDropdownOpen(false);
+                    return;
+                }
                 setMenuModalOpen(false);
                 setCategoryModalOpen(false);
                 setEditingCategory(null);
@@ -145,7 +171,7 @@ export default function MenusIndex({ categories = [], menus = [] }) {
         };
         window.addEventListener('keydown', onKeyDown);
         return () => window.removeEventListener('keydown', onKeyDown);
-    }, [menuModalOpen, categoryModalOpen]);
+    }, [menuModalOpen, categoryModalOpen, menuCategoryDropdownOpen]);
 
     // Ringkasan KPI Katalog
     const catalogStats = useMemo(() => {
@@ -1292,50 +1318,96 @@ export default function MenusIndex({ categories = [], menus = [] }) {
                                             )}
                                         </div>
 
-                                        {/* Pilihan Kategori Visual Pill (Pengganti Dropdown Kaku) */}
-                                        <div>
-                                            <div className="mb-1.5 flex items-center justify-between">
-                                                <span className="text-[12.5px] font-extrabold text-[#2B1C14]">
-                                                    Kategori Menu
+                                        {/* Dropdown Kustom Kategori Modern (Hemat Ruang & Rapi) */}
+                                        <div ref={menuCategoryDropdownRef} className="relative">
+                                            <label className="mb-1.5 block text-[12.5px] font-extrabold text-[#2B1C14]">
+                                                Kategori Menu
+                                            </label>
+                                            <button
+                                                type="button"
+                                                aria-haspopup="listbox"
+                                                aria-expanded={menuCategoryDropdownOpen}
+                                                onClick={() => setMenuCategoryDropdownOpen((prev) => !prev)}
+                                                className={`flex h-[46px] w-full items-center justify-between gap-2.5 rounded-xl border bg-[#FCF9F5] px-3.5 text-left transition outline-none ${
+                                                    menuCategoryDropdownOpen
+                                                        ? 'border-[#8B5A2B] bg-white ring-2 ring-[#8B5A2B]/12'
+                                                        : 'border-[#DFD1C2] hover:border-[#C7A27E]'
+                                                }`}
+                                            >
+                                                <span className="flex min-w-0 items-center gap-2.5">
+                                                    <span
+                                                        className={`flex h-7 w-7 shrink-0 items-center justify-center rounded-lg border ${previewVisual.iconBox}`}
+                                                    >
+                                                        <PreviewCatIcon className="h-3.5 w-3.5" aria-hidden="true" />
+                                                    </span>
+                                                    <span className="truncate text-[13.5px] font-bold text-[#1A110B]">
+                                                        {selectedCategoryObj?.name || 'Pilih kategori'}
+                                                    </span>
                                                 </span>
-                                                <span className="text-[11px] font-semibold text-[#856D5B]">
-                                                    Pilih salah satu
-                                                </span>
-                                            </div>
-                                            <div className="flex flex-wrap gap-2">
-                                                {categories.map((cat) => {
-                                                    const selected = menuForm.data.category_id === cat.id;
-                                                    const visual = getCategoryVisual(cat.name);
-                                                    const CatIcon = visual.icon;
+                                                <ChevronDown
+                                                    className={`h-4 w-4 shrink-0 text-[#7A6250] transition-transform duration-200 ${
+                                                        menuCategoryDropdownOpen ? 'rotate-180 text-[#8B5A2B]' : ''
+                                                    }`}
+                                                    aria-hidden="true"
+                                                />
+                                            </button>
 
-                                                    return (
-                                                        <button
-                                                            key={cat.id}
-                                                            type="button"
-                                                            onClick={() => menuForm.setData('category_id', cat.id)}
-                                                            className={`compact-control inline-flex h-[38px] items-center gap-2 rounded-xl border px-3 text-[12.5px] font-bold transition-all ${
-                                                                selected
-                                                                    ? 'border-[#8B5A2B] bg-[#FAF1E6] text-[#6F451E] shadow-2xs ring-2 ring-[#8B5A2B]/20'
-                                                                    : 'border-[#E5D9CA] bg-white text-[#4A3425] hover:border-[#C7A27E] hover:bg-[#FCF9F5]'
-                                                            }`}
-                                                        >
-                                                            <CatIcon
-                                                                className={`h-3.5 w-3.5 ${
-                                                                    selected ? 'text-[#8B5A2B]' : 'text-[#8D735F]'
+                                            {menuCategoryDropdownOpen && (
+                                                <div
+                                                    role="listbox"
+                                                    className="animate-pos-item sidebar-scroll absolute right-0 left-0 z-30 mt-1.5 max-h-[216px] overflow-y-auto rounded-xl border border-[#DFD1C2] bg-white p-1.5 shadow-xl"
+                                                >
+                                                    {categories.map((cat) => {
+                                                        const selected = menuForm.data.category_id === cat.id;
+                                                        const visual = getCategoryVisual(cat.name);
+                                                        const CatIcon = visual.icon;
+
+                                                        return (
+                                                            <button
+                                                                key={cat.id}
+                                                                type="button"
+                                                                role="option"
+                                                                aria-selected={selected}
+                                                                onClick={() => {
+                                                                    menuForm.setData('category_id', cat.id);
+                                                                    setMenuCategoryDropdownOpen(false);
+                                                                }}
+                                                                className={`compact-control flex w-full items-center justify-between gap-2 rounded-lg px-2.5 py-2 text-left transition ${
+                                                                    selected
+                                                                        ? 'bg-[#FAF1E6] text-[#6F451E]'
+                                                                        : 'text-[#2B1C14] hover:bg-[#FCF9F5]'
                                                                 }`}
-                                                                aria-hidden="true"
-                                                            />
-                                                            <span>{cat.name}</span>
-                                                            {selected && (
-                                                                <Check
-                                                                    className="h-3.5 w-3.5 text-[#8B5A2B]"
-                                                                    aria-hidden="true"
-                                                                />
-                                                            )}
-                                                        </button>
-                                                    );
-                                                })}
-                                            </div>
+                                                            >
+                                                                <span className="flex min-w-0 items-center gap-2.5">
+                                                                    <span
+                                                                        className={`flex h-7 w-7 shrink-0 items-center justify-center rounded-lg border ${visual.iconBox}`}
+                                                                    >
+                                                                        <CatIcon
+                                                                            className="h-3.5 w-3.5"
+                                                                            aria-hidden="true"
+                                                                        />
+                                                                    </span>
+                                                                    <span className="truncate text-[13px] font-bold">
+                                                                        {cat.name}
+                                                                    </span>
+                                                                </span>
+                                                                <span className="flex shrink-0 items-center gap-2">
+                                                                    <span className="text-[11px] font-semibold text-[#856D5B] tabular-nums">
+                                                                        {cat.menus_count} menu
+                                                                    </span>
+                                                                    {selected && (
+                                                                        <Check
+                                                                            className="h-4 w-4 text-[#8B5A2B]"
+                                                                            aria-hidden="true"
+                                                                        />
+                                                                    )}
+                                                                </span>
+                                                            </button>
+                                                        );
+                                                    })}
+                                                </div>
+                                            )}
+
                                             {menuForm.errors.category_id && (
                                                 <p className="mt-1 text-[12px] font-semibold text-[#DC2626]">
                                                     {menuForm.errors.category_id}
