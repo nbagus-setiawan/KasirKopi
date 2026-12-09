@@ -1064,10 +1064,10 @@ export default function TransactionsIndex({
                 </section>
             </div>
 
-            {/* Panel Detail Geser dari Kanan (Desktop/Tablet) & Slide-Up (HP) — Setinggi Layar Utuh */}
+            {/* Modal Detail Transaksi di Tengah Layar (Tinggi Otomatis Tanpa Ruang Kosong) */}
             {activeDrawerTx && (
                 <div
-                    className="animate-pos-fade fixed inset-0 z-50 flex items-end justify-end bg-[#1A110B]/45 backdrop-blur-[2px] sm:items-stretch"
+                    className="animate-pos-fade fixed inset-0 z-50 flex items-end justify-center bg-[#1A110B]/45 p-0 backdrop-blur-[2px] sm:items-center sm:p-4"
                     onClick={() => setActiveDrawerTxId(null)}
                     role="dialog"
                     aria-modal="true"
@@ -1085,20 +1085,20 @@ export default function TransactionsIndex({
                         return (
                             <div
                                 onClick={(e) => e.stopPropagation()}
-                                className="animate-pos-sheet sm:animate-pos-drawer-right flex max-h-[92dvh] w-full flex-col overflow-hidden rounded-t-3xl bg-white shadow-2xl sm:h-dvh sm:max-h-dvh sm:max-w-[440px] sm:rounded-none sm:border-l sm:border-[#E5D9CA]"
+                                className="animate-pos-sheet sm:animate-pos-modal flex max-h-[90dvh] w-full flex-col overflow-hidden rounded-t-3xl bg-white shadow-2xl sm:max-h-[88dvh] sm:max-w-[540px] sm:rounded-2xl sm:border sm:border-[#E5D9CA]"
                             >
                                 {/* Pegangan Geser Khusus HP */}
                                 <div className="flex justify-center bg-[#FCF9F5] pt-2.5 sm:hidden">
                                     <span className="h-1 w-10 rounded-full bg-[#D8C8B6]" aria-hidden="true" />
                                 </div>
 
-                                {/* Header Drawer (Tetap di Atas) */}
+                                {/* Header Modal + Strip Info Ringkas */}
                                 <div className="shrink-0 border-b border-[#EFE6DC] bg-[#FCF9F5] px-5 py-4">
                                     <div className="flex items-start justify-between gap-3">
                                         <div className="min-w-0">
                                             <div className="flex flex-wrap items-center gap-2">
                                                 <h3
-                                                    className={`truncate text-[17px] font-extrabold tabular-nums text-[#1A110B] ${
+                                                    className={`truncate text-[18px] font-extrabold tabular-nums text-[#1A110B] ${
                                                         isVoid ? 'line-through opacity-70' : ''
                                                     }`}
                                                 >
@@ -1116,24 +1116,6 @@ export default function TransactionsIndex({
                                                     {isVoid ? 'Batal (Void)' : isUnpaid ? 'Belum Lunas' : 'Selesai'}
                                                 </span>
                                             </div>
-                                            <div className="mt-1.5 flex flex-wrap items-center gap-x-3 gap-y-1 text-[12px] font-medium text-[#7A6250]">
-                                                <span className="inline-flex items-center gap-1 tabular-nums">
-                                                    <Clock className="h-3.5 w-3.5 text-[#9B826E]" aria-hidden="true" />
-                                                    {tx.date_time_label}
-                                                </span>
-                                                <span className="inline-flex items-center gap-1">
-                                                    <UtensilsCrossed
-                                                        className="h-3.5 w-3.5 text-[#9B826E]"
-                                                        aria-hidden="true"
-                                                    />
-                                                    {formatOrderType(tx.order_type)}
-                                                </span>
-                                            </div>
-                                            <div className="mt-1 inline-flex items-center gap-1 text-[12px] text-[#7A6250]">
-                                                <User className="h-3.5 w-3.5 text-[#9B826E]" aria-hidden="true" />
-                                                <span>Kasir:</span>
-                                                <strong className="font-bold text-[#2B1C14]">{tx.cashier_name}</strong>
-                                            </div>
                                         </div>
 
                                         <button
@@ -1145,10 +1127,46 @@ export default function TransactionsIndex({
                                             <X className="h-5 w-5" aria-hidden="true" />
                                         </button>
                                     </div>
+
+                                    {/* Strip Metadata Transaksi */}
+                                    <div className="mt-3 grid grid-cols-2 gap-2 rounded-xl border border-[#EFE6DC] bg-white p-2.5 text-[12px] sm:grid-cols-3">
+                                        <div className="min-w-0">
+                                            <div className="text-[10.5px] font-bold tracking-wider text-[#9A8472] uppercase">
+                                                Waktu
+                                            </div>
+                                            <div className="mt-0.5 inline-flex items-center gap-1 font-bold tabular-nums text-[#2B1C14]">
+                                                <Clock className="h-3.5 w-3.5 shrink-0 text-[#8B5A2B]" aria-hidden="true" />
+                                                <span className="truncate">{tx.date_time_label}</span>
+                                            </div>
+                                        </div>
+
+                                        <div className="min-w-0">
+                                            <div className="text-[10.5px] font-bold tracking-wider text-[#9A8472] uppercase">
+                                                Kasir
+                                            </div>
+                                            <div className="mt-0.5 inline-flex items-center gap-1 font-bold text-[#2B1C14]">
+                                                <User className="h-3.5 w-3.5 shrink-0 text-[#8B5A2B]" aria-hidden="true" />
+                                                <span className="truncate">{tx.cashier_name}</span>
+                                            </div>
+                                        </div>
+
+                                        <div className="col-span-2 min-w-0 sm:col-span-1">
+                                            <div className="text-[10.5px] font-bold tracking-wider text-[#9A8472] uppercase">
+                                                Tipe &amp; Metode
+                                            </div>
+                                            <div className="mt-0.5 flex items-center gap-1.5 font-bold text-[#2B1C14]">
+                                                <UtensilsCrossed
+                                                    className="h-3.5 w-3.5 shrink-0 text-[#8B5A2B]"
+                                                    aria-hidden="true"
+                                                />
+                                                <span className="truncate">{formatOrderType(tx.order_type)}</span>
+                                            </div>
+                                        </div>
+                                    </div>
                                 </div>
 
-                                {/* Daftar Item Pesanan + Info Kasbon (Scroll Halus di Tengah) */}
-                                <div className="sidebar-scroll flex-1 space-y-4 overflow-y-auto px-5 py-4">
+                                {/* Isi Modal (Padat, Scroll Hanya Jika Item Banyak) */}
+                                <div className="sidebar-scroll space-y-4 overflow-y-auto px-5 py-4">
                                     {isDebt && (
                                         <div
                                             className={`rounded-xl border p-3.5 text-[12.5px] ${
@@ -1197,21 +1215,32 @@ export default function TransactionsIndex({
                                         </div>
                                     )}
 
-                                    <div>
-                                        <div className="mb-3 flex items-center justify-between">
+                                    {isVoid && (
+                                        <div className="flex items-start gap-2 rounded-xl border border-[#FECACA] bg-[#FEF2F2] px-3.5 py-2.5 text-[12px] text-[#991B1B]">
+                                            <ShieldAlert className="mt-0.5 h-4 w-4 shrink-0" aria-hidden="true" />
+                                            <span>
+                                                Dibatalkan oleh <strong>{tx.voided_by_name || 'Pemilik'}</strong>
+                                                {tx.voided_at_label ? ` pada ${tx.voided_at_label}` : ''}.
+                                            </span>
+                                        </div>
+                                    )}
+
+                                    {/* Kartu Rincian Item Pesanan */}
+                                    <div className="rounded-xl border border-[#EFE6DC] bg-white">
+                                        <div className="flex items-center justify-between border-b border-[#F3EAE0] bg-[#FCF9F5] px-4 py-2.5">
                                             <span className="text-[11px] font-extrabold tracking-wider text-[#856D5B] uppercase">
                                                 Rincian Pesanan
                                             </span>
-                                            <span className="rounded-full bg-[#F5ECE1] px-2.5 py-0.5 text-[11.5px] font-extrabold tabular-nums text-[#6F451E]">
+                                            <span className="rounded-full bg-[#F5ECE1] px-2.5 py-0.5 text-[11px] font-extrabold tabular-nums text-[#6F451E]">
                                                 {totalQty} item
                                             </span>
                                         </div>
 
-                                        <div className="divide-y divide-[#F3EAE0]">
+                                        <div className="divide-y divide-[#F3EAE0] px-4">
                                             {tx.items.map((item) => (
                                                 <div
                                                     key={item.id}
-                                                    className="flex items-start justify-between gap-3 py-3 first:pt-0 last:pb-0"
+                                                    className="flex items-start justify-between gap-3 py-3"
                                                 >
                                                     <div className="min-w-0">
                                                         <div className="text-[13.5px] font-bold text-[#1A110B]">
@@ -1236,16 +1265,16 @@ export default function TransactionsIndex({
                                             ))}
                                         </div>
                                     </div>
-                                </div>
 
-                                {/* Ringkasan Pembayaran & Tombol Aksi (Selalu Utuh di Bawah) */}
-                                <div className="safe-bottom-bar shrink-0 border-t border-[#E5D9CA] bg-[#FCF9F5] px-5 pt-4 pb-5">
-                                    <div className="space-y-1.5 text-[13px] tabular-nums">
+                                    {/* Ringkasan Pembayaran Rapi */}
+                                    <div className="space-y-2 rounded-xl border border-[#EFE6DC] bg-[#FCF9F5] p-4 text-[13px] tabular-nums">
                                         {tx.discount_amount > 0 && (
                                             <>
                                                 <div className="flex justify-between text-[#6E5644]">
                                                     <span>Subtotal</span>
-                                                    <span>{formatRupiah(tx.subtotal_amount)}</span>
+                                                    <span className="font-semibold text-[#1A110B]">
+                                                        {formatRupiah(tx.subtotal_amount)}
+                                                    </span>
                                                 </div>
                                                 <div className="flex justify-between font-bold text-[#15803D]">
                                                     <span>
@@ -1258,12 +1287,12 @@ export default function TransactionsIndex({
                                             </>
                                         )}
 
-                                        <div className="flex items-baseline justify-between pt-0.5">
+                                        <div className="flex items-baseline justify-between">
                                             <span className="text-[14px] font-extrabold text-[#1A110B]">
                                                 {isUnpaid ? 'Sisa Hutang' : 'Total Tagihan'}
                                             </span>
                                             <span
-                                                className={`text-[20px] font-extrabold ${
+                                                className={`text-[21px] font-extrabold ${
                                                     isUnpaid ? 'text-[#B45309]' : 'text-[#8B5A2B]'
                                                 }`}
                                             >
@@ -1271,7 +1300,7 @@ export default function TransactionsIndex({
                                             </span>
                                         </div>
 
-                                        <div className="flex items-center justify-between pt-1 text-[#6E5644]">
+                                        <div className="flex items-center justify-between border-t border-dashed border-[#DFD0BE] pt-2.5 text-[#6E5644]">
                                             <span>Metode Bayar</span>
                                             <span
                                                 className={`inline-flex items-center gap-1 rounded-full border px-2.5 py-0.5 text-[11.5px] font-extrabold ${methodStyle.classes}`}
@@ -1282,10 +1311,10 @@ export default function TransactionsIndex({
                                         </div>
 
                                         {tx.payment_method === 'cash' && (
-                                            <div className="flex items-center justify-between text-[#6E5644]">
+                                            <div className="flex items-center justify-between text-[12.5px] text-[#6E5644]">
                                                 <span>Uang Diterima {formatRupiah(tx.cash_received)}</span>
                                                 <span className="font-extrabold text-[#15803D]">
-                                                    Kembali {formatRupiah(tx.change_amount)}
+                                                    Kembalian {formatRupiah(tx.change_amount)}
                                                 </span>
                                             </div>
                                         )}
@@ -1293,7 +1322,7 @@ export default function TransactionsIndex({
                                         {(tx.payment_method === 'transfer' || tx.debt_settled_method === 'transfer') &&
                                             tx.payment_account_info && (
                                                 <div className="rounded-lg border border-[#E8DDD0] bg-white px-3 py-2 text-[12px] text-[#5C4433]">
-                                                    Tujuan:{' '}
+                                                    Rekening Tujuan:{' '}
                                                     <strong className="font-bold text-[#1A110B]">
                                                         {tx.payment_account_info}
                                                     </strong>
@@ -1301,23 +1330,13 @@ export default function TransactionsIndex({
                                             )}
                                     </div>
 
-                                    {isVoid && (
-                                        <div className="mt-3 flex items-start gap-2 rounded-xl border border-[#FECACA] bg-[#FEF2F2] px-3 py-2.5 text-[12px] text-[#991B1B]">
-                                            <ShieldAlert className="mt-0.5 h-4 w-4 shrink-0" aria-hidden="true" />
-                                            <span>
-                                                Dibatalkan oleh <strong>{tx.voided_by_name || 'Pemilik'}</strong>
-                                                {tx.voided_at_label ? ` pada ${tx.voided_at_label}` : ''}.
-                                            </span>
-                                        </div>
-                                    )}
-
                                     {/* Form Pelunasan Kasbon Inline */}
                                     {isUnpaid && settlingMode && (
-                                        <div className="animate-pos-item mt-3.5 space-y-2.5 rounded-xl border border-[#D8BFA6] bg-white p-3.5">
-                                            <div className="text-[12px] font-extrabold text-[#1A110B]">
+                                        <div className="animate-pos-item space-y-2.5 rounded-xl border border-[#D8BFA6] bg-[#FFFDFB] p-4">
+                                            <div className="text-[12.5px] font-extrabold text-[#1A110B]">
                                                 Pilih Metode Pelunasan ({formatRupiah(tx.due_amount)})
                                             </div>
-                                            <div className="grid grid-cols-3 gap-1.5">
+                                            <div className="grid grid-cols-3 gap-2">
                                                 {[
                                                     { key: 'cash', label: 'Tunai' },
                                                     { key: 'qris', label: 'QRIS' },
@@ -1327,7 +1346,7 @@ export default function TransactionsIndex({
                                                         key={opt.key}
                                                         type="button"
                                                         onClick={() => setSettleMethod(opt.key)}
-                                                        className={`compact-control h-[34px] rounded-lg border text-[12px] font-bold transition ${
+                                                        className={`compact-control h-[36px] rounded-lg border text-[12.5px] font-bold transition ${
                                                             settleMethod === opt.key
                                                                 ? 'border-[#8B5A2B] bg-[#8B5A2B] text-white'
                                                                 : 'border-[#E5D9CA] bg-[#FCF9F5] text-[#4A3425] hover:bg-[#FAF1E6]'
@@ -1342,7 +1361,7 @@ export default function TransactionsIndex({
                                                 <select
                                                     value={settleAccountId}
                                                     onChange={(e) => setSettleAccountId(e.target.value)}
-                                                    className="h-[38px] w-full rounded-lg border border-[#D9C8B6] bg-[#FCF9F5] px-2.5 text-[12.5px] font-semibold text-[#1A110B] outline-none focus:border-[#8B5A2B]"
+                                                    className="h-[40px] w-full rounded-lg border border-[#D9C8B6] bg-white px-3 text-[12.5px] font-semibold text-[#1A110B] outline-none focus:border-[#8B5A2B]"
                                                 >
                                                     {paymentAccounts.length === 0 ? (
                                                         <option value="">Belum ada rekening transfer aktif</option>
@@ -1356,11 +1375,11 @@ export default function TransactionsIndex({
                                                 </select>
                                             )}
 
-                                            <div className="flex gap-2">
+                                            <div className="flex gap-2 pt-1">
                                                 <button
                                                     type="button"
                                                     onClick={() => setSettlingMode(false)}
-                                                    className="compact-control h-[38px] rounded-lg border border-[#DFD1C2] bg-white px-3 text-[12px] font-bold text-[#5C4433]"
+                                                    className="compact-control h-[40px] rounded-xl border border-[#DFD1C2] bg-white px-4 text-[12.5px] font-bold text-[#5C4433] hover:bg-[#FAF6F0]"
                                                 >
                                                     Batal
                                                 </button>
@@ -1368,7 +1387,7 @@ export default function TransactionsIndex({
                                                     type="button"
                                                     disabled={settlingSubmitting}
                                                     onClick={() => handleSettleDebt(tx)}
-                                                    className="compact-control flex h-[38px] flex-1 items-center justify-center gap-1.5 rounded-lg bg-[#16A34A] text-[12.5px] font-extrabold text-white hover:bg-[#15803D] disabled:opacity-50"
+                                                    className="compact-control flex h-[40px] flex-1 items-center justify-center gap-1.5 rounded-xl bg-[#16A34A] text-[13px] font-extrabold text-white hover:bg-[#15803D] disabled:opacity-50"
                                                 >
                                                     <Check className="h-4 w-4" aria-hidden="true" />
                                                     <span>
@@ -1378,48 +1397,55 @@ export default function TransactionsIndex({
                                             </div>
                                         </div>
                                     )}
+                                </div>
 
-                                    <div className="mt-4 flex flex-col gap-2">
-                                        {isUnpaid && !settlingMode && (
+                                {/* Footer Aksi Bersih */}
+                                <div className="safe-bottom-bar shrink-0 border-t border-[#EFE6DC] bg-white px-5 py-4">
+                                    {isUnpaid && !settlingMode && (
+                                        <div className="mb-2.5 grid grid-cols-1 gap-2 sm:grid-cols-2">
                                             <button
                                                 type="button"
                                                 onClick={() => setSettlingMode(true)}
-                                                className="flex h-[44px] w-full items-center justify-center gap-2 rounded-xl bg-[#16A34A] text-[13.5px] font-extrabold text-white shadow-sm transition hover:bg-[#15803D]"
+                                                className={`flex h-[44px] items-center justify-center gap-2 rounded-xl bg-[#16A34A] text-[13px] font-extrabold text-white shadow-xs transition hover:bg-[#15803D] ${
+                                                    tx.customer_phone ? '' : 'sm:col-span-2'
+                                                }`}
                                             >
                                                 <CheckCircle2 className="h-4 w-4" aria-hidden="true" />
                                                 <span>Tandai Kasbon Lunas</span>
                                             </button>
-                                        )}
 
-                                        {isUnpaid && tx.customer_phone && (
+                                            {tx.customer_phone && (
+                                                <button
+                                                    type="button"
+                                                    onClick={() => handleSendDebtReminder(tx)}
+                                                    className="flex h-[44px] items-center justify-center gap-2 rounded-xl border border-[#BBF7D0] bg-[#F0FDF4] text-[13px] font-bold text-[#15803D] transition hover:bg-[#DCFCE7]"
+                                                >
+                                                    <MessageCircle className="h-4 w-4" aria-hidden="true" />
+                                                    <span>Pengingat WhatsApp</span>
+                                                </button>
+                                            )}
+                                        </div>
+                                    )}
+
+                                    <div className="flex flex-col gap-2 sm:flex-row">
+                                        {isOwner && !isVoid && (
                                             <button
                                                 type="button"
-                                                onClick={() => handleSendDebtReminder(tx)}
-                                                className="flex h-[42px] w-full items-center justify-center gap-2 rounded-xl border border-[#BBF7D0] bg-[#F0FDF4] text-[13px] font-bold text-[#15803D] transition hover:bg-[#DCFCE7]"
+                                                onClick={() => handleVoidTransaction(tx)}
+                                                className="flex h-[44px] items-center justify-center gap-1.5 rounded-xl border border-[#FECACA] bg-white px-4 text-[13px] font-bold text-[#B91C1C] transition hover:bg-[#FEF2F2] sm:shrink-0"
                                             >
-                                                <MessageCircle className="h-4 w-4" aria-hidden="true" />
-                                                <span>Kirim Pengingat WhatsApp</span>
+                                                <Ban className="h-4 w-4" aria-hidden="true" />
+                                                <span>Batalkan (Void)</span>
                                             </button>
                                         )}
 
                                         <Link
                                             href={`/struk/${tx.id}`}
-                                            className="touch-target flex h-[44px] w-full items-center justify-center gap-2 rounded-xl bg-gradient-to-b from-[#9A6535] to-[#7D4F25] text-[13.5px] font-extrabold text-white shadow-sm transition-all duration-200 hover:from-[#8B5A2B] hover:to-[#6F451E] active:scale-[0.99]"
+                                            className="touch-target flex h-[44px] flex-1 items-center justify-center gap-2 rounded-xl bg-gradient-to-b from-[#9A6535] to-[#7D4F25] px-4 text-[13.5px] font-extrabold text-white shadow-xs transition-all duration-200 hover:from-[#8B5A2B] hover:to-[#6F451E] active:scale-[0.99]"
                                         >
                                             <Printer className="h-4 w-4" aria-hidden="true" />
                                             <span>Lihat / Cetak Struk 58 mm</span>
                                         </Link>
-
-                                        {isOwner && !isVoid && (
-                                            <button
-                                                type="button"
-                                                onClick={() => handleVoidTransaction(tx)}
-                                                className="flex h-[40px] w-full items-center justify-center gap-1.5 rounded-xl border border-[#FECACA] bg-white text-[12.5px] font-bold text-[#B91C1C] transition hover:bg-[#FEF2F2]"
-                                            >
-                                                <Ban className="h-3.5 w-3.5" aria-hidden="true" />
-                                                <span>Batalkan Transaksi (Void)</span>
-                                            </button>
-                                        )}
                                     </div>
                                 </div>
                             </div>
