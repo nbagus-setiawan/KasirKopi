@@ -3,6 +3,7 @@
 namespace App\Http\Middleware;
 
 use App\Models\CashierShift;
+use App\Models\OnlineOrder;
 use Illuminate\Http\Request;
 use Inertia\Middleware;
 
@@ -33,12 +34,22 @@ class HandleInertiaRequests extends Middleware
         }
 
         $hasOpenShift = false;
+        $pendingOnlineOrdersCount = 0;
         if ($user && $outlet && $outlet->hasPlanAtLeast('starter')) {
             $hasOpenShift = CashierShift::query()
                 ->where('outlet_id', $outlet->id)
                 ->where('user_id', $user->id)
                 ->where('status', CashierShift::STATUS_OPEN)
                 ->exists();
+
+            $pendingOnlineOrdersCount = OnlineOrder::query()
+                ->where('outlet_id', $outlet->id)
+                ->whereIn('status', [
+                    OnlineOrder::STATUS_RECEIVED,
+                    OnlineOrder::STATUS_PROCESSING,
+                    OnlineOrder::STATUS_DELIVERING,
+                ])
+                ->count();
         }
 
         return [
@@ -64,9 +75,11 @@ class HandleInertiaRequests extends Middleware
                     'allow_discount' => (bool) ($outlet->allow_discount ?? true),
                     'max_discount_percent' => (int) ($outlet->max_discount_percent ?? 100),
                     'subscription_plan' => $outlet->subscription_plan,
+                    'online_store_enabled' => (bool) ($outlet->online_store_enabled ?? false),
                 ] : null,
                 'low_stock_count' => $lowStockCount,
                 'has_open_shift' => $hasOpenShift,
+                'pending_online_orders_count' => $pendingOnlineOrdersCount,
             ],
             'flash' => [
                 'success' => fn () => $request->session()->get('success'),

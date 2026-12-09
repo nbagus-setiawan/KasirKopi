@@ -47,7 +47,16 @@ return [
         'lupa-password',
         'reset-password',
         'paket',
+        'paket-langganan',
         'bantuan',
+        'shift',
+        'ekspor',
+        'stok',
+        'kasir-akun',
+        'toko-online',
+        'pesanan-antar',
+        'struk',
+        'aktivasi-akun',
     ],
 
     'packages' => [

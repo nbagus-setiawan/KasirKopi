@@ -66,6 +66,7 @@ export default function AppLayout({
     const outlet = auth?.outlet;
     const lowStockCount = auth?.low_stock_count || 0;
     const hasOpenShift = Boolean(auth?.has_open_shift);
+    const pendingOnlineOrdersCount = auth?.pending_online_orders_count || 0;
     const isOwner = user?.role === 'owner';
     const isKasir = user?.role === 'kasir';
 
@@ -231,9 +232,12 @@ export default function AppLayout({
                     {
                         key: 'toko-online',
                         label: 'Toko Online & Antar',
+                        href: '/toko-online',
                         featureName: 'Link Toko Online & Pesanan Antar',
                         requiredPlan: 'starter',
-                        built: false,
+                        built: true,
+                        enforcePlanLock: true,
+                        badgeCount: pendingOnlineOrdersCount,
                     },
                     {
                         key: 'member',
@@ -283,7 +287,7 @@ export default function AppLayout({
                 ],
             },
         ],
-        [lowStockCount, hasOpenShift],
+        [lowStockCount, hasOpenShift, pendingOnlineOrdersCount],
     );
 
     const kasirGroups = useMemo(
@@ -322,9 +326,12 @@ export default function AppLayout({
                     {
                         key: 'toko-online',
                         label: 'Pesanan Antar',
+                        href: '/toko-online',
                         featureName: 'Pesanan Antar dari Toko Online',
                         requiredPlan: 'starter',
-                        built: false,
+                        built: true,
+                        enforcePlanLock: true,
+                        badgeCount: pendingOnlineOrdersCount,
                     },
                     {
                         key: 'member',
@@ -342,7 +349,7 @@ export default function AppLayout({
                 items: [{ key: 'bantuan', label: 'Pusat Bantuan', href: '/bantuan', requiredPlan: 'pemula', built: true }],
             },
         ],
-        [hasOpenShift],
+        [hasOpenShift, pendingOnlineOrdersCount],
     );
 
     const navGroups = isOwner ? ownerGroups : kasirGroups;

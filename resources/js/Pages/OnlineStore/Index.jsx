@@ -1,0 +1,959 @@
+import { useState } from 'react';
+import { Head, router, useForm, usePage } from '@inertiajs/react';
+import {
+    Check,
+    CheckCircle2,
+    Clock,
+    Copy,
+    ExternalLink,
+    Image as ImageIcon,
+    MapPin,
+    MessageCircle,
+    PackageCheck,
+    Plus,
+    Save,
+    Settings,
+    ShoppingBag,
+    Store,
+    Trash2,
+    Truck,
+    X,
+    XCircle,
+} from 'lucide-react';
+import AppLayout from '../../Layouts/AppLayout';
+import { formatRupiah } from '../../utils/format';
+import { kasirSwal, kasirToast } from '../../utils/swal';
+
+const STATUS_BADGE = {
+    received: 'border-[#FDE68A] bg-[#FEF3C7] text-[#92400E]',
+    processing: 'border-[#BAE6FD] bg-[#F0F9FF] text-[#0369A1]',
+    delivering: 'border-[#DDD6FE] bg-[#F5F3FF] text-[#6D28D9]',
+    completed: 'border-[#BBF7D0] bg-[#F0FDF4] text-[#15803D]',
+    cancelled: 'border-[#FECACA] bg-[#FEF2F2] text-[#B91C1C]',
+};
+
+export default function OnlineStoreIndex({
+    storeUrl = '',
+    settings,
+    zones = [],
+    orders = [],
+    counts = { received: 0, processing: 0, delivering: 0, completed: 0, cancelled: 0 },
+    filters = { status: 'active', tab: 'orders' },
+}) {
+    const { auth } = usePage().props;
+    const isOwner = auth?.user?.role === 'owner';
+
+    const [activeTab, setActiveTab] = useState(isOwner && filters.tab === 'settings' ? 'settings' : 'orders');
+    const [copied, setCopied] = useState(false);
+    const [proofModalUrl, setProofModalUrl] = useState(null);
+    const [manualFeeDrafts, setManualFeeDrafts] = useState({});
+
+    const settingsForm = useForm({
+        slug: settings?.slug || '',
+        online_store_enabled: Boolean(settings?.online_store_enabled),
+        online_store_whatsapp: settings?.online_store_whatsapp || '',
+        online_store_description: settings?.online_store_description || '',
+        delivery_fee_mode: settings?.delivery_fee_mode || 'flat',
+        delivery_flat_fee: String(settings?.delivery_flat_fee ?? 5000),
+        free_delivery_min_order: settings?.free_delivery_min_order || '',
+        online_order_fee_type: settings?.online_order_fee_type || 'none',
+        online_order_fee_value: String(settings?.online_order_fee_value ?? 0),
+        online_allow_cod: Boolean(settings?.online_allow_cod ?? true),
+        online_allow_transfer: Boolean(settings?.online_allow_transfer ?? true),
+        online_allow_qris: Boolean(settings?.online_allow_qris ?? true),
+    });
+
+    const zoneForm = useForm({
+        name: '',
+        fee: '',
+    });
+
+    const activeTotal = (counts.received || 0) + (counts.processing || 0) + (counts.delivering || 0);
+
+    const handleCopyLink = async () => {
+        try {
+            await navigator.clipboard.writeText(storeUrl);
+            setCopied(true);
+            kasirToast.fire({ icon: 'success', iconColor: '#15803D', title: 'Link toko online disalin.' });
+            setTimeout(() => setCopied(false), 2000);
+        } catch {
+            kasirToast.fire({ icon: 'info', iconColor: '#8B5A2B', title: 'Salin link langsung dari kotak alamat.' });
+        }
+    };
+
+    const handleFilterStatus = (statusKey) => {
+        router.get(
+            '/toko-online',
+            { tab: 'orders', status: statusKey },
+            { preserveState: true, preserveScroll: true, replace: true },
+        );
+    };
+
+    const handleAdvanceOrder = (order, nextStatus) => {
+        const manualFeeVal =
+            order.delivery_fee_mode === 'manual' && manualFeeDrafts[order.id] !== undefined
+                ? Number(manualFeeDrafts[order.id]) || 0
+                : undefined;
+
+        if (nextStatus === 'cancelled') {
+            kasirSwal
+                .fire({
+                    icon: 'warning',
+                    iconColor: '#DC2626',
+                    title: `Batalkan Pesanan ${order.order_code}?`,
+                    input: 'text',
+                    inputLabel: 'Alasan pembatalan (opsional)',
+                    inputPlaceholder: 'Contoh: Stok habis / alamat di luar jangkauan',
+                    showCancelButton: true,
+                    confirmButtonText: 'Ya, Batalkan',
+                    cancelButtonText: 'Kembali',
+                    customClass: { confirmButton: 'kasirkopi-swal-danger' },
+                })
+                .then((res) => {
+                    if (res.isConfirmed) {
+                        router.post(
+                            `/toko-online/pesanan/${order.id}/status`,
+                            { status: 'cancelled', cancel_reason: res.value || '' },
+                            { preserveScroll: true },
+                        );
+                    }
+                });
+            return;
+        }
+
+        if (nextStatus === 'completed') {
+            kasirSwal
+                .fire({
+                    icon: 'question',
+                    iconColor: '#15803D',
+                    title: 'Selesaikan Pesanan Antar?',
+                    text: `Pesanan ${order.order_code} (${formatRupiah(order.total_amount)}) akan ditandai selesai dan otomatis dicatat ke riwayat transaksi & laporan harian.`,
+                    showCancelButton: true,
+                    confirmButtonText: 'Ya, Selesaikan',
+                    cancelButtonText: 'Batal',
+                })
+                .then((res) => {
+                    if (res.isConfirmed) {
+                        router.post(
+                            `/toko-online/pesanan/${order.id}/status`,
+                            {
+                                status: 'completed',
+                                ...(manualFeeVal !== undefined ? { manual_delivery_fee: manualFeeVal } : {}),
+                            },
+                            { preserveScroll: true },
+                        );
+                    }
+                });
+            return;
+        }
+
+        router.post(
+            `/toko-online/pesanan/${order.id}/status`,
+            {
+                status: nextStatus,
+                ...(manualFeeVal !== undefined ? { manual_delivery_fee: manualFeeVal } : {}),
+            },
+            { preserveScroll: true },
+        );
+    };
+
+    const handleSaveSettings = (e) => {
+        e.preventDefault();
+        settingsForm.transform((data) => ({
+            ...data,
+            delivery_flat_fee: data.delivery_flat_fee === '' ? 0 : Number(data.delivery_flat_fee),
+            free_delivery_min_order:
+                data.free_delivery_min_order === '' ? null : Number(data.free_delivery_min_order),
+            online_order_fee_value: data.online_order_fee_value === '' ? 0 : Number(data.online_order_fee_value),
+        }));
+        settingsForm.patch('/toko-online/pengaturan', { preserveScroll: true });
+    };
+
+    const handleAddZone = (e) => {
+        e.preventDefault();
+        zoneForm.transform((data) => ({
+            name: data.name,
+            fee: data.fee === '' ? 0 : Number(data.fee),
+        }));
+        zoneForm.post('/toko-online/zona', {
+            preserveScroll: true,
+            onSuccess: () => zoneForm.reset(),
+        });
+    };
+
+    const handleDeleteZone = (zone) => {
+        router.delete(`/toko-online/zona/${zone.id}`, { preserveScroll: true });
+    };
+
+    return (
+        <AppLayout
+            title={isOwner ? 'Toko Online & Antar' : 'Pesanan Antar'}
+            breadcrumbLabel={isOwner ? 'Toko Online & Antar' : 'Pesanan Antar'}
+            subtitle="Terima pesanan antar dari link katalog kedai Anda, atur ongkos kirim, dan pantau status hingga selesai"
+        >
+            <Head title="Toko Online & Antar" />
+
+            <div className="space-y-5">
+                {/* BANNER LINK TOKO ONLINE */}
+                <section className="rounded-2xl border border-[#E5D9CA] bg-white p-5 shadow-2xs">
+                    <div className="flex flex-col gap-4 lg:flex-row lg:items-center lg:justify-between">
+                        <div className="flex items-start gap-3.5">
+                            <div className="flex h-11 w-11 shrink-0 items-center justify-center rounded-xl border border-[#EEDCC7] bg-[#FAF1E6] text-[#8B5A2B]">
+                                <Store className="h-5 w-5" aria-hidden="true" />
+                            </div>
+                            <div className="min-w-0">
+                                <div className="flex flex-wrap items-center gap-2">
+                                    <h2 className="text-[15.5px] font-extrabold text-[#1A110B]">
+                                        Link Katalog Toko Online
+                                    </h2>
+                                    {settings?.online_store_enabled ? (
+                                        <span className="inline-flex items-center gap-1 rounded-full border border-[#BBF7D0] bg-[#F0FDF4] px-2.5 py-0.5 text-[11px] font-extrabold text-[#15803D]">
+                                            <span className="h-1.5 w-1.5 rounded-full bg-[#16A34A]" />
+                                            <span>Aktif Menerima Pesanan</span>
+                                        </span>
+                                    ) : (
+                                        <span className="inline-flex items-center rounded-full border border-[#E5D9CA] bg-[#FAF6F0] px-2.5 py-0.5 text-[11px] font-bold text-[#7A6250]">
+                                            Belum Diaktifkan
+                                        </span>
+                                    )}
+                                </div>
+                                <div className="mt-1.5 flex flex-wrap items-center gap-2">
+                                    <code className="rounded-lg border border-[#E8DDD0] bg-[#FCF9F5] px-3 py-1 text-[12.5px] font-bold text-[#4A3222]">
+                                        {storeUrl}
+                                    </code>
+                                    <button
+                                        type="button"
+                                        onClick={handleCopyLink}
+                                        className="compact-control inline-flex h-[32px] items-center gap-1.5 rounded-lg border border-[#DFD1C2] bg-white px-3 text-[12px] font-bold text-[#4A3222] transition hover:border-[#8B5A2B] hover:bg-[#FAF1E6]"
+                                    >
+                                        {copied ? (
+                                            <Check className="h-3.5 w-3.5 text-[#15803D]" aria-hidden="true" />
+                                        ) : (
+                                            <Copy className="h-3.5 w-3.5 text-[#8B5A2B]" aria-hidden="true" />
+                                        )}
+                                        <span>{copied ? 'Tersalin' : 'Salin Link'}</span>
+                                    </button>
+                                    <a
+                                        href={storeUrl}
+                                        target="_blank"
+                                        rel="noreferrer"
+                                        className="compact-control inline-flex h-[32px] items-center gap-1.5 rounded-lg bg-[#8B5A2B] px-3 text-[12px] font-bold text-white transition hover:bg-[#734821]"
+                                    >
+                                        <ExternalLink className="h-3.5 w-3.5" aria-hidden="true" />
+                                        <span>Buka Toko</span>
+                                    </a>
+                                </div>
+                            </div>
+                        </div>
+
+                        {/* Tab Switcher (Owner) */}
+                        {isOwner && (
+                            <div className="inline-flex shrink-0 rounded-xl border border-[#E5D9CA] bg-[#FAF6F0] p-1">
+                                <button
+                                    type="button"
+                                    onClick={() => setActiveTab('orders')}
+                                    className={`compact-control inline-flex items-center gap-1.5 rounded-lg px-3.5 py-2 text-[12.5px] font-bold transition ${
+                                        activeTab === 'orders'
+                                            ? 'bg-[#8B5A2B] text-white shadow-2xs'
+                                            : 'text-[#5C4433] hover:text-[#1A110B]'
+                                    }`}
+                                >
+                                    <ShoppingBag className="h-3.5 w-3.5" aria-hidden="true" />
+                                    <span>Pesanan Masuk</span>
+                                    {activeTotal > 0 && (
+                                        <span
+                                            className={`rounded-full px-1.5 py-0.5 text-[10.5px] font-extrabold tabular-nums ${
+                                                activeTab === 'orders'
+                                                    ? 'bg-white text-[#8B5A2B]'
+                                                    : 'bg-[#FEE2E2] text-[#B91C1C]'
+                                            }`}
+                                        >
+                                            {activeTotal}
+                                        </span>
+                                    )}
+                                </button>
+                                <button
+                                    type="button"
+                                    onClick={() => setActiveTab('settings')}
+                                    className={`compact-control inline-flex items-center gap-1.5 rounded-lg px-3.5 py-2 text-[12.5px] font-bold transition ${
+                                        activeTab === 'settings'
+                                            ? 'bg-[#8B5A2B] text-white shadow-2xs'
+                                            : 'text-[#5C4433] hover:text-[#1A110B]'
+                                    }`}
+                                >
+                                    <Settings className="h-3.5 w-3.5" aria-hidden="true" />
+                                    <span>Pengaturan &amp; Ongkir</span>
+                                </button>
+                            </div>
+                        )}
+                    </div>
+                </section>
+
+                {/* TAB 1: PESANAN ANTAR MASUK */}
+                {activeTab === 'orders' && (
+                    <section className="space-y-4">
+                        {/* Filter Status Chips */}
+                        <div className="flex flex-wrap items-center gap-2">
+                            {[
+                                { key: 'active', label: 'Aktif', count: activeTotal },
+                                { key: 'received', label: 'Diterima', count: counts.received },
+                                { key: 'processing', label: 'Diproses', count: counts.processing },
+                                { key: 'delivering', label: 'Diantar', count: counts.delivering },
+                                { key: 'completed', label: 'Selesai', count: counts.completed },
+                                { key: 'cancelled', label: 'Dibatalkan', count: counts.cancelled },
+                            ].map((chip) => {
+                                const selected = filters.status === chip.key;
+                                return (
+                                    <button
+                                        key={chip.key}
+                                        type="button"
+                                        onClick={() => handleFilterStatus(chip.key)}
+                                        className={`compact-control inline-flex items-center gap-1.5 rounded-xl border px-3.5 py-2 text-[12.5px] font-bold transition ${
+                                            selected
+                                                ? 'border-[#8B5A2B] bg-[#8B5A2B] text-white shadow-2xs'
+                                                : 'border-[#E5D9CA] bg-white text-[#4A3222] hover:border-[#C7A27E] hover:bg-[#FAF1E6]'
+                                        }`}
+                                    >
+                                        <span>{chip.label}</span>
+                                        <span
+                                            className={`rounded-full px-1.5 py-0.5 text-[10.5px] font-extrabold tabular-nums ${
+                                                selected ? 'bg-white/20 text-white' : 'bg-[#FAF1E6] text-[#8B5A2B]'
+                                            }`}
+                                        >
+                                            {chip.count}
+                                        </span>
+                                    </button>
+                                );
+                            })}
+                        </div>
+
+                        {orders.length === 0 ? (
+                            <div className="rounded-2xl border border-[#E5D9CA] bg-white px-5 py-14 text-center shadow-2xs">
+                                <div className="mx-auto flex h-12 w-12 items-center justify-center rounded-2xl border border-[#EEDCC7] bg-[#FAF1E6] text-[#8B5A2B]">
+                                    <Truck className="h-6 w-6" aria-hidden="true" />
+                                </div>
+                                <h3 className="mt-3 text-[15px] font-extrabold text-[#1A110B]">
+                                    Belum ada pesanan antar pada status ini
+                                </h3>
+                                <p className="mx-auto mt-1 max-w-[440px] text-[12.5px] text-[#7A6250]">
+                                    {settings?.online_store_enabled
+                                        ? 'Bagikan link toko online Anda di WhatsApp atau bio media sosial agar pelanggan bisa langsung memesan.'
+                                        : 'Aktifkan Toko Online di tab Pengaturan & Ongkir agar pelanggan bisa mulai mengirim pesanan.'}
+                                </p>
+                                {isOwner && !settings?.online_store_enabled && (
+                                    <button
+                                        type="button"
+                                        onClick={() => setActiveTab('settings')}
+                                        className="mt-4 inline-flex h-[40px] items-center gap-1.5 rounded-xl bg-[#8B5A2B] px-4 text-[12.5px] font-bold text-white transition hover:bg-[#734821]"
+                                    >
+                                        <Settings className="h-4 w-4" aria-hidden="true" />
+                                        <span>Aktifkan Toko Online</span>
+                                    </button>
+                                )}
+                            </div>
+                        ) : (
+                            <div className="grid grid-cols-1 gap-4 lg:grid-cols-2">
+                                {orders.map((order) => (
+                                    <div
+                                        key={order.id}
+                                        className="flex flex-col justify-between overflow-hidden rounded-2xl border border-[#E5D9CA] bg-white shadow-2xs"
+                                    >
+                                        <div>
+                                            {/* Header Kartu Pesanan */}
+                                            <div className="flex items-start justify-between gap-3 border-b border-[#EFE6DC] bg-[#FCF8F2] px-5 py-3.5">
+                                                <div>
+                                                    <div className="flex flex-wrap items-center gap-2">
+                                                        <span className="text-[14px] font-extrabold text-[#1A110B] tabular-nums">
+                                                            {order.order_code}
+                                                        </span>
+                                                        <span
+                                                            className={`rounded-full border px-2.5 py-0.5 text-[11px] font-extrabold ${
+                                                                STATUS_BADGE[order.status] || STATUS_BADGE.received
+                                                            }`}
+                                                        >
+                                                            {order.status_label}
+                                                        </span>
+                                                    </div>
+                                                    <div className="mt-0.5 flex items-center gap-1.5 text-[11.5px] font-medium text-[#7A6250] tabular-nums">
+                                                        <Clock className="h-3 w-3" aria-hidden="true" />
+                                                        <span>{order.ordered_at_label}</span>
+                                                    </div>
+                                                </div>
+
+                                                <div className="text-right">
+                                                    <div className="text-[16px] font-extrabold text-[#8B5A2B] tabular-nums">
+                                                        {formatRupiah(order.total_amount)}
+                                                    </div>
+                                                    <div className="text-[11px] font-bold text-[#6E5644]">
+                                                        {order.payment_method_label}
+                                                    </div>
+                                                </div>
+                                            </div>
+
+                                            {/* Info Pelanggan & Alamat */}
+                                            <div className="space-y-3 p-5 text-[12.5px]">
+                                                <div className="flex flex-wrap items-center justify-between gap-2">
+                                                    <div>
+                                                        <div className="font-extrabold text-[#1A110B]">
+                                                            {order.customer_name}
+                                                        </div>
+                                                        <div className="text-[#6E5644] tabular-nums">
+                                                            {order.customer_phone}
+                                                        </div>
+                                                    </div>
+                                                    {order.customer_wa_url && (
+                                                        <a
+                                                            href={order.customer_wa_url}
+                                                            target="_blank"
+                                                            rel="noreferrer"
+                                                            className="compact-control inline-flex h-[32px] items-center gap-1.5 rounded-lg border border-[#BBF7D0] bg-[#F0FDF4] px-3 text-[11.5px] font-bold text-[#15803D] transition hover:bg-[#DCFCE7]"
+                                                        >
+                                                            <MessageCircle className="h-3.5 w-3.5" aria-hidden="true" />
+                                                            <span>WhatsApp</span>
+                                                        </a>
+                                                    )}
+                                                </div>
+
+                                                <div className="flex items-start gap-2 rounded-xl border border-[#EFE6DC] bg-[#FCF9F5] p-3">
+                                                    <MapPin
+                                                        className="mt-0.5 h-4 w-4 shrink-0 text-[#8B5A2B]"
+                                                        aria-hidden="true"
+                                                    />
+                                                    <div className="min-w-0">
+                                                        {order.delivery_zone_name && (
+                                                            <div className="text-[11px] font-extrabold text-[#8B5A2B]">
+                                                                Zona: {order.delivery_zone_name}
+                                                            </div>
+                                                        )}
+                                                        <div className="font-semibold text-[#2B1C14]">
+                                                            {order.delivery_address}
+                                                        </div>
+                                                        {order.delivery_notes && (
+                                                            <div className="mt-0.5 text-[11.5px] text-[#7A6250]">
+                                                                Catatan: {order.delivery_notes}
+                                                            </div>
+                                                        )}
+                                                    </div>
+                                                </div>
+
+                                                {/* Daftar Item */}
+                                                <div className="space-y-1.5 border-t border-[#F0E7DC] pt-3">
+                                                    {order.items.map((item) => (
+                                                        <div
+                                                            key={item.id}
+                                                            className="flex items-start justify-between gap-2 tabular-nums"
+                                                        >
+                                                            <div className="min-w-0">
+                                                                <span className="font-extrabold text-[#8B5A2B]">
+                                                                    {item.qty}x
+                                                                </span>{' '}
+                                                                <span className="font-bold text-[#1A110B]">
+                                                                    {item.name}
+                                                                </span>
+                                                                {item.notes && (
+                                                                    <div className="text-[11px] text-[#7A6250]">
+                                                                        Catatan: {item.notes}
+                                                                    </div>
+                                                                )}
+                                                            </div>
+                                                            <span className="shrink-0 font-bold text-[#3C2B20]">
+                                                                {formatRupiah(item.subtotal)}
+                                                            </span>
+                                                        </div>
+                                                    ))}
+
+                                                    <div className="space-y-1 border-t border-dashed border-[#E5D9CA] pt-2 text-[12px] text-[#6E5644] tabular-nums">
+                                                        <div className="flex justify-between">
+                                                            <span>Subtotal Menu</span>
+                                                            <span className="font-semibold text-[#1A110B]">
+                                                                {formatRupiah(order.subtotal_amount)}
+                                                            </span>
+                                                        </div>
+                                                        <div className="flex justify-between">
+                                                            <span>
+                                                                Ongkos Kirim
+                                                                {order.delivery_fee_mode === 'manual'
+                                                                    ? ' (Manual WA)'
+                                                                    : ''}
+                                                            </span>
+                                                            <span className="font-semibold text-[#1A110B]">
+                                                                {order.delivery_fee === 0 &&
+                                                                order.delivery_fee_mode === 'manual'
+                                                                    ? 'Belum diisi'
+                                                                    : formatRupiah(order.delivery_fee)}
+                                                            </span>
+                                                        </div>
+                                                        {order.order_fee > 0 && (
+                                                            <div className="flex justify-between">
+                                                                <span>Biaya Order Online</span>
+                                                                <span className="font-semibold text-[#1A110B]">
+                                                                    {formatRupiah(order.order_fee)}
+                                                                </span>
+                                                            </div>
+                                                        )}
+                                                    </div>
+                                                </div>
+
+                                                {/* Input Ongkir Manual (jika mode manual & pesanan masih aktif) */}
+                                                {order.delivery_fee_mode === 'manual' &&
+                                                    ['received', 'processing'].includes(order.status) && (
+                                                        <div className="flex items-center justify-between gap-2 rounded-xl border border-[#EEDCC7] bg-[#FAF6F0] px-3 py-2">
+                                                            <label
+                                                                htmlFor={`manual-fee-${order.id}`}
+                                                                className="text-[11.5px] font-bold text-[#7C4E23]"
+                                                            >
+                                                                Isi Ongkir Disepakati (Rp):
+                                                            </label>
+                                                            <input
+                                                                id={`manual-fee-${order.id}`}
+                                                                type="number"
+                                                                min="0"
+                                                                value={
+                                                                    manualFeeDrafts[order.id] ??
+                                                                    String(order.delivery_fee)
+                                                                }
+                                                                onChange={(e) =>
+                                                                    setManualFeeDrafts((prev) => ({
+                                                                        ...prev,
+                                                                        [order.id]: e.target.value,
+                                                                    }))
+                                                                }
+                                                                className="h-[34px] w-[110px] rounded-lg border border-[#DFD1C2] bg-white px-2.5 text-right text-[12.5px] font-bold text-[#1A110B] tabular-nums"
+                                                            />
+                                                        </div>
+                                                    )}
+
+                                                {/* Bukti Bayar (jika Transfer / QRIS) */}
+                                                {order.payment_proof_url && (
+                                                    <button
+                                                        type="button"
+                                                        onClick={() => setProofModalUrl(order.payment_proof_url)}
+                                                        className="compact-control inline-flex items-center gap-1.5 rounded-lg border border-[#DFD1C2] bg-[#FCF9F5] px-3 py-1.5 text-[12px] font-bold text-[#8B5A2B] transition hover:bg-[#FAF1E6]"
+                                                    >
+                                                        <ImageIcon className="h-3.5 w-3.5" aria-hidden="true" />
+                                                        <span>Lihat Bukti Pembayaran</span>
+                                                    </button>
+                                                )}
+
+                                                {order.cancel_reason && (
+                                                    <div className="rounded-lg border border-[#FECACA] bg-[#FEF2F2] px-3 py-2 text-[12px] font-semibold text-[#B91C1C]">
+                                                        Alasan batal: {order.cancel_reason}
+                                                    </div>
+                                                )}
+                                            </div>
+                                        </div>
+
+                                        {/* Tombol Aksi Status */}
+                                        {!['completed', 'cancelled'].includes(order.status) && (
+                                            <div className="flex flex-wrap items-center justify-between gap-2 border-t border-[#EFE6DC] bg-[#FCF9F5] px-5 py-3">
+                                                <button
+                                                    type="button"
+                                                    onClick={() => handleAdvanceOrder(order, 'cancelled')}
+                                                    className="compact-control inline-flex h-[38px] items-center gap-1.5 rounded-xl border border-[#FECACA] bg-white px-3 text-[12px] font-bold text-[#B91C1C] transition hover:bg-[#FEF2F2]"
+                                                >
+                                                    <XCircle className="h-3.5 w-3.5" aria-hidden="true" />
+                                                    <span>Batalkan</span>
+                                                </button>
+
+                                                <div className="flex items-center gap-2">
+                                                    {order.status === 'received' && (
+                                                        <button
+                                                            type="button"
+                                                            onClick={() => handleAdvanceOrder(order, 'processing')}
+                                                            className="compact-control inline-flex h-[38px] items-center gap-1.5 rounded-xl bg-[#8B5A2B] px-4 text-[12.5px] font-bold text-white shadow-2xs transition hover:bg-[#734821]"
+                                                        >
+                                                            <CheckCircle2 className="h-3.5 w-3.5" aria-hidden="true" />
+                                                            <span>Terima &amp; Proses</span>
+                                                        </button>
+                                                    )}
+                                                    {order.status === 'processing' && (
+                                                        <button
+                                                            type="button"
+                                                            onClick={() => handleAdvanceOrder(order, 'delivering')}
+                                                            className="compact-control inline-flex h-[38px] items-center gap-1.5 rounded-xl bg-[#8B5A2B] px-4 text-[12.5px] font-bold text-white shadow-2xs transition hover:bg-[#734821]"
+                                                        >
+                                                            <Truck className="h-3.5 w-3.5" aria-hidden="true" />
+                                                            <span>Antar Pesanan</span>
+                                                        </button>
+                                                    )}
+                                                    {order.status === 'delivering' && (
+                                                        <button
+                                                            type="button"
+                                                            onClick={() => handleAdvanceOrder(order, 'completed')}
+                                                            className="compact-control inline-flex h-[38px] items-center gap-1.5 rounded-xl bg-[#15803D] px-4 text-[12.5px] font-bold text-white shadow-2xs transition hover:bg-[#166534]"
+                                                        >
+                                                            <PackageCheck className="h-3.5 w-3.5" aria-hidden="true" />
+                                                            <span>Selesaikan Pesanan</span>
+                                                        </button>
+                                                    )}
+                                                </div>
+                                            </div>
+                                        )}
+                                    </div>
+                                ))}
+                            </div>
+                        )}
+                    </section>
+                )}
+
+                {/* TAB 2: PENGATURAN TOKO ONLINE & ONGKIR (KHUSUS OWNER) */}
+                {isOwner && activeTab === 'settings' && (
+                    <div className="grid grid-cols-1 gap-5 xl:grid-cols-12">
+                        <form
+                            onSubmit={handleSaveSettings}
+                            className="space-y-5 rounded-2xl border border-[#E5D9CA] bg-white p-5 shadow-2xs xl:col-span-7"
+                        >
+                            {/* Toggle Status Toko */}
+                            <div className="flex items-center justify-between gap-4 rounded-xl border border-[#EEDCC7] bg-[#FAF6F0] p-4">
+                                <div>
+                                    <div className="text-[14px] font-extrabold text-[#1A110B]">
+                                        Aktifkan Toko Online Kedai
+                                    </div>
+                                    <p className="mt-0.5 text-[12px] text-[#6E5644]">
+                                        Saat aktif, pelanggan bisa membuka link katalog kedai dan mengirim pesanan antar.
+                                    </p>
+                                </div>
+                                <button
+                                    type="button"
+                                    role="switch"
+                                    aria-checked={settingsForm.data.online_store_enabled}
+                                    onClick={() =>
+                                        settingsForm.setData(
+                                            'online_store_enabled',
+                                            !settingsForm.data.online_store_enabled,
+                                        )
+                                    }
+                                    className={`relative inline-flex h-7 w-12 shrink-0 items-center rounded-full transition ${
+                                        settingsForm.data.online_store_enabled ? 'bg-[#15803D]' : 'bg-[#D6C7B7]'
+                                    }`}
+                                >
+                                    <span
+                                        className={`inline-block h-5 w-5 transform rounded-full bg-white shadow-sm transition ${
+                                            settingsForm.data.online_store_enabled
+                                                ? 'translate-x-6'
+                                                : 'translate-x-1'
+                                        }`}
+                                    />
+                                </button>
+                            </div>
+
+                            {/* Slug & WhatsApp */}
+                            <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
+                                <div>
+                                    <label htmlFor="store_slug" className="block text-[12.5px] font-bold text-[#3C2B20]">
+                                        Alamat Link Outlet
+                                    </label>
+                                    <div className="mt-1.5 flex items-center rounded-xl border border-[#DFD1C2] bg-[#FCF9F5] focus-within:border-[#8B5A2B] focus-within:bg-white">
+                                        <span className="pl-3 text-[12.5px] font-bold text-[#8E7663]">/</span>
+                                        <input
+                                            id="store_slug"
+                                            type="text"
+                                            value={settingsForm.data.slug}
+                                            onChange={(e) => settingsForm.setData('slug', e.target.value)}
+                                            className="h-[42px] w-full bg-transparent px-1.5 text-[13px] font-bold text-[#1A110B] focus:outline-none"
+                                        />
+                                    </div>
+                                    {settingsForm.errors.slug && (
+                                        <p className="mt-1 text-[12px] font-semibold text-[#B91C1C]">
+                                            {settingsForm.errors.slug}
+                                        </p>
+                                    )}
+                                </div>
+
+                                <div>
+                                    <label htmlFor="store_wa" className="block text-[12.5px] font-bold text-[#3C2B20]">
+                                        WhatsApp Kedai (Untuk Pelanggan)
+                                    </label>
+                                    <input
+                                        id="store_wa"
+                                        type="text"
+                                        value={settingsForm.data.online_store_whatsapp}
+                                        onChange={(e) => settingsForm.setData('online_store_whatsapp', e.target.value)}
+                                        placeholder="Contoh: 081234567890"
+                                        className="mt-1.5 h-[42px] w-full rounded-xl border border-[#DFD1C2] bg-[#FCF9F5] px-3.5 text-[13px] font-bold text-[#1A110B] focus:border-[#8B5A2B] focus:bg-white focus:outline-none"
+                                    />
+                                </div>
+                            </div>
+
+                            <div>
+                                <label htmlFor="store_desc" className="block text-[12.5px] font-bold text-[#3C2B20]">
+                                    Info Singkat / Jam Pengantaran
+                                </label>
+                                <input
+                                    id="store_desc"
+                                    type="text"
+                                    maxLength={255}
+                                    value={settingsForm.data.online_store_description}
+                                    onChange={(e) => settingsForm.setData('online_store_description', e.target.value)}
+                                    placeholder="Contoh: Buka setiap hari 08.00 - 22.00 WIB · Pesanan diantar maksimal 30 menit"
+                                    className="mt-1.5 h-[42px] w-full rounded-xl border border-[#DFD1C2] bg-[#FCF9F5] px-3.5 text-[13px] font-medium text-[#1A110B] focus:border-[#8B5A2B] focus:bg-white focus:outline-none"
+                                />
+                            </div>
+
+                            {/* Mode Ongkos Kirim */}
+                            <div className="border-t border-[#EFE6DC] pt-4">
+                                <div className="mb-2 text-[13px] font-extrabold text-[#1A110B]">
+                                    Mode Perhitungan Ongkos Kirim
+                                </div>
+                                <div className="grid grid-cols-1 gap-2 sm:grid-cols-3">
+                                    {[
+                                        { key: 'flat', label: 'Tarif Tetap', desc: '1 harga untuk semua' },
+                                        { key: 'zone', label: 'Per Zona / Area', desc: 'Atur per kelurahan' },
+                                        { key: 'manual', label: 'Manual via WA', desc: 'Konfirmasi via chat' },
+                                    ].map((mode) => {
+                                        const active = settingsForm.data.delivery_fee_mode === mode.key;
+                                        return (
+                                            <button
+                                                key={mode.key}
+                                                type="button"
+                                                onClick={() => settingsForm.setData('delivery_fee_mode', mode.key)}
+                                                className={`rounded-xl border p-3 text-left transition ${
+                                                    active
+                                                        ? 'border-[#8B5A2B] bg-[#FAF1E6] ring-1 ring-[#8B5A2B]'
+                                                        : 'border-[#E5D9CA] bg-[#FCF9F5] hover:bg-white'
+                                                }`}
+                                            >
+                                                <div className="text-[13px] font-extrabold text-[#1A110B]">
+                                                    {mode.label}
+                                                </div>
+                                                <div className="mt-0.5 text-[11.5px] text-[#7A6250]">{mode.desc}</div>
+                                            </button>
+                                        );
+                                    })}
+                                </div>
+
+                                <div className="mt-3.5 grid grid-cols-1 gap-4 sm:grid-cols-2">
+                                    {settingsForm.data.delivery_fee_mode === 'flat' && (
+                                        <div>
+                                            <label
+                                                htmlFor="flat_fee"
+                                                className="block text-[12.5px] font-bold text-[#3C2B20]"
+                                            >
+                                                Tarif Ongkir Tetap (Rp)
+                                            </label>
+                                            <input
+                                                id="flat_fee"
+                                                type="number"
+                                                min="0"
+                                                value={settingsForm.data.delivery_flat_fee}
+                                                onChange={(e) =>
+                                                    settingsForm.setData('delivery_flat_fee', e.target.value)
+                                                }
+                                                className="mt-1.5 h-[42px] w-full rounded-xl border border-[#DFD1C2] bg-[#FCF9F5] px-3.5 text-[13.5px] font-bold text-[#1A110B] tabular-nums focus:border-[#8B5A2B] focus:bg-white focus:outline-none"
+                                            />
+                                        </div>
+                                    )}
+
+                                    {settingsForm.data.delivery_fee_mode !== 'manual' && (
+                                        <div>
+                                            <label
+                                                htmlFor="free_min"
+                                                className="block text-[12.5px] font-bold text-[#3C2B20]"
+                                            >
+                                                Gratis Ongkir Min. Belanja (Rp, Opsional)
+                                            </label>
+                                            <input
+                                                id="free_min"
+                                                type="number"
+                                                min="0"
+                                                placeholder="Kosongkan jika tidak ada"
+                                                value={settingsForm.data.free_delivery_min_order}
+                                                onChange={(e) =>
+                                                    settingsForm.setData('free_delivery_min_order', e.target.value)
+                                                }
+                                                className="mt-1.5 h-[42px] w-full rounded-xl border border-[#DFD1C2] bg-[#FCF9F5] px-3.5 text-[13.5px] font-bold text-[#1A110B] tabular-nums focus:border-[#8B5A2B] focus:bg-white focus:outline-none"
+                                            />
+                                        </div>
+                                    )}
+                                </div>
+                            </div>
+
+                            {/* Biaya Order Online (Bukan Pajak) */}
+                            <div className="border-t border-[#EFE6DC] pt-4">
+                                <div className="mb-2 text-[13px] font-extrabold text-[#1A110B]">
+                                    Biaya Order Online <span className="font-medium text-[#7A6250]">(Opsional)</span>
+                                </div>
+                                <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
+                                    <select
+                                        value={settingsForm.data.online_order_fee_type}
+                                        onChange={(e) =>
+                                            settingsForm.setData('online_order_fee_type', e.target.value)
+                                        }
+                                        className="h-[42px] rounded-xl border border-[#DFD1C2] bg-[#FCF9F5] px-3.5 text-[13px] font-bold text-[#1A110B] focus:border-[#8B5A2B] focus:bg-white focus:outline-none"
+                                    >
+                                        <option value="none">Tidak Ada Biaya Order</option>
+                                        <option value="nominal">Nominal Tetap (Rp)</option>
+                                        <option value="percent">Persentase (%)</option>
+                                    </select>
+
+                                    {settingsForm.data.online_order_fee_type !== 'none' && (
+                                        <input
+                                            type="number"
+                                            min="0"
+                                            value={settingsForm.data.online_order_fee_value}
+                                            onChange={(e) =>
+                                                settingsForm.setData('online_order_fee_value', e.target.value)
+                                            }
+                                            placeholder={
+                                                settingsForm.data.online_order_fee_type === 'percent'
+                                                    ? 'Contoh: 5 (%)'
+                                                    : 'Contoh: 2000 (Rp)'
+                                            }
+                                            className="h-[42px] rounded-xl border border-[#DFD1C2] bg-[#FCF9F5] px-3.5 text-[13.5px] font-bold text-[#1A110B] tabular-nums focus:border-[#8B5A2B] focus:bg-white focus:outline-none"
+                                        />
+                                    )}
+                                </div>
+                            </div>
+
+                            {/* Metode Pembayaran Online */}
+                            <div className="border-t border-[#EFE6DC] pt-4">
+                                <div className="mb-2.5 text-[13px] font-extrabold text-[#1A110B]">
+                                    Metode Pembayaran Pesanan Online
+                                </div>
+                                <div className="grid grid-cols-1 gap-2.5 sm:grid-cols-3">
+                                    {[
+                                        { key: 'online_allow_cod', label: 'Bayar di Tempat (COD)' },
+                                        {
+                                            key: 'online_allow_transfer',
+                                            label: `Transfer (${settings?.active_accounts_count || 0} rekening)`,
+                                        },
+                                        {
+                                            key: 'online_allow_qris',
+                                            label: settings?.has_qris_image ? 'QRIS Statis (Siap)' : 'QRIS (Belum unggah)',
+                                        },
+                                    ].map((pm) => (
+                                        <label
+                                            key={pm.key}
+                                            className="flex cursor-pointer items-center gap-2.5 rounded-xl border border-[#E5D9CA] bg-[#FCF9F5] px-3 py-2.5 text-[12.5px] font-bold text-[#2B1C14]"
+                                        >
+                                            <input
+                                                type="checkbox"
+                                                checked={Boolean(settingsForm.data[pm.key])}
+                                                onChange={(e) => settingsForm.setData(pm.key, e.target.checked)}
+                                                className="h-4 w-4 accent-[#8B5A2B]"
+                                            />
+                                            <span>{pm.label}</span>
+                                        </label>
+                                    ))}
+                                </div>
+                            </div>
+
+                            <div className="flex justify-end border-t border-[#EFE6DC] pt-4">
+                                <button
+                                    type="submit"
+                                    disabled={settingsForm.processing}
+                                    className="touch-target inline-flex h-[44px] items-center gap-2 rounded-xl bg-[#8B5A2B] px-5 text-[13.5px] font-extrabold text-white shadow-sm transition hover:bg-[#734821] disabled:opacity-50"
+                                >
+                                    <Save className="h-4 w-4" aria-hidden="true" />
+                                    <span>{settingsForm.processing ? 'Menyimpan...' : 'Simpan Pengaturan Toko'}</span>
+                                </button>
+                            </div>
+                        </form>
+
+                        {/* Panel Kelola Zona / Area Pengantaran (5 kolom) */}
+                        <section className="space-y-4 rounded-2xl border border-[#E5D9CA] bg-white p-5 shadow-2xs xl:col-span-5">
+                            <div>
+                                <h3 className="text-[15px] font-extrabold text-[#1A110B]">
+                                    Daftar Zona / Area Pengantaran
+                                </h3>
+                                <p className="mt-0.5 text-[12px] text-[#7A6250]">
+                                    Digunakan saat mode ongkir dipilih ke <strong>Per Zona / Area</strong>.
+                                </p>
+                            </div>
+
+                            <form onSubmit={handleAddZone} className="flex flex-col gap-2.5 sm:flex-row">
+                                <input
+                                    type="text"
+                                    value={zoneForm.data.name}
+                                    onChange={(e) => zoneForm.setData('name', e.target.value)}
+                                    placeholder="Nama kelurahan / area..."
+                                    className="h-[42px] flex-1 rounded-xl border border-[#DFD1C2] bg-[#FCF9F5] px-3 text-[13px] font-semibold text-[#1A110B] focus:border-[#8B5A2B] focus:bg-white focus:outline-none"
+                                />
+                                <input
+                                    type="number"
+                                    min="0"
+                                    value={zoneForm.data.fee}
+                                    onChange={(e) => zoneForm.setData('fee', e.target.value)}
+                                    placeholder="Ongkir (Rp)"
+                                    className="h-[42px] w-full rounded-xl border border-[#DFD1C2] bg-[#FCF9F5] px-3 text-[13px] font-bold text-[#1A110B] tabular-nums focus:border-[#8B5A2B] focus:bg-white focus:outline-none sm:w-[120px]"
+                                />
+                                <button
+                                    type="submit"
+                                    disabled={zoneForm.processing}
+                                    className="compact-control inline-flex h-[42px] shrink-0 items-center justify-center gap-1 rounded-xl bg-[#8B5A2B] px-3.5 text-[12.5px] font-bold text-white transition hover:bg-[#734821]"
+                                >
+                                    <Plus className="h-4 w-4" aria-hidden="true" />
+                                    <span>Tambah</span>
+                                </button>
+                            </form>
+
+                            {zones.length === 0 ? (
+                                <div className="rounded-xl border border-dashed border-[#DFD1C2] bg-[#FCF9F5] px-4 py-6 text-center text-[12.5px] text-[#7A6250]">
+                                    Belum ada zona pengantaran. Tambahkan nama area dan tarif ongkirnya di atas.
+                                </div>
+                            ) : (
+                                <div className="divide-y divide-[#F0E7DC] rounded-xl border border-[#EFE6DC]">
+                                    {zones.map((zone) => (
+                                        <div
+                                            key={zone.id}
+                                            className="flex items-center justify-between gap-2 px-3.5 py-2.5 text-[13px]"
+                                        >
+                                            <div className="min-w-0 font-bold text-[#1A110B]">{zone.name}</div>
+                                            <div className="flex shrink-0 items-center gap-3">
+                                                <span className="font-extrabold text-[#8B5A2B] tabular-nums">
+                                                    {formatRupiah(zone.fee)}
+                                                </span>
+                                                <button
+                                                    type="button"
+                                                    onClick={() => handleDeleteZone(zone)}
+                                                    aria-label={`Hapus zona ${zone.name}`}
+                                                    className="compact-control flex h-8 w-8 items-center justify-center rounded-lg text-[#9A8170] transition hover:bg-[#FEF2F2] hover:text-[#B91C1C]"
+                                                >
+                                                    <Trash2 className="h-3.5 w-3.5" aria-hidden="true" />
+                                                </button>
+                                            </div>
+                                        </div>
+                                    ))}
+                                </div>
+                            )}
+                        </section>
+                    </div>
+                )}
+            </div>
+
+            {/* MODAL PRATINJAU BUKTI PEMBAYARAN */}
+            {proofModalUrl && (
+                <div
+                    className="fixed inset-0 z-50 flex items-center justify-center bg-[#1A110B]/55 p-4 backdrop-blur-[2px]"
+                    onClick={() => setProofModalUrl(null)}
+                >
+                    <div
+                        className="w-full max-w-[460px] overflow-hidden rounded-2xl border border-[#E5D9CA] bg-white shadow-2xl"
+                        onClick={(e) => e.stopPropagation()}
+                    >
+                        <div className="flex items-center justify-between border-b border-[#EFE6DC] px-4 py-3">
+                            <span className="text-[14px] font-extrabold text-[#1A110B]">
+                                Bukti Pembayaran Pelanggan
+                            </span>
+                            <button
+                                type="button"
+                                onClick={() => setProofModalUrl(null)}
+                                aria-label="Tutup pratinjau"
+                                className="compact-control flex h-8 w-8 items-center justify-center rounded-lg text-[#7A6250] hover:bg-[#FAF1E6]"
+                            >
+                                <X className="h-4 w-4" aria-hidden="true" />
+                            </button>
+                        </div>
+                        <div className="bg-[#FCF9F5] p-4">
+                            <img
+                                src={proofModalUrl}
+                                alt="Bukti pembayaran pesanan online"
+                                className="mx-auto max-h-[70vh] rounded-xl border border-[#E5D9CA] object-contain"
+                            />
+                        </div>
+                    </div>
+                </div>
+            )}
+        </AppLayout>
+    );
+}

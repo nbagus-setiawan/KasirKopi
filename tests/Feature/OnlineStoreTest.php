@@ -1,0 +1,185 @@
+<?php
+
+namespace Tests\Feature;
+
+use App\Models\Category;
+use App\Models\Menu;
+use App\Models\OnlineOrder;
+use App\Models\Outlet;
+use App\Models\Transaction;
+use App\Models\User;
+use Illuminate\Foundation\Testing\RefreshDatabase;
+use Inertia\Testing\AssertableInertia as Assert;
+use Tests\TestCase;
+
+class OnlineStoreTest extends TestCase
+{
+    use RefreshDatabase;
+
+    private function createOutletFixture(string $plan, string $slug): array
+    {
+        $outlet = Outlet::query()->create([
+            'name' => 'Kedai '.strtoupper($slug),
+            'slug' => $slug,
+            'address' => 'Jl. Kopi '.$slug,
+            'timezone' => 'Asia/Jakarta',
+            'subscription_plan' => $plan,
+            'online_store_enabled' => false,
+            'delivery_fee_mode' => 'flat',
+            'delivery_flat_fee' => 5000,
+        ]);
+
+        $owner = User::query()->create([
+            'outlet_id' => $outlet->id,
+            'name' => 'Owner '.$slug,
+            'email' => "owner.{$slug}@example.com",
+            'password' => 'password123',
+            'pin' => '123456',
+            'role' => User::ROLE_OWNER,
+            'is_active' => true,
+        ]);
+
+        $kasir = User::query()->create([
+            'outlet_id' => $outlet->id,
+            'name' => 'Kasir '.$slug,
+            'email' => "kasir.{$slug}@example.com",
+            'password' => 'password123',
+            'pin' => '654321',
+            'role' => User::ROLE_KASIR,
+            'is_active' => true,
+        ]);
+
+        $category = Category::query()->create([
+            'outlet_id' => $outlet->id,
+            'name' => 'Kopi',
+            'sort_order' => 1,
+        ]);
+
+        $menu = Menu::query()->create([
+            'outlet_id' => $outlet->id,
+            'category_id' => $category->id,
+            'name' => 'Es Kopi Susu',
+            'price' => 20000,
+            'is_active' => true,
+            'track_stock' => true,
+            'stock_qty' => 10,
+            'low_stock_threshold' => 2,
+        ]);
+
+        return compact('outlet', 'owner', 'kasir', 'menu');
+    }
+
+    public function test_pemula_tidak_bisa_mengakses_toko_online_dan_kasir_tidak_bisa_ubah_pengaturan(): void
+    {
+        $pemula = $this->createOutletFixture('pemula', 'toko-pemula');
+        $starter = $this->createOutletFixture('starter', 'toko-starter-role');
+
+        // Pemula diblokir di halaman internal maupun publik
+        $this->actingAs($pemula['owner'])
+            ->get('/toko-online')
+            ->assertRedirect(route('subscription.manage'));
+
+        $this->get('/toko-pemula')->assertNotFound();
+
+        // Kasir Starter boleh buka /toko-online (melihat pesanan antar), tapi DILARANG ubah pengaturan
+        $this->actingAs($starter['kasir'])
+            ->get('/toko-online')
+            ->assertOk();
+
+        $this->actingAs($starter['kasir'])
+            ->patchJson('/toko-online/pengaturan', ['online_store_enabled' => true])
+            ->assertForbidden();
+    }
+
+    public function test_alur_lengkap_pesan_online_proses_kasir_hingga_selesai_dan_isolasi_outlet(): void
+    {
+        $outletA = $this->createOutletFixture('starter', 'arsya-online');
+        $outletB = $this->createOutletFixture('bisnis', 'kopi-tetangga');
+
+        // 1. Owner Outlet A mengaktifkan toko online + mode ongkir tetap Rp6.000 + biaya order Rp1.000
+        $this->actingAs($outletA['owner'])
+            ->patch('/toko-online/pengaturan', [
+                'slug' => 'arsya-online',
+                'online_store_enabled' => true,
+                'online_store_whatsapp' => '081234567890',
+                'online_store_description' => 'Buka setiap hari 08.00 - 22.00 WIB',
+                'delivery_fee_mode' => 'flat',
+                'delivery_flat_fee' => 6000,
+                'free_delivery_min_order' => 100000,
+                'online_order_fee_type' => 'nominal',
+                'online_order_fee_value' => 1000,
+                'online_allow_cod' => true,
+                'online_allow_transfer' => true,
+                'online_allow_qris' => false,
+            ])
+            ->assertRedirect();
+
+        // 2. Pelanggan publik membuka katalog /arsya-online dan mengirim pesanan COD 2x Es Kopi Susu (40.000 + 6.000 + 1.000 = 47.000)
+        $this->get('/arsya-online')
+            ->assertOk()
+            ->assertInertia(fn (Assert $page) => $page
+                ->component('Storefront/Show', false)
+                ->where('outlet.online_store_enabled', true)
+                ->has('menus', 1)
+            );
+
+        $this->post('/arsya-online/pesan', [
+            'customer_name' => 'Budi Pelanggan',
+            'customer_phone' => '082199998888',
+            'delivery_address' => 'Jl. Melati No. 12, Dekat Masjid',
+            'delivery_notes' => 'Es dikit ya',
+            'payment_method' => OnlineOrder::PAYMENT_COD,
+            'items' => [
+                ['menu_id' => $outletA['menu']->id, 'qty' => 2],
+            ],
+        ])->assertRedirect();
+
+        $order = OnlineOrder::query()->where('outlet_id', $outletA['outlet']->id)->firstOrFail();
+        $this->assertSame(40000, $order->subtotal_amount);
+        $this->assertSame(6000, $order->delivery_fee);
+        $this->assertSame(1000, $order->order_fee);
+        $this->assertSame(47000, $order->total_amount);
+        $this->assertSame(OnlineOrder::STATUS_RECEIVED, $order->status);
+
+        // 3. Pelanggan cek halaman status publik & endpoint polling JSON
+        $this->get("/arsya-online/pesanan/{$order->order_code}")
+            ->assertOk()
+            ->assertInertia(fn (Assert $page) => $page
+                ->component('Storefront/OrderStatus', false)
+                ->where('order.status', OnlineOrder::STATUS_RECEIVED)
+            );
+
+        $this->getJson("/arsya-online/pesanan/{$order->order_code}/cek")
+            ->assertOk()
+            ->assertJsonPath('order.order_code', $order->order_code);
+
+        // 4. Isolasi multi-outlet: Owner Outlet B DILARANG mengubah status pesanan Outlet A
+        $this->actingAs($outletB['owner'])
+            ->post("/toko-online/pesanan/{$order->id}/status", ['status' => 'processing'])
+            ->assertForbidden();
+
+        // 5. Kasir Outlet A memproses -> mengantar -> menyelesaikan pesanan
+        $this->actingAs($outletA['kasir'])
+            ->post("/toko-online/pesanan/{$order->id}/status", ['status' => 'processing'])
+            ->assertRedirect();
+        $this->actingAs($outletA['kasir'])
+            ->post("/toko-online/pesanan/{$order->id}/status", ['status' => 'delivering'])
+            ->assertRedirect();
+        $this->actingAs($outletA['kasir'])
+            ->post("/toko-online/pesanan/{$order->id}/status", ['status' => 'completed'])
+            ->assertRedirect();
+
+        $order->refresh();
+        $this->assertSame(OnlineOrder::STATUS_COMPLETED, $order->status);
+        $this->assertNotNull($order->transaction_id);
+
+        // Pastikan transaksi tercatat otomatis di pembukuan & stok berkurang dari 10 -> 8
+        $tx = Transaction::query()->find($order->transaction_id);
+        $this->assertNotNull($tx);
+        $this->assertSame(47000, $tx->total_amount);
+        $this->assertSame(Transaction::STATUS_COMPLETED, $tx->status);
+
+        $outletA['menu']->refresh();
+        $this->assertSame(8, $outletA['menu']->stock_qty);
+    }
+}
