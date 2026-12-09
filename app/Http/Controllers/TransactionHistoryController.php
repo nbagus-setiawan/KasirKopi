@@ -20,6 +20,26 @@ class TransactionHistoryController extends Controller
         $requestedStart = $request->query('dari');
         $requestedEnd = $request->query('sampai');
         $search = (string) $request->query('cari', '');
+        $requestedMethod = (string) $request->query('metode', 'all');
+        $requestedStatus = (string) $request->query('status', 'all');
+        $requestedPerPage = (int) $request->query('per_halaman', 5);
+
+        $allowedMethods = [
+            Transaction::PAYMENT_CASH,
+            Transaction::PAYMENT_QRIS,
+            Transaction::PAYMENT_TRANSFER,
+            Transaction::PAYMENT_DEBT,
+        ];
+        $method = in_array($requestedMethod, $allowedMethods, true) ? $requestedMethod : 'all';
+
+        $allowedStatuses = [
+            Transaction::STATUS_COMPLETED,
+            Transaction::STATUS_UNPAID,
+            Transaction::STATUS_VOID,
+        ];
+        $status = in_array($requestedStatus, $allowedStatuses, true) ? $requestedStatus : 'all';
+
+        $perPage = in_array($requestedPerPage, [5, 10, 25, 50], true) ? $requestedPerPage : 5;
 
         $user = $request->user();
         $outlet = $user->outlet;
@@ -31,7 +51,7 @@ class TransactionHistoryController extends Controller
             is_string($requestedEnd) ? $requestedEnd : null,
         );
 
-        $transactions = $this->transactionService->listHistory(
+        $periodSummary = $this->transactionService->summarizeHistory(
             $outlet,
             $user,
             $range['period'],
@@ -40,10 +60,19 @@ class TransactionHistoryController extends Controller
             $range['end_date'],
         );
 
-        $completedOnly = $transactions->where('status', Transaction::STATUS_COMPLETED);
-        $unpaidOnly = $transactions->where('status', Transaction::STATUS_UNPAID);
+        $paginator = $this->transactionService->paginateHistory(
+            $outlet,
+            $user,
+            $range['period'],
+            $search,
+            $range['start_date'],
+            $range['end_date'],
+            $method === 'all' ? null : $method,
+            $status === 'all' ? null : $status,
+            $perPage,
+        );
 
-        $formatted = $transactions
+        $formatted = collect($paginator->items())
             ->map(fn (Transaction $tx) => $this->transactionService->formatReceipt($tx))
             ->values()
             ->all();
@@ -58,15 +87,19 @@ class TransactionHistoryController extends Controller
             'dateTo' => $range['end_date'],
             'periodRangeLabel' => $range['range_label'],
             'search' => $search,
+            'method' => $method,
+            'status' => $status,
             'transactions' => $formatted,
-            'paymentAccounts' => $paymentAccounts,
-            'periodSummary' => [
-                'completed_count' => $completedOnly->count(),
-                'unpaid_count' => $unpaidOnly->count(),
-                'unpaid_due_total' => (int) $unpaidOnly->sum('due_amount'),
-                'void_count' => $transactions->where('status', Transaction::STATUS_VOID)->count(),
-                'total_revenue' => (int) $completedOnly->sum('total_amount'),
+            'pagination' => [
+                'current_page' => $paginator->currentPage(),
+                'last_page' => $paginator->lastPage(),
+                'per_page' => $paginator->perPage(),
+                'total' => $paginator->total(),
+                'from' => $paginator->firstItem() ?? 0,
+                'to' => $paginator->lastItem() ?? 0,
             ],
+            'paymentAccounts' => $paymentAccounts,
+            'periodSummary' => $periodSummary,
         ]);
     }
 

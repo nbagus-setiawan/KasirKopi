@@ -251,4 +251,66 @@ class HistoryAndReportTest extends TestCase
             ->assertDontSee('INV-KAF-001')
             ->assertDontSee('INV-KAF-LASTMONTH');
     }
+
+    public function test_pagination_riwayat_dan_ringkasan_kpi_lintas_halaman(): void
+    {
+        $f = $this->seedFixture();
+
+        // Tambah 5 transaksi lagi hari ini (total 7 transaksi hari ini)
+        for ($i = 3; $i <= 7; $i++) {
+            Transaction::query()->create([
+                'outlet_id' => $f['outlet']->id,
+                'cashier_id' => $f['kasirA']->id,
+                'invoice_number' => sprintf('INV-KAF-%03d', $i),
+                'transacted_at' => now('UTC')->addSeconds($i),
+                'order_type' => Transaction::ORDER_DINE_IN,
+                'total_amount' => 10000,
+                'payment_method' => $i % 2 === 0 ? Transaction::PAYMENT_QRIS : Transaction::PAYMENT_CASH,
+                'cash_received' => $i % 2 === 0 ? null : 10000,
+                'change_amount' => 0,
+                'status' => Transaction::STATUS_COMPLETED,
+            ]);
+        }
+
+        // Default 5 per halaman: halaman 1 berisi 5 transaksi, KPI tetap menghitung seluruh 7 transaksi (54.000 + 50.000 = 104.000)
+        $this->actingAs($f['owner'])
+            ->get('/riwayat?periode=today')
+            ->assertOk()
+            ->assertInertia(fn ($page) => $page
+                ->component('Transactions/Index', false)
+                ->has('transactions', 5)
+                ->where('pagination.current_page', 1)
+                ->where('pagination.last_page', 2)
+                ->where('pagination.per_page', 5)
+                ->where('pagination.total', 7)
+                ->where('pagination.from', 1)
+                ->where('pagination.to', 5)
+                ->where('periodSummary.completed_count', 7)
+                ->where('periodSummary.total_revenue', 104000)
+                ->where('periodSummary.cash_total', 66000)
+                ->where('periodSummary.non_cash_total', 38000)
+            );
+
+        // Halaman 2 memuat 2 transaksi sisanya
+        $this->actingAs($f['owner'])
+            ->get('/riwayat?periode=today&page=2')
+            ->assertOk()
+            ->assertInertia(fn ($page) => $page
+                ->has('transactions', 2)
+                ->where('pagination.current_page', 2)
+                ->where('pagination.from', 6)
+                ->where('pagination.to', 7)
+            );
+
+        // Filter metode=qris hanya memuat transaksi QRIS (txB + tx4 + tx6 = 3 transaksi)
+        $this->actingAs($f['owner'])
+            ->get('/riwayat?periode=today&metode=qris')
+            ->assertOk()
+            ->assertInertia(fn ($page) => $page
+                ->where('method', 'qris')
+                ->has('transactions', 3)
+                ->where('pagination.total', 3)
+                ->where('pagination.last_page', 1)
+            );
+    }
 }

@@ -7,6 +7,8 @@ import {
     Check,
     CheckCircle2,
     ChevronDown,
+    ChevronLeft,
+    ChevronRight,
     Clock,
     CreditCard,
     Eye,
@@ -25,6 +27,31 @@ import {
 import AppLayout from '../../Layouts/AppLayout';
 import { formatOrderType, formatPaymentMethod, formatRupiah } from '../../utils/format';
 import { kasirSwal, kasirToast } from '../../utils/swal';
+
+const PER_PAGE_OPTIONS = [5, 10, 25, 50];
+
+function buildPageItems(currentPage, lastPage) {
+    if (lastPage <= 7) {
+        return Array.from({ length: lastPage }, (_, i) => i + 1);
+    }
+
+    const pages = [1];
+    const start = Math.max(2, currentPage - 1);
+    const end = Math.min(lastPage - 1, currentPage + 1);
+
+    if (start > 2) {
+        pages.push('ellipsis-left');
+    }
+    for (let p = start; p <= end; p += 1) {
+        pages.push(p);
+    }
+    if (end < lastPage - 1) {
+        pages.push('ellipsis-right');
+    }
+    pages.push(lastPage);
+
+    return pages;
+}
 
 const PERIODS = [
     { key: 'today', label: 'Hari Ini', desc: 'Transaksi sepanjang hari ini' },
@@ -92,7 +119,17 @@ export default function TransactionsIndex({
     dateTo = '',
     periodRangeLabel = '',
     search = '',
+    method = 'all',
+    status = 'all',
     transactions = [],
+    pagination = {
+        current_page: 1,
+        last_page: 1,
+        per_page: 5,
+        total: 0,
+        from: 0,
+        to: 0,
+    },
     paymentAccounts = [],
     periodSummary,
 }) {
@@ -100,8 +137,6 @@ export default function TransactionsIndex({
     const isOwner = auth?.user?.role === 'owner';
 
     const [searchInput, setSearchInput] = useState(search);
-    const [methodFilter, setMethodFilter] = useState('all');
-    const [statusFilter, setStatusFilter] = useState('all');
     const [activeDrawerTxId, setActiveDrawerTxId] = useState(null);
 
     const [settlingMode, setSettlingMode] = useState(false);
@@ -168,31 +203,6 @@ export default function TransactionsIndex({
         return () => window.removeEventListener('keydown', onKeyDown);
     }, [activeDrawerTxId]);
 
-    const filteredTransactions = useMemo(() => {
-        return transactions.filter((tx) => {
-            const matchMethod = methodFilter === 'all' || tx.payment_method === methodFilter;
-            const matchStatus = statusFilter === 'all' || tx.status === statusFilter;
-            return matchMethod && matchStatus;
-        });
-    }, [transactions, methodFilter, statusFilter]);
-
-    const paymentBreakdown = useMemo(() => {
-        let cashTotal = 0;
-        let nonCashTotal = 0;
-        for (const tx of transactions) {
-            if (tx.status !== 'completed') {
-                continue;
-            }
-            const effectiveMethod = tx.payment_method === 'debt' ? tx.debt_settled_method || 'cash' : tx.payment_method;
-            if (effectiveMethod === 'cash') {
-                cashTotal += tx.total_amount;
-            } else {
-                nonCashTotal += tx.total_amount;
-            }
-        }
-        return { cashTotal, nonCashTotal };
-    }, [transactions]);
-
     const activeDrawerTx = useMemo(
         () => transactions.find((tx) => tx.id === activeDrawerTxId) || null,
         [transactions, activeDrawerTxId],
@@ -205,7 +215,24 @@ export default function TransactionsIndex({
             ? Math.round((periodSummary?.total_revenue || 0) / periodSummary.completed_count)
             : 0;
 
-    const applyFilter = (nextPeriod, nextSearch = searchInput, nextFrom = dateFrom, nextTo = dateTo) => {
+    const currentPage = pagination?.current_page || 1;
+    const lastPage = pagination?.last_page || 1;
+    const perPage = pagination?.per_page || 5;
+    const totalRows = pagination?.total ?? transactions.length;
+    const fromRow = pagination?.from ?? (transactions.length > 0 ? 1 : 0);
+    const toRow = pagination?.to ?? transactions.length;
+    const pageItems = useMemo(() => buildPageItems(currentPage, lastPage), [currentPage, lastPage]);
+
+    const applyFilter = (overrides = {}) => {
+        const nextPeriod = overrides.period ?? period;
+        const nextSearch = overrides.search !== undefined ? overrides.search : searchInput;
+        const nextFrom = overrides.dateFrom ?? dateFrom;
+        const nextTo = overrides.dateTo ?? dateTo;
+        const nextMethod = overrides.method ?? method;
+        const nextStatus = overrides.status ?? status;
+        const nextPerPage = overrides.perPage ?? perPage;
+        const nextPage = overrides.page ?? 1;
+
         const params = {
             periode: nextPeriod,
         };
@@ -219,7 +246,27 @@ export default function TransactionsIndex({
             params.cari = nextSearch.trim();
         }
 
-        router.get('/riwayat', params, { preserveState: true, replace: true });
+        if (nextMethod && nextMethod !== 'all') {
+            params.metode = nextMethod;
+        }
+
+        if (nextStatus && nextStatus !== 'all') {
+            params.status = nextStatus;
+        }
+
+        if (nextPerPage && nextPerPage !== 5) {
+            params.per_halaman = nextPerPage;
+        }
+
+        if (nextPage > 1) {
+            params.page = nextPage;
+        }
+
+        router.get('/riwayat', params, {
+            preserveState: true,
+            preserveScroll: Boolean(overrides.preserveScroll),
+            replace: true,
+        });
     };
 
     const handleSelectPresetPeriod = (key) => {
@@ -229,7 +276,7 @@ export default function TransactionsIndex({
         }
         setCustomExpanded(false);
         setPeriodMenuOpen(false);
-        applyFilter(key, searchInput);
+        applyFilter({ period: key, page: 1 });
     };
 
     const handleApplyCustomRange = (e) => {
@@ -238,19 +285,39 @@ export default function TransactionsIndex({
             return;
         }
         setPeriodMenuOpen(false);
-        applyFilter('custom', searchInput, customFrom, customTo);
+        applyFilter({ period: 'custom', dateFrom: customFrom, dateTo: customTo, page: 1 });
     };
 
     const handleSearchSubmit = (e) => {
         e.preventDefault();
-        applyFilter(period, searchInput, dateFrom, dateTo);
+        applyFilter({ search: searchInput, page: 1 });
     };
 
     const handleClearSearch = () => {
         setSearchInput('');
         if (search) {
-            applyFilter(period, '', dateFrom, dateTo);
+            applyFilter({ search: '', page: 1 });
         }
+    };
+
+    const handleChangeMethod = (nextMethod) => {
+        applyFilter({ method: nextMethod, page: 1, preserveScroll: true });
+    };
+
+    const handleChangeStatus = (nextStatus) => {
+        applyFilter({ status: nextStatus, page: 1, preserveScroll: true });
+    };
+
+    const handleChangePerPage = (nextPerPage) => {
+        applyFilter({ perPage: nextPerPage, page: 1, preserveScroll: true });
+    };
+
+    const handleChangePage = (nextPage) => {
+        if (nextPage < 1 || nextPage > lastPage || nextPage === currentPage) {
+            return;
+        }
+        setActiveDrawerTxId(null);
+        applyFilter({ page: nextPage, preserveScroll: true });
     };
 
     const handleSettleDebt = (tx) => {
@@ -542,11 +609,11 @@ export default function TransactionsIndex({
                         <div className="mt-2 space-y-0.5 text-[12.5px] font-bold tabular-nums">
                             <div className="flex items-center justify-between text-[#1A110B]">
                                 <span className="font-medium text-[#7A6250]">Tunai</span>
-                                <span>{formatRupiah(paymentBreakdown.cashTotal)}</span>
+                                <span>{formatRupiah(periodSummary?.cash_total || 0)}</span>
                             </div>
                             <div className="flex items-center justify-between text-[#1D4ED8]">
                                 <span className="font-medium text-[#7A6250]">QRIS / Transfer</span>
-                                <span>{formatRupiah(paymentBreakdown.nonCashTotal)}</span>
+                                <span>{formatRupiah(periodSummary?.non_cash_total || 0)}</span>
                             </div>
                         </div>
                     </div>
@@ -619,9 +686,9 @@ export default function TransactionsIndex({
                                     <button
                                         key={m.key}
                                         type="button"
-                                        onClick={() => setMethodFilter(m.key)}
+                                        onClick={() => handleChangeMethod(m.key)}
                                         className={`compact-control h-[34px] rounded-full px-3 text-[12px] font-bold transition-all ${
-                                            methodFilter === m.key
+                                            method === m.key
                                                 ? 'bg-[#8B5A2B] text-white shadow-2xs'
                                                 : 'border border-[#E5D9CA] bg-[#FCF9F5] text-[#4A3425] hover:bg-[#F5ECE1]'
                                         }`}
@@ -638,9 +705,9 @@ export default function TransactionsIndex({
                                     <button
                                         key={s.key}
                                         type="button"
-                                        onClick={() => setStatusFilter(s.key)}
+                                        onClick={() => handleChangeStatus(s.key)}
                                         className={`compact-control h-[28px] rounded-full px-3 text-[11.5px] font-bold transition-all ${
-                                            statusFilter === s.key
+                                            status === s.key
                                                 ? 'bg-[#8B5A2B] text-white shadow-2xs'
                                                 : 'text-[#6E5644] hover:text-[#1A110B]'
                                         }`}
@@ -655,7 +722,7 @@ export default function TransactionsIndex({
 
                 {/* Tabel Riwayat Transaksi Lebar Penuh (100%) */}
                 <section className="overflow-hidden rounded-2xl border border-[#E5D9CA] bg-white shadow-2xs">
-                    <div className="flex items-center justify-between border-b border-[#EFE6DC] bg-[#FCF9F5] px-5 py-3.5">
+                    <div className="flex flex-wrap items-center justify-between gap-2 border-b border-[#EFE6DC] bg-[#FCF9F5] px-5 py-3.5">
                         <div>
                             <h2 className="text-[15px] font-extrabold text-[#1A110B]">Daftar Transaksi</h2>
                             <p className="text-[12px] text-[#7A6250]">
@@ -663,11 +730,11 @@ export default function TransactionsIndex({
                             </p>
                         </div>
                         <span className="rounded-full bg-[#F4ECE2] px-3 py-1 text-[12px] font-bold tabular-nums text-[#6F451E]">
-                            {filteredTransactions.length} transaksi
+                            {totalRows} transaksi
                         </span>
                     </div>
 
-                    {filteredTransactions.length === 0 ? (
+                    {transactions.length === 0 ? (
                         <div className="flex flex-col items-center justify-center px-6 py-14 text-center">
                             <div className="flex h-12 w-12 items-center justify-center rounded-2xl bg-[#FAF4EB] text-[#B58253]">
                                 <ReceiptText className="h-6 w-6" aria-hidden="true" />
@@ -678,13 +745,12 @@ export default function TransactionsIndex({
                             <p className="mt-1 max-w-[320px] text-[12.5px] text-[#7A6250]">
                                 Coba ubah periode, metode pembayaran, atau hapus kata kunci pencarian.
                             </p>
-                            {(methodFilter !== 'all' || statusFilter !== 'all' || search) && (
+                            {(method !== 'all' || status !== 'all' || search) && (
                                 <button
                                     type="button"
                                     onClick={() => {
-                                        setMethodFilter('all');
-                                        setStatusFilter('all');
-                                        handleClearSearch();
+                                        setSearchInput('');
+                                        applyFilter({ search: '', method: 'all', status: 'all', page: 1 });
                                     }}
                                     className="compact-control mt-4 h-[38px] rounded-xl border border-[#DFD1C2] bg-[#FAF6F0] px-4 text-[12.5px] font-bold text-[#4A3425] hover:bg-[#F2E9DD]"
                                 >
@@ -696,7 +762,7 @@ export default function TransactionsIndex({
                         <>
                             {/* Daftar Kartu untuk HP */}
                             <div className="space-y-2.5 p-3.5 md:hidden">
-                                {filteredTransactions.map((tx) => {
+                                {transactions.map((tx) => {
                                     const isVoid = tx.status === 'void';
                                     const isUnpaid = tx.status === 'unpaid';
                                     const methodStyle = getMethodBadgeStyle(tx.payment_method);
@@ -784,7 +850,7 @@ export default function TransactionsIndex({
                                         </tr>
                                     </thead>
                                     <tbody className="divide-y divide-[#F3EAE0]">
-                                        {filteredTransactions.map((tx) => {
+                                        {transactions.map((tx) => {
                                             const isVoid = tx.status === 'void';
                                             const isUnpaid = tx.status === 'unpaid';
                                             const isActive = activeDrawerTxId === tx.id;
@@ -904,6 +970,94 @@ export default function TransactionsIndex({
                                         })}
                                     </tbody>
                                 </table>
+                            </div>
+
+                            {/* Footer Pagination Modern (Responsif Desktop & HP) */}
+                            <div className="flex flex-col gap-3 border-t border-[#EFE6DC] bg-[#FCF9F5] px-4 py-3.5 sm:flex-row sm:items-center sm:justify-between sm:px-5">
+                                <div className="flex flex-wrap items-center justify-between gap-3 sm:justify-start">
+                                    <span className="text-[12.5px] font-medium text-[#6E5644] tabular-nums">
+                                        Menampilkan{' '}
+                                        <strong className="font-extrabold text-[#1A110B]">
+                                            {fromRow}–{toRow}
+                                        </strong>{' '}
+                                        dari{' '}
+                                        <strong className="font-extrabold text-[#1A110B]">{totalRows}</strong> transaksi
+                                    </span>
+
+                                    <div className="inline-flex items-center gap-1.5">
+                                        <label
+                                            htmlFor="history_per_page"
+                                            className="text-[12px] font-semibold text-[#7A6250]"
+                                        >
+                                            Tampilkan
+                                        </label>
+                                        <select
+                                            id="history_per_page"
+                                            value={perPage}
+                                            onChange={(e) => handleChangePerPage(Number(e.target.value))}
+                                            className="compact-control h-[34px] rounded-lg border border-[#DFD1C2] bg-white px-2 text-[12px] font-bold tabular-nums text-[#1A110B] outline-none focus:border-[#8B5A2B]"
+                                        >
+                                            {PER_PAGE_OPTIONS.map((opt) => (
+                                                <option key={opt} value={opt}>
+                                                    {opt} / hal
+                                                </option>
+                                            ))}
+                                        </select>
+                                    </div>
+                                </div>
+
+                                <nav
+                                    aria-label="Navigasi halaman riwayat transaksi"
+                                    className="flex items-center justify-between gap-1.5 sm:justify-end"
+                                >
+                                    <button
+                                        type="button"
+                                        disabled={currentPage <= 1}
+                                        onClick={() => handleChangePage(currentPage - 1)}
+                                        className="compact-control inline-flex h-[36px] items-center gap-1 rounded-xl border border-[#DFD1C2] bg-white px-3 text-[12.5px] font-bold text-[#4A3425] transition hover:border-[#8B5A2B] hover:bg-[#FAF1E6] hover:text-[#6F451E] disabled:cursor-not-allowed disabled:opacity-45 disabled:hover:border-[#DFD1C2] disabled:hover:bg-white"
+                                    >
+                                        <ChevronLeft className="h-4 w-4" aria-hidden="true" />
+                                        <span className="hidden sm:inline">Sebelumnya</span>
+                                    </button>
+
+                                    <div className="flex items-center gap-1">
+                                        {pageItems.map((item) =>
+                                            typeof item === 'string' ? (
+                                                <span
+                                                    key={item}
+                                                    className="px-1.5 text-[12.5px] font-bold text-[#9A8472]"
+                                                    aria-hidden="true"
+                                                >
+                                                    ...
+                                                </span>
+                                            ) : (
+                                                <button
+                                                    key={item}
+                                                    type="button"
+                                                    onClick={() => handleChangePage(item)}
+                                                    aria-current={item === currentPage ? 'page' : undefined}
+                                                    className={`compact-control flex h-[36px] min-w-[36px] items-center justify-center rounded-xl px-2 text-[12.5px] font-extrabold tabular-nums transition ${
+                                                        item === currentPage
+                                                            ? 'bg-[#8B5A2B] text-white shadow-2xs'
+                                                            : 'border border-[#E5D9CA] bg-white text-[#4A3425] hover:border-[#C7A27E] hover:bg-[#FAF1E6]'
+                                                    }`}
+                                                >
+                                                    {item}
+                                                </button>
+                                            ),
+                                        )}
+                                    </div>
+
+                                    <button
+                                        type="button"
+                                        disabled={currentPage >= lastPage}
+                                        onClick={() => handleChangePage(currentPage + 1)}
+                                        className="compact-control inline-flex h-[36px] items-center gap-1 rounded-xl border border-[#DFD1C2] bg-white px-3 text-[12.5px] font-bold text-[#4A3425] transition hover:border-[#8B5A2B] hover:bg-[#FAF1E6] hover:text-[#6F451E] disabled:cursor-not-allowed disabled:opacity-45 disabled:hover:border-[#DFD1C2] disabled:hover:bg-white"
+                                    >
+                                        <span className="hidden sm:inline">Selanjutnya</span>
+                                        <ChevronRight className="h-4 w-4" aria-hidden="true" />
+                                    </button>
+                                </nav>
                             </div>
                         </>
                     )}

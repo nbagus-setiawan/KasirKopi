@@ -10,6 +10,8 @@ use App\Models\TransactionItem;
 use App\Models\User;
 use App\Support\OutletTime;
 use Carbon\Carbon;
+use Illuminate\Contracts\Pagination\LengthAwarePaginator;
+use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\Collection;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Hash;
@@ -360,6 +362,160 @@ class TransactionService
     }
 
     /**
+     * Membangun query dasar riwayat transaksi sesuai periode, peran, pencarian, metode, dan status.
+     *
+     * @return Builder<Transaction>
+     */
+    public function buildHistoryQuery(
+        Outlet $outlet,
+        User $viewer,
+        string $period = 'today',
+        ?string $search = null,
+        ?string $startDate = null,
+        ?string $endDate = null,
+        ?string $method = null,
+        ?string $status = null,
+    ): Builder {
+        $range = $this->resolveHistoryDateRange($outlet, $period, $startDate, $endDate);
+
+        $query = Transaction::query()
+            ->where('outlet_id', $outlet->id)
+            ->whereBetween('transacted_at', [$range['start_utc'], $range['end_utc']]);
+
+        if ($viewer->isKasir()) {
+            $query->where('cashier_id', $viewer->id);
+        }
+
+        $trimmedSearch = trim((string) $search);
+        if ($trimmedSearch !== '') {
+            $query->where(function (Builder $sub) use ($trimmedSearch): void {
+                $sub->where('invoice_number', 'like', "%{$trimmedSearch}%")
+                    ->orWhere('customer_name', 'like', "%{$trimmedSearch}%");
+            });
+        }
+
+        $allowedMethods = [
+            Transaction::PAYMENT_CASH,
+            Transaction::PAYMENT_QRIS,
+            Transaction::PAYMENT_TRANSFER,
+            Transaction::PAYMENT_DEBT,
+        ];
+        if ($method && in_array($method, $allowedMethods, true)) {
+            $query->where('payment_method', $method);
+        }
+
+        $allowedStatuses = [
+            Transaction::STATUS_COMPLETED,
+            Transaction::STATUS_UNPAID,
+            Transaction::STATUS_VOID,
+        ];
+        if ($status && in_array($status, $allowedStatuses, true)) {
+            $query->where('status', $status);
+        }
+
+        return $query;
+    }
+
+    /**
+     * Menghitung ringkasan KPI seluruh transaksi dalam periode & pencarian aktif (lintas halaman pagination).
+     *
+     * @return array{
+     *     completed_count: int,
+     *     unpaid_count: int,
+     *     unpaid_due_total: int,
+     *     void_count: int,
+     *     total_revenue: int,
+     *     cash_total: int,
+     *     non_cash_total: int
+     * }
+     */
+    public function summarizeHistory(
+        Outlet $outlet,
+        User $viewer,
+        string $period = 'today',
+        ?string $search = null,
+        ?string $startDate = null,
+        ?string $endDate = null,
+    ): array {
+        $rows = $this->buildHistoryQuery($outlet, $viewer, $period, $search, $startDate, $endDate)
+            ->get(['status', 'payment_method', 'debt_settled_method', 'total_amount', 'due_amount']);
+
+        $completedCount = 0;
+        $unpaidCount = 0;
+        $unpaidDueTotal = 0;
+        $voidCount = 0;
+        $totalRevenue = 0;
+        $cashTotal = 0;
+        $nonCashTotal = 0;
+
+        foreach ($rows as $row) {
+            if ($row->status === Transaction::STATUS_COMPLETED) {
+                $completedCount++;
+                $amount = (int) $row->total_amount;
+                $totalRevenue += $amount;
+
+                $effectiveMethod = $row->payment_method === Transaction::PAYMENT_DEBT
+                    ? ($row->debt_settled_method ?: Transaction::PAYMENT_CASH)
+                    : $row->payment_method;
+
+                if ($effectiveMethod === Transaction::PAYMENT_CASH) {
+                    $cashTotal += $amount;
+                } else {
+                    $nonCashTotal += $amount;
+                }
+            } elseif ($row->status === Transaction::STATUS_UNPAID) {
+                $unpaidCount++;
+                $unpaidDueTotal += (int) $row->due_amount;
+            } elseif ($row->status === Transaction::STATUS_VOID) {
+                $voidCount++;
+            }
+        }
+
+        return [
+            'completed_count' => $completedCount,
+            'unpaid_count' => $unpaidCount,
+            'unpaid_due_total' => $unpaidDueTotal,
+            'void_count' => $voidCount,
+            'total_revenue' => $totalRevenue,
+            'cash_total' => $cashTotal,
+            'non_cash_total' => $nonCashTotal,
+        ];
+    }
+
+    /**
+     * Mengambil daftar riwayat transaksi terpaginasi sesuai filter periode, metode, status, dan hak akses peran.
+     */
+    public function paginateHistory(
+        Outlet $outlet,
+        User $viewer,
+        string $period = 'today',
+        ?string $search = null,
+        ?string $startDate = null,
+        ?string $endDate = null,
+        ?string $method = null,
+        ?string $status = null,
+        int $perPage = 5,
+    ): LengthAwarePaginator {
+        $normalizedPerPage = in_array($perPage, [5, 10, 25, 50], true) ? $perPage : 5;
+
+        return $this->buildHistoryQuery(
+            $outlet,
+            $viewer,
+            $period,
+            $search,
+            $startDate,
+            $endDate,
+            $method,
+            $status,
+        )
+            ->with(['items', 'cashier:id,name', 'voider:id,name', 'settler:id,name', 'outlet'])
+            ->latest('transacted_at')
+            ->orderByDesc('invoice_number')
+            ->paginate($normalizedPerPage)
+            ->withQueryString();
+    }
+
+    /**
      * Mengambil daftar riwayat transaksi sesuai filter periode/rentang tanggal dan hak akses peran.
      *
      * @return Collection<int, Transaction>
@@ -372,27 +528,11 @@ class TransactionService
         ?string $startDate = null,
         ?string $endDate = null,
     ): Collection {
-        $range = $this->resolveHistoryDateRange($outlet, $period, $startDate, $endDate);
-
-        $query = Transaction::query()
-            ->where('outlet_id', $outlet->id)
-            ->whereBetween('transacted_at', [$range['start_utc'], $range['end_utc']])
+        return $this->buildHistoryQuery($outlet, $viewer, $period, $search, $startDate, $endDate)
             ->with(['items', 'cashier:id,name', 'voider:id,name', 'settler:id,name', 'outlet'])
-            ->latest('transacted_at');
-
-        if ($viewer->isKasir()) {
-            $query->where('cashier_id', $viewer->id);
-        }
-
-        $trimmedSearch = trim((string) $search);
-        if ($trimmedSearch !== '') {
-            $query->where(function ($sub) use ($trimmedSearch): void {
-                $sub->where('invoice_number', 'like', "%{$trimmedSearch}%")
-                    ->orWhere('customer_name', 'like', "%{$trimmedSearch}%");
-            });
-        }
-
-        return $query->get();
+            ->latest('transacted_at')
+            ->orderByDesc('invoice_number')
+            ->get();
     }
 
     /**
