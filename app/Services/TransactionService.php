@@ -549,6 +549,10 @@ class TransactionService
             throw new AccessDeniedHttpException('Anda tidak memiliki izin mengelola transaksi ini.');
         }
 
+        if ($actor->isKasir() && $transaction->cashier_id !== $actor->id) {
+            throw new AccessDeniedHttpException('Anda hanya dapat melunasi transaksi kasbon Anda sendiri.');
+        }
+
         if (! $transaction->isUnpaid()) {
             throw ValidationException::withMessages([
                 'settle' => 'Transaksi ini tidak dalam status kasbon belum lunas.',
