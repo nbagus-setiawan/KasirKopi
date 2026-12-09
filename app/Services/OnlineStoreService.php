@@ -263,14 +263,17 @@ class OnlineStoreService
     /**
      * Mencari alamat/wilayah Indonesia lewat OpenStreetMap Nominatim (gratis, tanpa kunci berbayar).
      *
-     * @return array<int, array{label: string, short_name: string, latitude: float, longitude: float}>
+     * @return array<int, array{label: string, short_name: string, subtitle: string, latitude: float, longitude: float}>
      */
-    public function searchLocation(string $query): array
+    public function searchLocation(string $query, ?string $province = null): array
     {
         $clean = trim($query);
         if (mb_strlen($clean) < 3) {
             return [];
         }
+
+        $cleanProvince = trim((string) ($province ?? ''));
+        $searchString = $cleanProvince !== '' ? "{$clean}, {$cleanProvince}, Indonesia" : "{$clean}, Indonesia";
 
         try {
             $response = Http::timeout(6)
@@ -279,11 +282,11 @@ class OnlineStoreService
                     'Accept-Language' => 'id',
                 ])
                 ->get('https://nominatim.openstreetmap.org/search', [
-                    'q' => $clean,
+                    'q' => $searchString,
                     'format' => 'json',
                     'addressdetails' => 1,
                     'countrycodes' => 'id',
-                    'limit' => 5,
+                    'limit' => 6,
                 ]);
 
             if (! $response->successful()) {
@@ -297,16 +300,78 @@ class OnlineStoreService
 
             return collect($items)
                 ->filter(fn ($row) => isset($row['lat'], $row['lon'], $row['display_name']))
-                ->map(fn ($row) => [
-                    'label' => (string) $row['display_name'],
-                    'short_name' => (string) ($row['name'] ?: strtok((string) $row['display_name'], ',')),
-                    'latitude' => round((float) $row['lat'], 7),
-                    'longitude' => round((float) $row['lon'], 7),
-                ])
+                ->map(function ($row): array {
+                    $addr = is_array($row['address'] ?? null) ? $row['address'] : [];
+                    $primary = trim((string) ($row['name'] ?: ($addr['village'] ?? $addr['suburb'] ?? $addr['town'] ?? $addr['road'] ?? '')));
+                    if ($primary === '') {
+                        $primary = trim((string) strtok((string) $row['display_name'], ','));
+                    }
+
+                    $subParts = array_values(array_unique(array_filter([
+                        $addr['village'] ?? $addr['suburb'] ?? null,
+                        $addr['city_district'] ?? $addr['municipality'] ?? $addr['town'] ?? null,
+                        $addr['county'] ?? $addr['city'] ?? null,
+                        $addr['state'] ?? null,
+                    ], fn ($v) => is_string($v) && trim($v) !== '' && mb_strtolower(trim($v)) !== mb_strtolower($primary))));
+
+                    return [
+                        'label' => (string) $row['display_name'],
+                        'short_name' => $primary,
+                        'subtitle' => count($subParts) > 0 ? implode(', ', $subParts) : (string) $row['display_name'],
+                        'latitude' => round((float) $row['lat'], 7),
+                        'longitude' => round((float) $row['lon'], 7),
+                    ];
+                })
                 ->values()
                 ->all();
         } catch (Throwable) {
             return [];
+        }
+    }
+
+    /**
+     * Membaca nama alamat nyata Indonesia (desa/kelurahan, kecamatan, kabupaten, provinsi) dari titik koordinat.
+     *
+     * @return array{short_address: string, full_address: string}
+     */
+    public function reverseGeocode(float $lat, float $lng): array
+    {
+        try {
+            $response = Http::timeout(5)
+                ->withHeaders([
+                    'User-Agent' => 'KasirKopiPOS/1.0 (https://kasirkopi.id)',
+                    'Accept-Language' => 'id',
+                ])
+                ->get('https://nominatim.openstreetmap.org/reverse', [
+                    'lat' => $lat,
+                    'lon' => $lng,
+                    'format' => 'json',
+                    'addressdetails' => 1,
+                ]);
+
+            if (! $response->successful()) {
+                return ['short_address' => '', 'full_address' => ''];
+            }
+
+            $data = $response->json();
+            $addr = is_array($data['address'] ?? null) ? $data['address'] : [];
+            $parts = array_values(array_unique(array_filter([
+                $addr['road'] ?? null,
+                $addr['village'] ?? $addr['suburb'] ?? $addr['hamlet'] ?? null,
+                $addr['city_district'] ?? $addr['municipality'] ?? $addr['town'] ?? null,
+                $addr['county'] ?? $addr['city'] ?? null,
+                $addr['state'] ?? null,
+            ], fn ($v) => is_string($v) && trim($v) !== '')));
+
+            $full = (string) ($data['display_name'] ?? '');
+            $short = count($parts) > 0 ? implode(', ', $parts) : $full;
+
+            return [
+                'short_address' => $short,
+                'full_address' => $full,
+            ];
+        } catch (Throwable) {
+            return ['short_address' => '', 'full_address' => ''];
         }
     }
 

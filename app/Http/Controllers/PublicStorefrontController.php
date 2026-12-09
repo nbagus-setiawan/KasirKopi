@@ -115,10 +115,24 @@ class PublicStorefrontController extends Controller
     {
         $this->resolvePublicOutlet($outletSlug);
         $query = (string) $request->query('q', '');
+        $province = (string) $request->query('provinsi', '');
 
         return response()->json([
-            'results' => $this->onlineStoreService->searchLocation($query),
+            'results' => $this->onlineStoreService->searchLocation($query, $province !== '' ? $province : null),
         ]);
+    }
+
+    public function reverseGeocode(Request $request, string $outletSlug): JsonResponse
+    {
+        $this->resolvePublicOutlet($outletSlug);
+        $validated = $request->validate([
+            'lat' => ['required', 'numeric', 'between:-90,90'],
+            'lng' => ['required', 'numeric', 'between:-180,180'],
+        ]);
+
+        return response()->json(
+            $this->onlineStoreService->reverseGeocode((float) $validated['lat'], (float) $validated['lng'])
+        );
     }
 
     public function storeOrder(Request $request, string $outletSlug): RedirectResponse

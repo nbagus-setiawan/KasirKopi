@@ -351,10 +351,12 @@ export default function StorefrontShow({
                                     }
                                     radiusKm={outlet.delivery_max_radius_km}
                                     searchEndpoint={`/${outlet.slug}/cari-lokasi`}
+                                    reverseEndpoint={`/${outlet.slug}/alamat-koordinat`}
+                                    showProvinceFilter={false}
                                     heightClass="h-[200px]"
                                     pinLabel="Tujuan Antar"
                                     gpsButtonLabel="Lokasi Saya"
-                                    searchPlaceholder="Cari jalan atau alamat Anda..."
+                                    searchPlaceholder="Ketik jalan, kelurahan, atau patokan Anda..."
                                     onChange={({ latitude, longitude, addressLabel }) => {
                                         setCustomerLat(latitude);
                                         setCustomerLng(longitude);

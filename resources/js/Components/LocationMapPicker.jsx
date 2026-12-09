@@ -3,7 +3,48 @@ import L from 'leaflet';
 import 'leaflet/dist/leaflet.css';
 import { Crosshair, Loader2, MapPin, Search } from 'lucide-react';
 
-const DEFAULT_CENTER = [-2.9909, 104.7567]; // Tengah Indonesia / Sumatera Selatan fallback rapi
+const DEFAULT_CENTER = [-2.9909, 104.7567];
+
+const INDONESIA_PROVINCES = [
+    'Aceh',
+    'Sumatera Utara',
+    'Sumatera Barat',
+    'Riau',
+    'Kepulauan Riau',
+    'Jambi',
+    'Sumatera Selatan',
+    'Kepulauan Bangka Belitung',
+    'Bengkulu',
+    'Lampung',
+    'DKI Jakarta',
+    'Banten',
+    'Jawa Barat',
+    'Jawa Tengah',
+    'DI Yogyakarta',
+    'Jawa Timur',
+    'Bali',
+    'Nusa Tenggara Barat',
+    'Nusa Tenggara Timur',
+    'Kalimantan Barat',
+    'Kalimantan Tengah',
+    'Kalimantan Selatan',
+    'Kalimantan Timur',
+    'Kalimantan Utara',
+    'Sulawesi Utara',
+    'Gorontalo',
+    'Sulawesi Tengah',
+    'Sulawesi Barat',
+    'Sulawesi Selatan',
+    'Sulawesi Tenggara',
+    'Maluku',
+    'Maluku Utara',
+    'Papua',
+    'Papua Barat',
+    'Papua Barat Daya',
+    'Papua Tengah',
+    'Papua Pegunungan',
+    'Papua Selatan',
+];
 
 function createPinIcon(fillColor = '#8B5A2B', label = '') {
     const svg = `
@@ -35,22 +76,28 @@ export default function LocationMapPicker({
     radiusKm = null,
     outletPin = null,
     searchEndpoint = '/toko-online/cari-lokasi',
+    reverseEndpoint = '/toko-online/alamat-koordinat',
     readonly = false,
-    heightClass = 'h-[250px]',
+    showProvinceFilter = true,
+    heightClass = 'h-[240px]',
     pinLabel = 'Lokasi Kedai',
-    gpsButtonLabel = 'Ambil Lokasi Saya (GPS)',
-    searchPlaceholder = 'Cari desa, kelurahan, jalan, atau kecamatan...',
+    gpsButtonLabel = 'Lokasi Saya (GPS)',
+    searchPlaceholder = 'Ketik desa, kelurahan, jalan, atau kecamatan...',
 }) {
     const mapContainerRef = useRef(null);
     const mapRef = useRef(null);
     const activeMarkerRef = useRef(null);
     const outletMarkerRef = useRef(null);
     const radiusCircleRef = useRef(null);
+    const skipAutoSearchRef = useRef(false);
 
+    const [province, setProvince] = useState('');
     const [searchText, setSearchText] = useState('');
     const [searching, setSearching] = useState(false);
     const [searchResults, setSearchResults] = useState([]);
     const [gpsLoading, setGpsLoading] = useState(false);
+    const [resolvedAddress, setResolvedAddress] = useState('');
+    const [resolvingAddress, setResolvingAddress] = useState(false);
     const [helperMessage, setHelperMessage] = useState('');
 
     const hasCoords = latitude !== null && latitude !== '' && longitude !== null && longitude !== '';
@@ -100,6 +147,83 @@ export default function LocationMapPicker({
         };
     }, []);
 
+    // Baca nama alamat nyata dari koordinat setiap kali koordinat berubah
+    useEffect(() => {
+        if (parsedLat === null || parsedLng === null || !reverseEndpoint) {
+            setResolvedAddress('');
+            return undefined;
+        }
+
+        let cancelled = false;
+        setResolvingAddress(true);
+
+        fetch(`${reverseEndpoint}?lat=${encodeURIComponent(parsedLat)}&lng=${encodeURIComponent(parsedLng)}`, {
+            headers: { Accept: 'application/json' },
+        })
+            .then((res) => (res.ok ? res.json() : null))
+            .then((data) => {
+                if (!cancelled && data?.short_address) {
+                    setResolvedAddress(data.short_address);
+                }
+            })
+            .catch(() => {
+                // Abaikan bila offline
+            })
+            .finally(() => {
+                if (!cancelled) setResolvingAddress(false);
+            });
+
+        return () => {
+            cancelled = true;
+        };
+    }, [parsedLat, parsedLng, reverseEndpoint]);
+
+    // Pencarian otomatis real-time (debounce 420ms) saat mengetik >= 3 karakter
+    useEffect(() => {
+        if (readonly) return undefined;
+        const kw = searchText.trim();
+        if (skipAutoSearchRef.current) {
+            skipAutoSearchRef.current = false;
+            return undefined;
+        }
+        if (kw.length < 3) {
+            setSearchResults([]);
+            setHelperMessage('');
+            return undefined;
+        }
+
+        let cancelled = false;
+        const timer = setTimeout(async () => {
+            setSearching(true);
+            setHelperMessage('');
+            try {
+                const params = new URLSearchParams({ q: kw });
+                if (province) params.set('provinsi', province);
+                const res = await fetch(`${searchEndpoint}?${params.toString()}`, {
+                    headers: { Accept: 'application/json' },
+                });
+                const data = await res.json().catch(() => ({}));
+                if (cancelled) return;
+                const list = Array.isArray(data?.results) ? data.results : [];
+                setSearchResults(list);
+                if (list.length === 0) {
+                    setHelperMessage('Lokasi tidak ditemukan. Coba ubah kata kunci atau pilih provinsi lain.');
+                }
+            } catch {
+                if (!cancelled) {
+                    setHelperMessage('Gagal memuat saran lokasi. Periksa koneksi internet Anda.');
+                }
+            } finally {
+                if (!cancelled) setSearching(false);
+            }
+        }, 420);
+
+        return () => {
+            cancelled = true;
+            clearTimeout(timer);
+        };
+    }, [searchText, province, readonly, searchEndpoint]);
+
     // Bind klik pada peta (hanya saat bukan readonly)
     useEffect(() => {
         const map = mapRef.current;
@@ -109,6 +233,7 @@ export default function LocationMapPicker({
             if (readonly || typeof onChange !== 'function') return;
             const nextLat = Number(e.latlng.lat.toFixed(7));
             const nextLng = Number(e.latlng.lng.toFixed(7));
+            setSearchResults([]);
             setHelperMessage('');
             onChange({ latitude: nextLat, longitude: nextLng });
         };
@@ -119,12 +244,11 @@ export default function LocationMapPicker({
         };
     }, [readonly, onChange]);
 
-    // Sinkronisasi pin kedai (jika mode pelanggan), pin aktif, dan lingkaran radius
+    // Sinkronisasi pin kedai, pin aktif, dan lingkaran radius
     useEffect(() => {
         const map = mapRef.current;
         if (!map) return;
 
-        // 1. Jika ada outletPin terpisah (halaman pelanggan), tampilkan pin kedai tetap
         if (outletPin?.latitude != null && outletPin?.longitude != null) {
             const oLat = Number(outletPin.latitude);
             const oLng = Number(outletPin.longitude);
@@ -142,7 +266,6 @@ export default function LocationMapPicker({
             outletMarkerRef.current = null;
         }
 
-        // 2. Pin aktif (kedai untuk owner, atau alamat antar untuk pelanggan)
         if (parsedLat !== null && parsedLng !== null) {
             const pinColor = outletPin ? '#15803D' : '#8B5A2B';
 
@@ -177,12 +300,12 @@ export default function LocationMapPicker({
             activeMarkerRef.current = null;
         }
 
-        // 3. Lingkaran radius pengantaran
-        const circleCenter = outletPin?.latitude != null && outletPin?.longitude != null
-            ? [Number(outletPin.latitude), Number(outletPin.longitude)]
-            : parsedLat !== null && parsedLng !== null
-              ? [parsedLat, parsedLng]
-              : null;
+        const circleCenter =
+            outletPin?.latitude != null && outletPin?.longitude != null
+                ? [Number(outletPin.latitude), Number(outletPin.longitude)]
+                : parsedLat !== null && parsedLng !== null
+                  ? [parsedLat, parsedLng]
+                  : null;
 
         const numericRadius = Number(radiusKm);
         if (circleCenter && Number.isFinite(numericRadius) && numericRadius > 0) {
@@ -206,60 +329,35 @@ export default function LocationMapPicker({
             radiusCircleRef.current = null;
         }
 
-        // Fokuskan tampilan peta secara halus
         if (parsedLat !== null && parsedLng !== null) {
             if (radiusCircleRef.current && !outletPin) {
-                map.fitBounds(radiusCircleRef.current.getBounds(), { padding: [24, 24], maxZoom: 15 });
+                map.fitBounds(radiusCircleRef.current.getBounds(), { padding: [20, 20], maxZoom: 15 });
             } else {
                 map.setView([parsedLat, parsedLng], Math.max(map.getZoom(), 14), { animate: true });
             }
         } else if (circleCenter && radiusCircleRef.current) {
-            map.fitBounds(radiusCircleRef.current.getBounds(), { padding: [24, 24], maxZoom: 14 });
+            map.fitBounds(radiusCircleRef.current.getBounds(), { padding: [20, 20], maxZoom: 14 });
         }
     }, [parsedLat, parsedLng, radiusKm, readonly, outletPin?.latitude, outletPin?.longitude, pinLabel]);
 
-    const handleSearch = async () => {
-        const kw = searchText.trim();
-        if (kw.length < 3 || searching) {
-            setHelperMessage('Ketik minimal 3 huruf nama wilayah atau jalan untuk mencari.');
-            return;
-        }
-
-        setSearching(true);
-        setHelperMessage('');
-        try {
-            const res = await fetch(`${searchEndpoint}?q=${encodeURIComponent(kw)}`, {
-                headers: { Accept: 'application/json' },
-            });
-            const data = await res.json().catch(() => ({}));
-            const list = Array.isArray(data?.results) ? data.results : [];
-            setSearchResults(list);
-            if (list.length === 0) {
-                setHelperMessage('Lokasi tidak ditemukan. Coba tambahkan nama kecamatan atau kabupaten.');
-            }
-        } catch {
-            setHelperMessage('Gagal mencari alamat. Periksa koneksi internet Anda lalu coba lagi.');
-        } finally {
-            setSearching(false);
-        }
-    };
-
     const handleSelectResult = (item) => {
+        skipAutoSearchRef.current = true;
         setSearchResults([]);
         setSearchText(item.short_name || item.label);
+        setResolvedAddress(item.subtitle ? `${item.short_name}, ${item.subtitle}` : item.label);
         setHelperMessage('');
         if (typeof onChange === 'function') {
             onChange({
                 latitude: item.latitude,
                 longitude: item.longitude,
-                addressLabel: item.label,
+                addressLabel: item.subtitle ? `${item.short_name}, ${item.subtitle}` : item.label,
             });
         }
     };
 
     const handleUseGps = () => {
         if (typeof navigator === 'undefined' || !navigator.geolocation) {
-            setHelperMessage('Perangkat Anda belum mendukung deteksi lokasi otomatis. Klik langsung pada peta.');
+            setHelperMessage('Perangkat Anda belum mendukung GPS. Gunakan kolom pencarian atau klik peta.');
             return;
         }
 
@@ -268,6 +366,7 @@ export default function LocationMapPicker({
         navigator.geolocation.getCurrentPosition(
             (pos) => {
                 setGpsLoading(false);
+                setSearchResults([]);
                 if (typeof onChange === 'function') {
                     onChange({
                         latitude: Number(pos.coords.latitude.toFixed(7)),
@@ -277,7 +376,7 @@ export default function LocationMapPicker({
             },
             () => {
                 setGpsLoading(false);
-                setHelperMessage('Izin lokasi ditolak browser. Gunakan kotak pencarian atau klik langsung pada peta.');
+                setHelperMessage('Izin lokasi ditolak browser. Gunakan filter provinsi & kolom pencarian di atas.');
             },
             { enableHighAccuracy: true, timeout: 10000 },
         );
@@ -287,34 +386,23 @@ export default function LocationMapPicker({
         <div className="space-y-2.5">
             {!readonly && (
                 <div className="space-y-2">
+                    {/* Baris Filter Provinsi + Tombol GPS */}
                     <div className="flex flex-col gap-2 sm:flex-row">
-                        <div className="relative flex-1">
-                            <Search
-                                className="pointer-events-none absolute top-1/2 left-3 h-4 w-4 -translate-y-1/2 text-[#8E7663]"
-                                aria-hidden="true"
-                            />
-                            <input
-                                type="text"
-                                value={searchText}
-                                onChange={(e) => setSearchText(e.target.value)}
-                                onKeyDown={(e) => {
-                                    if (e.key === 'Enter') {
-                                        e.preventDefault();
-                                        handleSearch();
-                                    }
-                                }}
-                                placeholder={searchPlaceholder}
-                                className="h-[40px] w-full rounded-xl border border-[#DFD1C2] bg-white pr-20 pl-9 text-[12.5px] font-semibold text-[#1A110B] placeholder:font-normal placeholder:text-[#A38E7C] focus:border-[#8B5A2B] focus:outline-none"
-                            />
-                            <button
-                                type="button"
-                                onClick={handleSearch}
-                                disabled={searching}
-                                className="compact-control absolute top-1/2 right-1.5 -translate-y-1/2 rounded-lg bg-[#FAF1E6] px-2.5 py-1 text-[11.5px] font-extrabold text-[#8B5A2B] transition hover:bg-[#8B5A2B] hover:text-white"
+                        {showProvinceFilter && (
+                            <select
+                                value={province}
+                                onChange={(e) => setProvince(e.target.value)}
+                                aria-label="Filter provinsi wilayah Indonesia"
+                                className="h-[40px] flex-1 rounded-xl border border-[#DFD1C2] bg-[#FCF9F5] px-3 text-[12.5px] font-bold text-[#2B1C14] focus:border-[#8B5A2B] focus:bg-white focus:outline-none"
                             >
-                                {searching ? '...' : 'Cari'}
-                            </button>
-                        </div>
+                                <option value="">Semua Provinsi Indonesia</option>
+                                {INDONESIA_PROVINCES.map((prov) => (
+                                    <option key={prov} value={prov}>
+                                        {prov}
+                                    </option>
+                                ))}
+                            </select>
+                        )}
 
                         <button
                             type="button"
@@ -331,50 +419,81 @@ export default function LocationMapPicker({
                         </button>
                     </div>
 
+                    {/* Input Pencarian Real-Time */}
+                    <div className="relative">
+                        <Search
+                            className="pointer-events-none absolute top-1/2 left-3 h-4 w-4 -translate-y-1/2 text-[#8E7663]"
+                            aria-hidden="true"
+                        />
+                        <input
+                            type="text"
+                            value={searchText}
+                            onChange={(e) => setSearchText(e.target.value)}
+                            placeholder={searchPlaceholder}
+                            className="h-[40px] w-full rounded-xl border border-[#DFD1C2] bg-white pr-9 pl-9 text-[12.5px] font-semibold text-[#1A110B] placeholder:font-normal placeholder:text-[#A38E7C] focus:border-[#8B5A2B] focus:outline-none"
+                        />
+                        {searching && (
+                            <Loader2
+                                className="absolute top-1/2 right-3 h-4 w-4 -translate-y-1/2 animate-spin text-[#8B5A2B]"
+                                aria-hidden="true"
+                            />
+                        )}
+                    </div>
+
+                    {/* Daftar Hasil Autocomplete Terstruktur */}
                     {searchResults.length > 0 && (
-                        <div className="divide-y divide-[#F0E7DC] overflow-hidden rounded-xl border border-[#DFD1C2] bg-white shadow-md">
+                        <div className="max-h-[210px] divide-y divide-[#F0E7DC] overflow-y-auto rounded-xl border border-[#DFD1C2] bg-white shadow-md">
                             {searchResults.map((item, idx) => (
                                 <button
                                     key={`${item.latitude}-${item.longitude}-${idx}`}
                                     type="button"
                                     onClick={() => handleSelectResult(item)}
-                                    className="flex w-full items-start gap-2 px-3 py-2 text-left text-[12px] transition hover:bg-[#FAF1E6]"
+                                    className="flex w-full items-start gap-2.5 px-3 py-2.5 text-left transition hover:bg-[#FAF1E6]"
                                 >
                                     <MapPin
-                                        className="mt-0.5 h-3.5 w-3.5 shrink-0 text-[#8B5A2B]"
+                                        className="mt-0.5 h-4 w-4 shrink-0 text-[#8B5A2B]"
                                         aria-hidden="true"
                                     />
-                                    <span className="line-clamp-2 font-semibold text-[#1A110B]">{item.label}</span>
+                                    <div className="min-w-0">
+                                        <div className="truncate text-[12.5px] font-extrabold text-[#1A110B]">
+                                            {item.short_name}
+                                        </div>
+                                        <div className="line-clamp-1 text-[11.5px] font-medium text-[#6E5644]">
+                                            {item.subtitle}
+                                        </div>
+                                    </div>
                                 </button>
                             ))}
                         </div>
                     )}
 
-                    {helperMessage && (
-                        <p className="text-[11.5px] font-semibold text-[#B45309]">{helperMessage}</p>
-                    )}
+                    {helperMessage && <p className="text-[11.5px] font-semibold text-[#B45309]">{helperMessage}</p>}
                 </div>
             )}
 
             <div className="relative overflow-hidden rounded-xl border border-[#DFD1C2] bg-[#FAF6F0]">
                 <div ref={mapContainerRef} className={`${heightClass} w-full z-0`} />
-                {!readonly && (
-                    <div className="border-t border-[#EFE6DC] bg-white px-3 py-2 text-[11.5px] font-medium text-[#6E5644]">
-                        {parsedLat !== null && parsedLng !== null ? (
-                            <span className="flex flex-wrap items-center justify-between gap-2">
-                                <span>
-                                    Titik terpasang:{' '}
-                                    <strong className="font-bold text-[#1A110B] tabular-nums">
-                                        {parsedLat.toFixed(5)}, {parsedLng.toFixed(5)}
-                                    </strong>
-                                </span>
-                                <span className="text-[#8B5A2B]">Klik atau geser pin untuk menyesuaikan</span>
-                            </span>
-                        ) : (
-                            <span>Klik pada peta, cari alamat, atau tekan tombol GPS untuk memasang titik lokasi.</span>
-                        )}
-                    </div>
-                )}
+                <div className="border-t border-[#EFE6DC] bg-white px-3 py-2 text-[11.5px] font-medium text-[#6E5644]">
+                    {parsedLat !== null && parsedLng !== null ? (
+                        <div className="flex items-start gap-2">
+                            <MapPin className="mt-0.5 h-3.5 w-3.5 shrink-0 text-[#8B5A2B]" aria-hidden="true" />
+                            <div className="min-w-0 flex-1">
+                                <div className="font-bold text-[#1A110B]">
+                                    {resolvingAddress
+                                        ? 'Membaca nama wilayah...'
+                                        : resolvedAddress || `${parsedLat.toFixed(5)}, ${parsedLng.toFixed(5)}`}
+                                </div>
+                                {!readonly && (
+                                    <div className="text-[11px] text-[#8B5A2B]">
+                                        Klik atau geser pin di peta untuk memindahkan titik lokasi
+                                    </div>
+                                )}
+                            </div>
+                        </div>
+                    ) : (
+                        <span>Pilih provinsi &amp; ketik nama desa/kelurahan, klik peta, atau tekan tombol GPS.</span>
+                    )}
+                </div>
             </div>
         </div>
     );

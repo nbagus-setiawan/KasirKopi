@@ -226,10 +226,45 @@ class OnlineStoreController extends Controller
     public function geocode(Request $request): JsonResponse
     {
         $query = (string) $request->query('q', '');
+        $province = (string) $request->query('provinsi', '');
 
         return response()->json([
-            'results' => $this->onlineStoreService->searchLocation($query),
+            'results' => $this->onlineStoreService->searchLocation($query, $province !== '' ? $province : null),
         ]);
+    }
+
+    public function reverseGeocode(Request $request): JsonResponse
+    {
+        $validated = $request->validate([
+            'lat' => ['required', 'numeric', 'between:-90,90'],
+            'lng' => ['required', 'numeric', 'between:-180,180'],
+        ]);
+
+        return response()->json(
+            $this->onlineStoreService->reverseGeocode((float) $validated['lat'], (float) $validated['lng'])
+        );
+    }
+
+    public function updateLocation(Request $request): RedirectResponse
+    {
+        $validated = $request->validate([
+            'latitude' => ['required', 'numeric', 'between:-90,90'],
+            'longitude' => ['required', 'numeric', 'between:-180,180'],
+            'delivery_max_radius_km' => ['required', 'numeric', 'min:0.5', 'max:50'],
+        ], [
+            'latitude.required' => 'Tentukan titik lokasi kedai di peta terlebih dahulu.',
+            'longitude.required' => 'Tentukan titik lokasi kedai di peta terlebih dahulu.',
+        ]);
+
+        $request->user()->outlet->update([
+            'latitude' => round((float) $validated['latitude'], 7),
+            'longitude' => round((float) $validated['longitude'], 7),
+            'delivery_max_radius_km' => max(0.5, min(50.0, round((float) $validated['delivery_max_radius_km'], 2))),
+        ]);
+
+        return redirect()
+            ->route('online-store.index', ['tab' => 'settings'])
+            ->with('success', 'Lokasi asli kedai dan radius jangkauan berhasil disimpan.');
     }
 
     public function destroyZone(Request $request, DeliveryZone $zone): RedirectResponse

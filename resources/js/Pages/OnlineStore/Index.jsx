@@ -69,6 +69,9 @@ export default function OnlineStoreIndex({
 
     const [activeTab, setActiveTab] = useState(isOwner && filters.tab === 'settings' ? 'settings' : 'orders');
     const [editingSettings, setEditingSettings] = useState(false);
+    const [editingLocation, setEditingLocation] = useState(
+        () => settings?.latitude == null || settings?.longitude == null,
+    );
     const [copied, setCopied] = useState(false);
     const [proofModalUrl, setProofModalUrl] = useState(null);
     const [manualFeeDrafts, setManualFeeDrafts] = useState({});
@@ -106,6 +109,12 @@ export default function OnlineStoreIndex({
 
     const settingsForm = useForm(buildInitialSettingsData());
 
+    const locationForm = useForm({
+        latitude: settings?.latitude ?? '',
+        longitude: settings?.longitude ?? '',
+        delivery_max_radius_km: String(settings?.delivery_max_radius_km ?? 5),
+    });
+
     const zoneForm = useForm({
         name: '',
         fee: '',
@@ -113,6 +122,7 @@ export default function OnlineStoreIndex({
 
     const activeTotal = (counts.received || 0) + (counts.processing || 0) + (counts.delivering || 0);
     const hasSavedCoords = settings?.latitude != null && settings?.longitude != null;
+    const RADIUS_PRESETS = [1, 3, 5, 10, 15, 20];
 
     const sample3KmFee = useMemo(() => {
         const base = Number(settingsForm.data.delivery_base_fee) || 0;
@@ -131,6 +141,42 @@ export default function OnlineStoreIndex({
         settingsForm.setData(buildInitialSettingsData());
         settingsForm.clearErrors();
         setEditingSettings(false);
+    };
+
+    const handleStartEditLocation = () => {
+        locationForm.setData({
+            latitude: settings?.latitude ?? '',
+            longitude: settings?.longitude ?? '',
+            delivery_max_radius_km: String(settings?.delivery_max_radius_km ?? 5),
+        });
+        locationForm.clearErrors();
+        setEditingLocation(true);
+    };
+
+    const handleCancelEditLocation = () => {
+        locationForm.setData({
+            latitude: settings?.latitude ?? '',
+            longitude: settings?.longitude ?? '',
+            delivery_max_radius_km: String(settings?.delivery_max_radius_km ?? 5),
+        });
+        locationForm.clearErrors();
+        setEditingLocation(false);
+    };
+
+    const handleSaveLocation = (e) => {
+        e.preventDefault();
+        locationForm.transform((data) => ({
+            latitude: data.latitude === '' || data.latitude === null ? null : Number(data.latitude),
+            longitude: data.longitude === '' || data.longitude === null ? null : Number(data.longitude),
+            delivery_max_radius_km:
+                data.delivery_max_radius_km === '' ? 5 : Number(data.delivery_max_radius_km),
+        }));
+        locationForm.patch('/toko-online/lokasi', {
+            preserveScroll: true,
+            onSuccess: () => {
+                setEditingLocation(false);
+            },
+        });
     };
 
     const handleCopyLink = async () => {
@@ -293,10 +339,10 @@ export default function OnlineStoreIndex({
     };
 
     const handleDiscoverNearbyAreas = async () => {
-        const lat = editingSettings ? settingsForm.data.latitude : settings?.latitude;
-        const lng = editingSettings ? settingsForm.data.longitude : settings?.longitude;
-        const radiusKm = editingSettings
-            ? Number(settingsForm.data.delivery_max_radius_km) || 5
+        const lat = editingLocation ? locationForm.data.latitude : settings?.latitude;
+        const lng = editingLocation ? locationForm.data.longitude : settings?.longitude;
+        const radiusKm = editingLocation
+            ? Number(locationForm.data.delivery_max_radius_km) || 5
             : Number(settings?.delivery_max_radius_km) || 5;
 
         if (lat === '' || lat === null || lat === undefined || lng === '' || lng === null || lng === undefined) {
@@ -305,14 +351,14 @@ export default function OnlineStoreIndex({
                     icon: 'info',
                     iconColor: '#8B5A2B',
                     title: 'Tentukan Lokasi Kedai Dahulu',
-                    text: 'Pasang titik lokasi asli kedai Anda di peta pada Pengaturan Toko agar sistem dapat mendeteksi desa/kelurahan nyata di sekitar kedai.',
+                    text: 'Pasang titik lokasi asli kedai Anda di peta di atas agar sistem dapat mendeteksi desa/kelurahan nyata di sekitar kedai.',
                     confirmButtonText: 'Atur Lokasi Sekarang',
                     showCancelButton: true,
                     cancelButtonText: 'Nanti',
                 })
                 .then((res) => {
                     if (res.isConfirmed) {
-                        handleStartEditSettings();
+                        handleStartEditLocation();
                     }
                 });
             return;
@@ -820,9 +866,9 @@ export default function OnlineStoreIndex({
 
                 {/* TAB 2: PENGATURAN TOKO ONLINE, LOKASI RADIUS & ZONA (KHUSUS OWNER) */}
                 {isOwner && activeTab === 'settings' && (
-                    <div className="grid grid-cols-1 gap-5 xl:grid-cols-12">
-                        {/* KOLOM KIRI (7/12): MODE RINGKASAN VS MODE UBAH PENGATURAN */}
-                        <section className="overflow-hidden rounded-2xl border border-[#E5D9CA] bg-white shadow-2xs xl:col-span-7">
+                    <div className="grid grid-cols-1 items-start gap-5 xl:grid-cols-12">
+                        {/* KOLOM KIRI (6/12): MODE RINGKASAN VS MODE UBAH PENGATURAN */}
+                        <section className="overflow-hidden rounded-2xl border border-[#E5D9CA] bg-white shadow-2xs xl:col-span-6">
                             {/* Header Kartu dengan Tombol Ubah Pengaturan yang Tegas */}
                             <div
                                 className={`flex flex-wrap items-center justify-between gap-3 border-b px-5 py-4 ${
@@ -981,51 +1027,6 @@ export default function OnlineStoreIndex({
                                             </div>
                                         )}
                                     </div>
-
-                                    {/* Pratinjau Peta Lokasi Asli Kedai */}
-                                    <div className="rounded-xl border border-[#EFE6DC] p-3.5">
-                                        <div className="mb-2.5 flex flex-wrap items-center justify-between gap-2">
-                                            <div className="flex items-center gap-1.5 text-[12.5px] font-extrabold text-[#1A110B]">
-                                                <MapPin className="h-4 w-4 text-[#8B5A2B]" aria-hidden="true" />
-                                                <span>Titik Lokasi Asli Kedai &amp; Radius Jangkauan</span>
-                                            </div>
-                                            {hasSavedCoords && (
-                                                <span className="rounded-full border border-[#EEDCC7] bg-[#FAF1E6] px-2.5 py-0.5 text-[11px] font-extrabold text-[#8B5A2B] tabular-nums">
-                                                    Radius {formatKm(settings.delivery_max_radius_km)}
-                                                </span>
-                                            )}
-                                        </div>
-
-                                        {hasSavedCoords ? (
-                                            <LocationMapPicker
-                                                latitude={settings.latitude}
-                                                longitude={settings.longitude}
-                                                radiusKm={settings.delivery_max_radius_km}
-                                                readonly
-                                                heightClass="h-[220px]"
-                                                pinLabel="Lokasi Kedai"
-                                            />
-                                        ) : (
-                                            <div className="flex flex-col items-center justify-center rounded-xl border border-dashed border-[#DFD1C2] bg-[#FCF9F5] px-4 py-6 text-center">
-                                                <Compass className="h-6 w-6 text-[#8B5A2B]" aria-hidden="true" />
-                                                <div className="mt-2 text-[13px] font-extrabold text-[#1A110B]">
-                                                    Lokasi asli kedai belum dipasang di peta
-                                                </div>
-                                                <p className="mt-1 max-w-[380px] text-[12px] text-[#7A6250]">
-                                                    Pasang titik kedai agar sistem dapat menghitung jarak real
-                                                    pelanggan dan mendeteksi desa/kelurahan sekitar secara otomatis.
-                                                </p>
-                                                <button
-                                                    type="button"
-                                                    onClick={handleStartEditSettings}
-                                                    className="mt-3 inline-flex h-[36px] items-center gap-1.5 rounded-xl border border-[#8B5A2B] bg-white px-3.5 text-[12px] font-extrabold text-[#8B5A2B] transition hover:bg-[#8B5A2B] hover:text-white"
-                                                >
-                                                    <MapPin className="h-3.5 w-3.5" aria-hidden="true" />
-                                                    <span>Pasang Titik Lokasi Kedai</span>
-                                                </button>
-                                            </div>
-                                        )}
-                                    </div>
                                 </div>
                             ) : (
                                 /* MODE UBAH (EDIT FORM) */
@@ -1144,66 +1145,8 @@ export default function OnlineStoreIndex({
                                         />
                                     </div>
 
-                                    {/* Lokasi Asli Outlet di Peta + Radius */}
-                                    <div className="space-y-3 border-t border-[#EFE6DC] pt-4">
-                                        <div className="flex flex-wrap items-center justify-between gap-2">
-                                            <div>
-                                                <div className="text-[13px] font-extrabold text-[#1A110B]">
-                                                    Lokasi Asli Kedai di Peta &amp; Radius Jangkauan
-                                                </div>
-                                                <p className="text-[11.5px] text-[#7A6250]">
-                                                    Dipakai untuk menghitung jarak real pelanggan dan mendeteksi area
-                                                    sekitar secara otomatis.
-                                                </p>
-                                            </div>
-                                        </div>
-
-                                        <LocationMapPicker
-                                            latitude={settingsForm.data.latitude}
-                                            longitude={settingsForm.data.longitude}
-                                            radiusKm={settingsForm.data.delivery_max_radius_km}
-                                            searchEndpoint="/toko-online/cari-lokasi"
-                                            heightClass="h-[260px]"
-                                            pinLabel="Lokasi Kedai"
-                                            onChange={({ latitude, longitude }) => {
-                                                settingsForm.setData((prev) => ({
-                                                    ...prev,
-                                                    latitude,
-                                                    longitude,
-                                                }));
-                                            }}
-                                        />
-
-                                        {settingsForm.errors.latitude && (
-                                            <p className="text-[12px] font-semibold text-[#B91C1C]">
-                                                {settingsForm.errors.latitude}
-                                            </p>
-                                        )}
-
-                                        <div className="max-w-[260px]">
-                                            <label
-                                                htmlFor="max_radius"
-                                                className="block text-[12px] font-bold text-[#3C2B20]"
-                                            >
-                                                Radius Maksimal Pengantaran (km)
-                                            </label>
-                                            <input
-                                                id="max_radius"
-                                                type="number"
-                                                step="0.5"
-                                                min="0.5"
-                                                max="50"
-                                                value={settingsForm.data.delivery_max_radius_km}
-                                                onChange={(e) =>
-                                                    settingsForm.setData('delivery_max_radius_km', e.target.value)
-                                                }
-                                                className="mt-1 h-[40px] w-full rounded-xl border border-[#DFD1C2] bg-[#FCF9F5] px-3 text-[13px] font-bold text-[#1A110B] tabular-nums focus:border-[#8B5A2B] focus:bg-white focus:outline-none"
-                                            />
-                                        </div>
-                                    </div>
-
                                     {/* Mode Ongkos Kirim (4 Pilihan) */}
-                                    <div className="border-t border-[#EFE6DC] pt-4">
+                                     <div className="border-t border-[#EFE6DC] pt-4">
                                         <div className="mb-2.5 text-[13px] font-extrabold text-[#1A110B]">
                                             Mode Perhitungan Ongkos Kirim
                                         </div>
@@ -1453,33 +1396,207 @@ export default function OnlineStoreIndex({
                             )}
                         </section>
 
-                        {/* KOLOM KANAN (5/12): DAFTAR ZONA / AREA PENGANTARAN + DETEKSI RADIUS OTOMATIS */}
-                        <section className="space-y-4 rounded-2xl border border-[#E5D9CA] bg-white p-5 shadow-2xs xl:col-span-5">
-                            <div className="flex flex-wrap items-start justify-between gap-2">
-                                <div>
-                                    <h3 className="text-[15px] font-extrabold text-[#1A110B]">
-                                        Daftar Zona / Area Pengantaran
-                                    </h3>
-                                    <p className="mt-0.5 text-[12px] text-[#7A6250]">
-                                        Ambil otomatis dari radius lokasi asli kedai atau tambah &amp; edit manual.
-                                    </p>
-                                </div>
-                            </div>
-
-                            {/* Tombol Deteksi Area Sekitar Otomatis */}
-                            <div className="rounded-xl border border-[#EEDCC7] bg-[#FAF6F0] p-3.5">
-                                <div className="flex flex-col gap-2.5 sm:flex-row sm:items-center sm:justify-between">
-                                    <div className="text-[12px] font-semibold text-[#5C4433]">
-                                        Deteksi desa &amp; kelurahan nyata dalam radius{' '}
-                                        <strong className="text-[#8B5A2B] tabular-nums">
-                                            {formatKm(
-                                                editingSettings
-                                                    ? settingsForm.data.delivery_max_radius_km
-                                                    : settings?.delivery_max_radius_km,
+                        {/* KOLOM KANAN (6/12): PETA LOKASI & RADIUS + DAFTAR ZONA (SEIMBANG TANPA RUANG KOSONG) */}
+                        <div className="space-y-5 xl:col-span-6">
+                            {/* KARTU 1: LOKASI ASLI KEDAI DI PETA & RADIUS JANGKAUAN */}
+                            <section className="overflow-hidden rounded-2xl border border-[#E5D9CA] bg-white shadow-2xs">
+                                <div
+                                    className={`flex flex-wrap items-center justify-between gap-3 border-b px-5 py-4 ${
+                                        editingLocation
+                                            ? 'border-[#E6CFAF] bg-[#FAF1E6]'
+                                            : 'border-[#EFE6DC] bg-[#FCF8F2]'
+                                    }`}
+                                >
+                                    <div>
+                                        <div className="flex items-center gap-2">
+                                            <h3 className="text-[15px] font-extrabold text-[#1A110B]">
+                                                Lokasi Asli Kedai &amp; Radius Jangkauan
+                                            </h3>
+                                            {hasSavedCoords && !editingLocation && (
+                                                <span className="rounded-full border border-[#EEDCC7] bg-white px-2.5 py-0.5 text-[11px] font-extrabold text-[#8B5A2B] tabular-nums">
+                                                    Radius {formatKm(settings.delivery_max_radius_km)}
+                                                </span>
                                             )}
-                                        </strong>{' '}
-                                        dari titik kedai.
+                                        </div>
+                                        <p className="mt-0.5 text-[12px] font-medium text-[#6E5644]">
+                                            Filter provinsi, cari desa/kelurahan, atau geser pin di peta
+                                        </p>
                                     </div>
+
+                                    {!editingLocation ? (
+                                        <button
+                                            type="button"
+                                            onClick={handleStartEditLocation}
+                                            className="compact-control inline-flex h-[36px] items-center gap-1.5 rounded-xl bg-[#8B5A2B] px-3.5 text-[12px] font-bold text-white shadow-2xs transition hover:bg-[#734821]"
+                                        >
+                                            <Pencil className="h-3.5 w-3.5" aria-hidden="true" />
+                                            <span>Ubah Lokasi</span>
+                                        </button>
+                                    ) : (
+                                        hasSavedCoords && (
+                                            <button
+                                                type="button"
+                                                onClick={handleCancelEditLocation}
+                                                className="compact-control inline-flex h-[34px] items-center gap-1 rounded-xl border border-[#DECBB6] bg-white px-3 text-[12px] font-bold text-[#5C4433] transition hover:bg-[#FCF9F5]"
+                                            >
+                                                <X className="h-3.5 w-3.5" aria-hidden="true" />
+                                                <span>Batal</span>
+                                            </button>
+                                        )
+                                    )}
+                                </div>
+
+                                {!editingLocation && hasSavedCoords ? (
+                                    <div className="p-5">
+                                        <LocationMapPicker
+                                            latitude={settings.latitude}
+                                            longitude={settings.longitude}
+                                            radiusKm={settings.delivery_max_radius_km}
+                                            reverseEndpoint="/toko-online/alamat-koordinat"
+                                            readonly
+                                            heightClass="h-[230px]"
+                                            pinLabel="Lokasi Kedai"
+                                        />
+                                    </div>
+                                ) : (
+                                    <form onSubmit={handleSaveLocation} className="space-y-4 p-5">
+                                        <LocationMapPicker
+                                            latitude={locationForm.data.latitude}
+                                            longitude={locationForm.data.longitude}
+                                            radiusKm={locationForm.data.delivery_max_radius_km}
+                                            searchEndpoint="/toko-online/cari-lokasi"
+                                            reverseEndpoint="/toko-online/alamat-koordinat"
+                                            heightClass="h-[240px]"
+                                            pinLabel="Lokasi Kedai"
+                                            onChange={({ latitude, longitude }) => {
+                                                locationForm.setData((prev) => ({
+                                                    ...prev,
+                                                    latitude,
+                                                    longitude,
+                                                }));
+                                            }}
+                                        />
+
+                                        {locationForm.errors.latitude && (
+                                            <p className="text-[12px] font-semibold text-[#B91C1C]">
+                                                {locationForm.errors.latitude}
+                                            </p>
+                                        )}
+
+                                        {/* Kontrol Radius Cepat & Bebas */}
+                                        <div className="space-y-2 rounded-xl border border-[#EFE6DC] bg-[#FCF9F5] p-3.5">
+                                            <div className="flex flex-wrap items-center justify-between gap-2">
+                                                <label
+                                                    htmlFor="map_max_radius"
+                                                    className="text-[12px] font-extrabold text-[#3C2B20]"
+                                                >
+                                                    Radius Jangkauan Pengantaran
+                                                </label>
+                                                <div className="inline-flex items-center gap-1.5">
+                                                    <input
+                                                        id="map_max_radius"
+                                                        type="number"
+                                                        step="0.5"
+                                                        min="0.5"
+                                                        max="50"
+                                                        value={locationForm.data.delivery_max_radius_km}
+                                                        onChange={(e) =>
+                                                            locationForm.setData(
+                                                                'delivery_max_radius_km',
+                                                                e.target.value,
+                                                            )
+                                                        }
+                                                        className="h-[34px] w-[76px] rounded-lg border border-[#DFD1C2] bg-white px-2.5 text-right text-[12.5px] font-extrabold text-[#1A110B] tabular-nums focus:border-[#8B5A2B] focus:outline-none"
+                                                    />
+                                                    <span className="text-[12px] font-bold text-[#6E5644]">km</span>
+                                                </div>
+                                            </div>
+
+                                            <div className="flex flex-wrap gap-1.5">
+                                                {RADIUS_PRESETS.map((km) => {
+                                                    const selected =
+                                                        Number(locationForm.data.delivery_max_radius_km) === km;
+                                                    return (
+                                                        <button
+                                                            key={km}
+                                                            type="button"
+                                                            onClick={() =>
+                                                                locationForm.setData(
+                                                                    'delivery_max_radius_km',
+                                                                    String(km),
+                                                                )
+                                                            }
+                                                            className={`compact-control rounded-lg border px-2.5 py-1 text-[11.5px] font-bold tabular-nums transition ${
+                                                                selected
+                                                                    ? 'border-[#8B5A2B] bg-[#8B5A2B] text-white'
+                                                                    : 'border-[#E5D9CA] bg-white text-[#5C4433] hover:border-[#C7A27E] hover:bg-[#FAF1E6]'
+                                                            }`}
+                                                        >
+                                                            {km} km
+                                                        </button>
+                                                    );
+                                                })}
+                                            </div>
+                                        </div>
+
+                                        <div className="flex items-center justify-end gap-2">
+                                            {hasSavedCoords && (
+                                                <button
+                                                    type="button"
+                                                    onClick={handleCancelEditLocation}
+                                                    className="compact-control h-[40px] rounded-xl border border-[#DFD1C2] bg-white px-4 text-[12.5px] font-bold text-[#5C4433] transition hover:bg-[#FAF6F0]"
+                                                >
+                                                    Batal
+                                                </button>
+                                            )}
+                                            <button
+                                                type="submit"
+                                                disabled={
+                                                    locationForm.processing ||
+                                                    locationForm.data.latitude === '' ||
+                                                    locationForm.data.latitude === null
+                                                }
+                                                className="compact-control inline-flex h-[40px] items-center gap-1.5 rounded-xl bg-[#8B5A2B] px-4 text-[12.5px] font-extrabold text-white shadow-2xs transition hover:bg-[#734821] disabled:cursor-not-allowed disabled:opacity-45"
+                                            >
+                                                <Save className="h-3.5 w-3.5" aria-hidden="true" />
+                                                <span>
+                                                    {locationForm.processing
+                                                        ? 'Menyimpan...'
+                                                        : 'Simpan Lokasi & Radius'}
+                                                </span>
+                                            </button>
+                                        </div>
+                                    </form>
+                                )}
+                            </section>
+
+                            {/* KARTU 2: DAFTAR ZONA / AREA PENGANTARAN + DETEKSI RADIUS OTOMATIS */}
+                            <section className="space-y-4 rounded-2xl border border-[#E5D9CA] bg-white p-5 shadow-2xs">
+                                <div className="flex flex-wrap items-start justify-between gap-2">
+                                    <div>
+                                        <h3 className="text-[15px] font-extrabold text-[#1A110B]">
+                                            Daftar Zona / Area Pengantaran
+                                        </h3>
+                                        <p className="mt-0.5 text-[12px] text-[#7A6250]">
+                                            Ambil otomatis dari radius lokasi asli kedai atau tambah &amp; edit manual.
+                                        </p>
+                                    </div>
+                                </div>
+
+                                {/* Tombol Deteksi Area Sekitar Otomatis */}
+                                <div className="rounded-xl border border-[#EEDCC7] bg-[#FAF6F0] p-3.5">
+                                    <div className="flex flex-col gap-2.5 sm:flex-row sm:items-center sm:justify-between">
+                                        <div className="text-[12px] font-semibold text-[#5C4433]">
+                                            Deteksi desa &amp; kelurahan nyata dalam radius{' '}
+                                            <strong className="text-[#8B5A2B] tabular-nums">
+                                                {formatKm(
+                                                    editingLocation
+                                                        ? locationForm.data.delivery_max_radius_km
+                                                        : settings?.delivery_max_radius_km,
+                                                )}
+                                            </strong>{' '}
+                                            dari titik kedai.
+                                        </div>
                                     <button
                                         type="button"
                                         onClick={handleDiscoverNearbyAreas}
@@ -1686,7 +1803,8 @@ export default function OnlineStoreIndex({
                                     })}
                                 </div>
                             )}
-                        </section>
+                            </section>
+                        </div>
                     </div>
                 )}
             </div>
