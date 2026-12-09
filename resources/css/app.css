@@ -85,6 +85,27 @@ p, li {
     padding-bottom: max(0.75rem, env(safe-area-inset-bottom, 0px));
 }
 
+/* Utilitas lintas versi Android Chrome untuk katalog toko online yang luwes */
+.no-scrollbar {
+    -ms-overflow-style: none;
+    scrollbar-width: none;
+    -webkit-overflow-scrolling: touch;
+}
+
+.no-scrollbar::-webkit-scrollbar {
+    display: none;
+}
+
+.storefront-sheet-height {
+    max-height: 90vh;
+    max-height: 90dvh;
+}
+
+.tap-clean {
+    -webkit-tap-highlight-color: transparent;
+    touch-action: manipulation;
+}
+
 /* Kustomisasi SweetAlert2 agar menyatu dengan tema coklat kopi terang */
 .kasirkopi-swal-popup {
     border-radius: 16px !important;
