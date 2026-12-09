@@ -1197,7 +1197,11 @@ export default function OnlineStoreIndex({
                         </section>
 
                         {/* BARIS 2 (SEJAJAR 6/12 & 6/12, HEADER & TINGGI SIMETRIS) */}
-                        <div className="grid grid-cols-1 items-stretch gap-5 xl:grid-cols-12">
+                        <div
+                            className={`grid grid-cols-1 gap-5 xl:grid-cols-12 ${
+                                editingSettings ? 'items-start' : 'items-stretch'
+                            }`}
+                        >
                             {/* KOLOM KIRI (6/12): PENGATURAN TOKO & PENGANTARAN */}
                             <section className="flex flex-col overflow-hidden rounded-2xl border border-[#E5D9CA] bg-white shadow-2xs xl:col-span-6">
                                 <div
@@ -1752,7 +1756,11 @@ export default function OnlineStoreIndex({
                             </section>
 
                             {/* KOLOM KANAN (6/12): DAFTAR ZONA / AREA PENGANTARAN (HEADER SIMETRIS) */}
-                            <section className="flex flex-col overflow-hidden rounded-2xl border border-[#E5D9CA] bg-white shadow-2xs xl:col-span-6">
+                            <section
+                                className={`flex flex-col overflow-hidden rounded-2xl border border-[#E5D9CA] bg-white shadow-2xs xl:col-span-6 ${
+                                    editingSettings ? 'xl:sticky xl:top-5' : ''
+                                }`}
+                            >
                                 <div className="flex flex-wrap items-center justify-between gap-3 border-b border-[#EFE6DC] bg-[#FCF8F2] px-5 py-4">
                                     <div>
                                         <div className="flex items-center gap-2">
