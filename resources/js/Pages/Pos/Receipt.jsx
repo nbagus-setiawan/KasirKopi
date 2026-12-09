@@ -2,15 +2,17 @@ import { useState } from 'react';
 import { Head, Link } from '@inertiajs/react';
 import {
     AlertTriangle,
-    ArrowLeft,
     Check,
     CheckCircle2,
     CreditCard,
     Download,
+    Phone,
     Plus,
     Printer,
     ReceiptText,
     Share2,
+    Store,
+    User,
     UtensilsCrossed,
     Wallet,
 } from 'lucide-react';
@@ -35,10 +37,22 @@ function ThermalTearEdge({ flip = false }) {
     );
 }
 
+function normalizeWaPhone(rawPhone) {
+    const digits = String(rawPhone || '').replace(/\D/g, '');
+    if (!digits) {
+        return '';
+    }
+    if (digits.startsWith('0')) {
+        return `62${digits.slice(1)}`;
+    }
+    return digits;
+}
+
 export default function Receipt({ receipt }) {
     const [sharingImage, setSharingImage] = useState(false);
     const [downloadingImage, setDownloadingImage] = useState(false);
     const [downloaded, setDownloaded] = useState(false);
+    const [waPhoneInput, setWaPhoneInput] = useState(receipt.customer_phone || '');
 
     const isVoid = receipt.status === 'void';
     const isUnpaid = receipt.status === 'unpaid';
@@ -50,6 +64,15 @@ export default function Receipt({ receipt }) {
         window.print();
     };
 
+    const getWhatsAppTargetUrl = () => {
+        const waPhone = normalizeWaPhone(waPhoneInput);
+        if (waPhone) {
+            return `https://wa.me/${waPhone}`;
+        }
+        return 'https://web.whatsapp.com/';
+    };
+
+    // Dijamin TIDAK pernah memicu unduh otomatis — langsung bagikan PNG
     const handleShareWhatsApp = async () => {
         if (sharingImage) {
             return;
@@ -60,7 +83,7 @@ export default function Receipt({ receipt }) {
             const blob = await generateReceiptPngBlob(receipt);
             const file = new File([blob], pngFileName, { type: 'image/png' });
 
-            // HP / Tablet yang mendukung bagikan berkas gambar langsung ke WhatsApp
+            // HP / Tablet: langsung lampirkan berkas gambar PNG ke menu bagikan WhatsApp
             if (navigator.canShare && navigator.canShare({ files: [file] }) && navigator.share) {
                 try {
                     await navigator.share({
@@ -75,7 +98,7 @@ export default function Receipt({ receipt }) {
                 }
             }
 
-            // Laptop / Desktop: langsung salin gambar PNG (tanpa unduh) lalu buka WhatsApp Web
+            // Laptop / Desktop: langsung salin gambar PNG (tanpa unduh file) lalu buka WhatsApp
             let copiedImage = false;
             if (navigator.clipboard && typeof window.ClipboardItem !== 'undefined') {
                 try {
@@ -86,14 +109,16 @@ export default function Receipt({ receipt }) {
                 }
             }
 
+            const targetUrl = getWhatsAppTargetUrl();
+
             if (copiedImage) {
-                const waWindow = window.open('https://web.whatsapp.com/', '_blank', 'noopener,noreferrer');
+                const waWindow = window.open(targetUrl, '_blank', 'noopener,noreferrer');
 
                 if (waWindow) {
                     kasirToast.fire({
                         icon: 'success',
                         iconColor: '#15803D',
-                        title: 'Gambar struk disalin. Tekan Ctrl + V di chat WhatsApp.',
+                        title: 'Gambar struk PNG disalin. Tekan Ctrl + V di chat WhatsApp.',
                         timer: 4500,
                     });
                     return;
@@ -102,23 +127,23 @@ export default function Receipt({ receipt }) {
                 const result = await kasirSwal.fire({
                     icon: 'success',
                     title: 'Gambar Struk Siap Dikirim',
-                    html: 'Gambar struk sudah disalin. Buka WhatsApp Web lalu tekan <strong>Ctrl + V</strong> di chat pelanggan untuk langsung mengirim.',
+                    html: 'Gambar struk PNG sudah disalin tanpa diunduh. Buka WhatsApp lalu tekan <strong>Ctrl + V</strong> di chat pelanggan untuk langsung mengirim.',
                     showCancelButton: true,
-                    confirmButtonText: 'Buka WhatsApp Web',
+                    confirmButtonText: 'Buka WhatsApp',
                     cancelButtonText: 'Tutup',
                 });
 
                 if (result.isConfirmed) {
-                    window.open('https://web.whatsapp.com/', '_blank', 'noopener,noreferrer');
+                    window.open(targetUrl, '_blank', 'noopener,noreferrer');
                 }
                 return;
             }
 
-            // Fallback bila browser membatasi salin gambar (tetap tanpa unduh otomatis)
+            // Fallback bila browser menolak salin gambar (tetap tanpa unduh otomatis)
             await kasirSwal.fire({
                 icon: 'info',
-                title: 'Bagikan Langsung Tidak Didukung Browser Ini',
-                text: 'Browser ini belum mendukung bagikan gambar langsung ke WhatsApp. Gunakan tombol Unduh Gambar Struk (PNG) lalu lampirkan di WhatsApp.',
+                title: 'Bagikan Langsung Belum Didukung Browser Ini',
+                text: 'Browser ini belum mengizinkan kirim gambar langsung. Gunakan tombol Unduh Gambar (PNG) lalu lampirkan di WhatsApp.',
                 confirmButtonText: 'Mengerti',
             });
         } catch {
@@ -160,40 +185,84 @@ export default function Receipt({ receipt }) {
     };
 
     return (
-        <AppLayout title="Struk Transaksi" breadcrumbLabel="Struk Transaksi">
-            <Head title={`Struk ${receipt.invoice_number}`} />
-
-            <div className="mx-auto max-w-[980px] space-y-5">
-                {/* Baris Judul Ringkas (Disembunyikan Saat Cetak) */}
-                <div className="no-print flex flex-col justify-between gap-3 sm:flex-row sm:items-center">
-                    <div>
-                        <h1 className="text-[22px] font-extrabold tracking-tight text-[#1A110B]">
-                            Struk Transaksi
-                        </h1>
-                        <p className="mt-0.5 text-[13px] font-medium text-[#7A6250] tabular-nums">
-                            {receipt.invoice_number} · {receipt.date_time_label}
-                        </p>
-                    </div>
-
+        <AppLayout
+            title="Struk Transaksi"
+            breadcrumbLabel="Struk Transaksi"
+            subtitle={`${receipt.invoice_number} · ${receipt.date_time_label}`}
+            headerActions={
+                <div className="no-print flex flex-wrap items-center gap-2">
+                    <Link
+                        href="/riwayat"
+                        className="compact-control inline-flex h-[40px] items-center gap-1.5 rounded-xl border border-[#DFD1C2] bg-white px-3.5 text-[13px] font-bold text-[#4A3222] shadow-2xs transition hover:bg-[#FAF6F0]"
+                    >
+                        <ReceiptText className="h-4 w-4 text-[#8B5A2B]" aria-hidden="true" />
+                        <span>Riwayat</span>
+                    </Link>
                     <Link
                         href="/kasir"
-                        className="compact-control inline-flex h-[40px] items-center justify-center gap-1.5 self-start rounded-xl border border-[#DFD1C2] bg-white px-4 text-[13px] font-bold text-[#4A3222] shadow-2xs transition hover:bg-[#FAF6F0] sm:self-auto"
+                        className="compact-control inline-flex h-[40px] items-center gap-1.5 rounded-xl bg-gradient-to-b from-[#9A6535] to-[#7D4F25] px-4 text-[13px] font-extrabold text-white shadow-xs transition hover:from-[#8B5A2B] hover:to-[#6F451E]"
                     >
-                        <ArrowLeft className="h-4 w-4" aria-hidden="true" />
-                        <span>Kembali ke Layar Kasir</span>
+                        <Plus className="h-4 w-4" aria-hidden="true" />
+                        <span>Transaksi Baru</span>
                     </Link>
                 </div>
+            }
+        >
+            <Head title={`Struk ${receipt.invoice_number}`} />
 
-                {/* Tata Letak 2 Kolom Seimbang: Kertas Struk Thermal 58 mm + Ringkasan & Aksi */}
+            <div className="space-y-5">
+                {/* Strip Alur 3 Langkah POS (Selesai) */}
+                <div className="no-print flex flex-wrap items-center justify-between gap-3 rounded-2xl border border-[#E5D9CA] bg-white px-4 py-3 shadow-2xs sm:px-5">
+                    <div className="flex flex-wrap items-center gap-2 sm:gap-3">
+                        <div className="inline-flex items-center gap-2 text-[12.5px] font-bold text-[#15803D]">
+                            <span className="flex h-6 w-6 items-center justify-center rounded-full bg-[#DCFCE7] text-[#15803D]">
+                                <Check className="h-3.5 w-3.5" aria-hidden="true" />
+                            </span>
+                            <span>1. Pilih Menu</span>
+                        </div>
+
+                        <span className="h-px w-6 bg-[#BBF7D0]" aria-hidden="true" />
+
+                        <div className="inline-flex items-center gap-2 text-[12.5px] font-bold text-[#15803D]">
+                            <span className="flex h-6 w-6 items-center justify-center rounded-full bg-[#DCFCE7] text-[#15803D]">
+                                <Check className="h-3.5 w-3.5" aria-hidden="true" />
+                            </span>
+                            <span>2. Pembayaran</span>
+                        </div>
+
+                        <span className="h-px w-6 bg-[#D9C8B6]" aria-hidden="true" />
+
+                        <div className="inline-flex items-center gap-2 rounded-full bg-[#FAF1E6] py-1 pr-3 pl-1.5 text-[12.5px] font-extrabold text-[#6F451E]">
+                            <span className="flex h-6 w-6 items-center justify-center rounded-full bg-[#8B5A2B] text-white">
+                                <Check className="h-3.5 w-3.5" aria-hidden="true" />
+                            </span>
+                            <span>3. Struk 58 mm</span>
+                        </div>
+                    </div>
+
+                    <div className="hidden items-center gap-3 text-[12px] font-semibold text-[#7A6250] md:flex">
+                        <span className="inline-flex items-center gap-1.5">
+                            <Store className="h-3.5 w-3.5 text-[#8B5A2B]" aria-hidden="true" />
+                            <span>{receipt.outlet.name}</span>
+                        </span>
+                        <span className="text-[#D5C3B0]">·</span>
+                        <span className="inline-flex items-center gap-1.5">
+                            <User className="h-3.5 w-3.5 text-[#8B5A2B]" aria-hidden="true" />
+                            <span>{receipt.cashier_name}</span>
+                        </span>
+                    </div>
+                </div>
+
+                {/* Tata Letak 2 Kolom Lebar Penuh (4 : 8) */}
                 <div className="grid grid-cols-1 gap-6 lg:grid-cols-12 lg:items-start">
-                    {/* Kolom Kiri (5 col): Panggung Kertas Struk Thermal 58 mm */}
-                    <section className="flex flex-col items-center rounded-2xl border border-[#E5D9CA] bg-[#EDE6DC] px-4 py-6 sm:px-6 lg:col-span-5">
+                    {/* Kolom Kiri (4 col di xl): Panggung Kertas Struk Thermal 58 mm */}
+                    <section className="flex flex-col items-center rounded-2xl border border-[#E5D9CA] bg-[#EDE6DC] px-4 py-6 sm:px-6 lg:col-span-5 xl:col-span-4 print:border-0 print:bg-white print:p-0">
                         <div className="no-print mb-3 flex items-center gap-2 text-[11px] font-extrabold tracking-wider text-[#6E5644] uppercase">
                             <Printer className="h-3.5 w-3.5 text-[#8B5A2B]" aria-hidden="true" />
                             <span>Pratinjau Kertas Thermal 58 mm</span>
                         </div>
 
-                        <div className="animate-pos-receipt w-full max-w-[300px] drop-shadow-[0_12px_24px_rgba(26,17,11,0.14)]">
+                        <div className="animate-pos-receipt w-full max-w-[300px] drop-shadow-[0_12px_24px_rgba(26,17,11,0.14)] print:max-w-none print:drop-shadow-none">
                             <ThermalTearEdge />
                             <div className="receipt-58mm bg-white px-5 py-4 font-mono text-[11.5px] leading-relaxed text-[#111111]">
                                 {/* Header Outlet & Logo Hitam Putih */}
@@ -371,201 +440,287 @@ export default function Receipt({ receipt }) {
                         </div>
                     </section>
 
-                    {/* Kolom Kanan (7 col): Ringkasan Transaksi & Aksi Cepat Kasir */}
-                    <section className="no-print animate-pos-modal rounded-2xl border border-[#E5D9CA] bg-white p-6 shadow-2xs lg:col-span-7">
-                        {/* Status Pembayaran */}
-                        <div className="flex flex-wrap items-center justify-between gap-2 border-b border-[#EFE6DC] pb-4">
-                            <div>
-                                {isVoid ? (
-                                    <span className="inline-flex items-center gap-1.5 rounded-full bg-[#FEE2E2] px-3 py-1 text-[12px] font-extrabold text-[#B91C1C]">
-                                        <AlertTriangle className="h-3.5 w-3.5" aria-hidden="true" />
-                                        <span>Transaksi Dibatalkan ({receipt.voided_by_name || 'Pemilik'})</span>
-                                    </span>
-                                ) : isUnpaid ? (
-                                    <span className="inline-flex items-center gap-1.5 rounded-full bg-[#FEF3C7] px-3 py-1 text-[12px] font-extrabold text-[#B45309]">
-                                        <AlertTriangle className="h-3.5 w-3.5" aria-hidden="true" />
-                                        <span>Kasbon Tercatat · Belum Lunas</span>
-                                    </span>
-                                ) : (
-                                    <span className="inline-flex items-center gap-1.5 rounded-full bg-[#DCFCE7] px-3 py-1 text-[12px] font-extrabold text-[#15803D]">
-                                        <CheckCircle2 className="h-3.5 w-3.5" aria-hidden="true" />
-                                        <span>Pembayaran Berhasil Dicatat</span>
-                                    </span>
-                                )}
-                                <h2 className="mt-2.5 text-[21px] font-extrabold tracking-tight text-[#1A110B]">
-                                    {isVoid
-                                        ? 'Struk Transaksi Dibatalkan'
-                                        : isUnpaid
-                                          ? 'Nota Kasbon Siap Dibagikan'
-                                          : 'Struk Siap Dicetak & Dibagikan'}
-                                </h2>
-                                <p className="mt-0.5 text-[13px] text-[#7A6250]">
-                                    {totalQty} item · Dilayani oleh{' '}
-                                    <strong className="font-bold text-[#3D271A]">{receipt.cashier_name}</strong>
-                                </p>
-                            </div>
-                        </div>
+                    {/* Kolom Kanan (8 col di xl): Ringkasan Lengkap, Rincian Item & Aksi Cetak/WhatsApp */}
+                    <div className="no-print space-y-5 lg:col-span-7 xl:col-span-8">
+                        {/* Kartu Ringkasan Status + 3 Metrik */}
+                        <section className="animate-pos-modal overflow-hidden rounded-2xl border border-[#E5D9CA] bg-white shadow-2xs">
+                            <div className="flex flex-wrap items-center justify-between gap-3 border-b border-[#EFE6DC] bg-[#FCF9F5] px-5 py-4 sm:px-6">
+                                <div>
+                                    {isVoid ? (
+                                        <span className="inline-flex items-center gap-1.5 rounded-full bg-[#FEE2E2] px-3 py-1 text-[11.5px] font-extrabold text-[#B91C1C]">
+                                            <AlertTriangle className="h-3.5 w-3.5" aria-hidden="true" />
+                                            <span>Transaksi Dibatalkan ({receipt.voided_by_name || 'Pemilik'})</span>
+                                        </span>
+                                    ) : isUnpaid ? (
+                                        <span className="inline-flex items-center gap-1.5 rounded-full bg-[#FEF3C7] px-3 py-1 text-[11.5px] font-extrabold text-[#B45309]">
+                                            <AlertTriangle className="h-3.5 w-3.5" aria-hidden="true" />
+                                            <span>Kasbon Tercatat · Belum Lunas</span>
+                                        </span>
+                                    ) : (
+                                        <span className="inline-flex items-center gap-1.5 rounded-full bg-[#DCFCE7] px-3 py-1 text-[11.5px] font-extrabold text-[#15803D]">
+                                            <CheckCircle2 className="h-3.5 w-3.5" aria-hidden="true" />
+                                            <span>Pembayaran Berhasil Dicatat</span>
+                                        </span>
+                                    )}
+                                    <h2 className="mt-2 text-[20px] font-extrabold tracking-tight text-[#1A110B]">
+                                        {isVoid
+                                            ? 'Struk Transaksi Dibatalkan'
+                                            : isUnpaid
+                                              ? 'Nota Kasbon Siap Dibagikan'
+                                              : 'Struk Siap Dicetak & Dibagikan'}
+                                    </h2>
+                                </div>
 
-                        {/* Ringkasan Nominal & Pembayaran */}
-                        <div className="mt-5 grid grid-cols-1 gap-3 sm:grid-cols-2">
-                            <div className="rounded-xl border border-[#EFE6DC] bg-[#FCF9F5] p-4">
-                                <div className="flex items-center gap-1.5 text-[11px] font-extrabold tracking-wider text-[#856D5B] uppercase">
-                                    <CreditCard className="h-3.5 w-3.5 text-[#8B5A2B]" aria-hidden="true" />
-                                    <span>Total Tagihan</span>
-                                </div>
-                                <div className="mt-1.5 text-[24px] font-extrabold tracking-tight tabular-nums text-[#1A110B]">
-                                    {formatRupiah(receipt.total_amount)}
-                                </div>
-                                <div className="mt-1 flex items-center gap-1.5 text-[12px] font-semibold text-[#6E5644]">
-                                    <UtensilsCrossed className="h-3.5 w-3.5 text-[#8B5A2B]" aria-hidden="true" />
-                                    <span>
-                                        {formatPaymentMethod(receipt.payment_method)} ·{' '}
-                                        {formatOrderType(receipt.order_type)}
-                                    </span>
+                                <div className="text-left sm:text-right">
+                                    <div className="text-[11px] font-extrabold tracking-wider text-[#856D5B] uppercase">
+                                        Nomor Invoice
+                                    </div>
+                                    <div className="mt-0.5 text-[14px] font-extrabold tabular-nums text-[#1A110B]">
+                                        {receipt.invoice_number}
+                                    </div>
                                 </div>
                             </div>
 
-                            {isDebt ? (
-                                <div
-                                    className={`rounded-xl border p-4 ${
-                                        isUnpaid
-                                            ? 'border-[#F3D19C] bg-[#FFF8EB]'
-                                            : 'border-[#BBF7D0] bg-[#F0FDF4]'
-                                    }`}
-                                >
-                                    <div
-                                        className={`flex items-center gap-1.5 text-[11px] font-extrabold tracking-wider uppercase ${
-                                            isUnpaid ? 'text-[#B45309]' : 'text-[#15803D]'
-                                        }`}
-                                    >
-                                        <Wallet className="h-3.5 w-3.5" aria-hidden="true" />
-                                        <span>{isUnpaid ? 'Sisa Hutang Pelanggan' : 'Kasbon Sudah Lunas'}</span>
-                                    </div>
-                                    <div
-                                        className={`mt-1.5 text-[24px] font-extrabold tracking-tight tabular-nums ${
-                                            isUnpaid ? 'text-[#92400E]' : 'text-[#15803D]'
-                                        }`}
-                                    >
-                                        {isUnpaid ? formatRupiah(receipt.due_amount) : 'Lunas'}
-                                    </div>
-                                    <div className="mt-1 text-[12px] font-semibold text-[#5C4433]">
-                                        {receipt.customer_name}
-                                        {receipt.debt_due_date_label && isUnpaid
-                                            ? ` · Tempo ${receipt.debt_due_date_label}`
-                                            : receipt.debt_settled_at_label
-                                              ? ` · Dilunasi ${receipt.debt_settled_at_label}`
-                                              : ''}
-                                    </div>
-                                </div>
-                            ) : receipt.payment_method === 'cash' ? (
-                                <div
-                                    className={`rounded-xl border p-4 ${
-                                        isVoid
-                                            ? 'border-[#EFE6DC] bg-[#FCF9F5]'
-                                            : 'border-[#BBF7D0] bg-[#F0FDF4]'
-                                    }`}
-                                >
-                                    <div
-                                        className={`flex items-center gap-1.5 text-[11px] font-extrabold tracking-wider uppercase ${
-                                            isVoid ? 'text-[#856D5B]' : 'text-[#15803D]'
-                                        }`}
-                                    >
-                                        <Wallet className="h-3.5 w-3.5" aria-hidden="true" />
-                                        <span>Kembalian Tunai</span>
-                                    </div>
-                                    <div
-                                        className={`mt-1.5 text-[24px] font-extrabold tracking-tight tabular-nums ${
-                                            isVoid ? 'text-[#7A6250]' : 'text-[#15803D]'
-                                        }`}
-                                    >
-                                        {receipt.change_amount > 0 ? formatRupiah(receipt.change_amount) : 'Uang Pas'}
-                                    </div>
-                                    <div className="mt-1 text-[12px] font-semibold text-[#4E6B57] tabular-nums">
-                                        Uang diterima {formatRupiah(receipt.cash_received)}
-                                    </div>
-                                </div>
-                            ) : (
+                            {/* 3 Kartu Ringkasan Pembayaran */}
+                            <div className="grid grid-cols-1 gap-3 p-5 sm:grid-cols-3 sm:p-6">
                                 <div className="rounded-xl border border-[#EFE6DC] bg-[#FCF9F5] p-4">
                                     <div className="flex items-center gap-1.5 text-[11px] font-extrabold tracking-wider text-[#856D5B] uppercase">
-                                        <Wallet className="h-3.5 w-3.5 text-[#8B5A2B]" aria-hidden="true" />
-                                        <span>Detail Non-Tunai</span>
+                                        <CreditCard className="h-3.5 w-3.5 text-[#8B5A2B]" aria-hidden="true" />
+                                        <span>Total Tagihan</span>
                                     </div>
-                                    <div className="mt-1.5 text-[15px] font-extrabold text-[#1A110B]">
-                                        {formatPaymentMethod(receipt.payment_method)}
+                                    <div className="mt-1.5 text-[22px] font-extrabold tracking-tight tabular-nums text-[#1A110B]">
+                                        {formatRupiah(receipt.total_amount)}
                                     </div>
-                                    <div className="mt-1 text-[12px] font-medium text-[#6E5644]">
-                                        {receipt.payment_account_info || 'Pembayaran non-tunai telah dikonfirmasi'}
+                                    <div className="mt-1 text-[12px] font-semibold text-[#7A6250] tabular-nums">
+                                        {totalQty} item pesanan
                                     </div>
                                 </div>
-                            )}
-                        </div>
 
-                        {/* Tombol Aksi Cetak & Bagikan Gambar PNG */}
-                        <div className="mt-5 space-y-2.5">
-                            <button
-                                type="button"
-                                onClick={handlePrint}
-                                className="flex h-[50px] w-full items-center justify-center gap-2 rounded-xl bg-gradient-to-b from-[#9A6535] to-[#7D4F25] text-[14.5px] font-extrabold text-white shadow-[0_6px_18px_rgba(139,90,43,0.22)] transition-all duration-200 hover:from-[#8B5A2B] hover:to-[#6F451E] active:scale-[0.99]"
-                            >
-                                <Printer className="h-4 w-4" aria-hidden="true" />
-                                <span>Cetak Struk Thermal (58 mm)</span>
-                            </button>
+                                <div className="rounded-xl border border-[#EFE6DC] bg-[#FCF9F5] p-4">
+                                    <div className="flex items-center gap-1.5 text-[11px] font-extrabold tracking-wider text-[#856D5B] uppercase">
+                                        <UtensilsCrossed className="h-3.5 w-3.5 text-[#8B5A2B]" aria-hidden="true" />
+                                        <span>Metode &amp; Tipe</span>
+                                    </div>
+                                    <div className="mt-1.5 text-[18px] font-extrabold text-[#1A110B]">
+                                        {formatPaymentMethod(receipt.payment_method)}
+                                    </div>
+                                    <div className="mt-1 truncate text-[12px] font-semibold text-[#7A6250]">
+                                        {formatOrderType(receipt.order_type)}
+                                        {receipt.payment_account_info ? ` · ${receipt.payment_account_info}` : ''}
+                                    </div>
+                                </div>
 
-                            <div className="grid grid-cols-1 gap-2.5 sm:grid-cols-2">
-                                <button
-                                    type="button"
-                                    disabled={sharingImage}
-                                    onClick={handleShareWhatsApp}
-                                    className="flex h-[46px] items-center justify-center gap-2 rounded-xl bg-[#16A34A] px-4 text-[13.5px] font-extrabold text-white shadow-2xs transition-all duration-200 hover:bg-[#15803D] active:scale-[0.99] disabled:cursor-wait disabled:opacity-65"
-                                >
-                                    <Share2 className="h-4 w-4" aria-hidden="true" />
-                                    <span>
-                                        {sharingImage ? 'Menyiapkan Gambar...' : 'Bagikan Struk ke WhatsApp'}
-                                    </span>
-                                </button>
-
-                                <button
-                                    type="button"
-                                    disabled={downloadingImage}
-                                    onClick={handleDownloadImage}
-                                    className="flex h-[46px] items-center justify-center gap-2 rounded-xl border border-[#DFD1C2] bg-[#FCF9F5] px-4 text-[13.5px] font-bold text-[#3D271A] transition hover:border-[#C7A27E] hover:bg-[#F5ECE1] active:scale-[0.99] disabled:cursor-wait disabled:opacity-65"
-                                >
-                                    {downloaded ? (
-                                        <>
-                                            <Check className="h-4 w-4 text-[#15803D]" aria-hidden="true" />
-                                            <span className="text-[#15803D]">Gambar PNG Diunduh</span>
-                                        </>
-                                    ) : (
-                                        <>
-                                            <Download className="h-4 w-4 text-[#8B5A2B]" aria-hidden="true" />
-                                            <span>
-                                                {downloadingImage ? 'Mengunduh...' : 'Unduh Gambar Struk (PNG)'}
-                                            </span>
-                                        </>
-                                    )}
-                                </button>
+                                {isDebt ? (
+                                    <div
+                                        className={`rounded-xl border p-4 ${
+                                            isUnpaid
+                                                ? 'border-[#F3D19C] bg-[#FFF8EB]'
+                                                : 'border-[#BBF7D0] bg-[#F0FDF4]'
+                                        }`}
+                                    >
+                                        <div
+                                            className={`flex items-center gap-1.5 text-[11px] font-extrabold tracking-wider uppercase ${
+                                                isUnpaid ? 'text-[#B45309]' : 'text-[#15803D]'
+                                            }`}
+                                        >
+                                            <Wallet className="h-3.5 w-3.5" aria-hidden="true" />
+                                            <span>{isUnpaid ? 'Sisa Hutang' : 'Status Kasbon'}</span>
+                                        </div>
+                                        <div
+                                            className={`mt-1.5 text-[22px] font-extrabold tracking-tight tabular-nums ${
+                                                isUnpaid ? 'text-[#92400E]' : 'text-[#15803D]'
+                                            }`}
+                                        >
+                                            {isUnpaid ? formatRupiah(receipt.due_amount) : 'Lunas'}
+                                        </div>
+                                        <div className="mt-1 truncate text-[12px] font-semibold text-[#5C4433]">
+                                            {receipt.customer_name}
+                                            {receipt.debt_due_date_label && isUnpaid
+                                                ? ` · Tempo ${receipt.debt_due_date_label}`
+                                                : ''}
+                                        </div>
+                                    </div>
+                                ) : receipt.payment_method === 'cash' ? (
+                                    <div
+                                        className={`rounded-xl border p-4 ${
+                                            isVoid
+                                                ? 'border-[#EFE6DC] bg-[#FCF9F5]'
+                                                : 'border-[#BBF7D0] bg-[#F0FDF4]'
+                                        }`}
+                                    >
+                                        <div
+                                            className={`flex items-center gap-1.5 text-[11px] font-extrabold tracking-wider uppercase ${
+                                                isVoid ? 'text-[#856D5B]' : 'text-[#15803D]'
+                                            }`}
+                                        >
+                                            <Wallet className="h-3.5 w-3.5" aria-hidden="true" />
+                                            <span>Kembalian Tunai</span>
+                                        </div>
+                                        <div
+                                            className={`mt-1.5 text-[22px] font-extrabold tracking-tight tabular-nums ${
+                                                isVoid ? 'text-[#7A6250]' : 'text-[#15803D]'
+                                            }`}
+                                        >
+                                            {receipt.change_amount > 0 ? formatRupiah(receipt.change_amount) : 'Uang Pas'}
+                                        </div>
+                                        <div className="mt-1 text-[12px] font-semibold text-[#4E6B57] tabular-nums">
+                                            Diterima {formatRupiah(receipt.cash_received)}
+                                        </div>
+                                    </div>
+                                ) : (
+                                    <div
+                                        className={`rounded-xl border p-4 ${
+                                            isVoid
+                                                ? 'border-[#FECACA] bg-[#FEF2F2]'
+                                                : 'border-[#BBF7D0] bg-[#F0FDF4]'
+                                        }`}
+                                    >
+                                        <div
+                                            className={`flex items-center gap-1.5 text-[11px] font-extrabold tracking-wider uppercase ${
+                                                isVoid ? 'text-[#B91C1C]' : 'text-[#15803D]'
+                                            }`}
+                                        >
+                                            {isVoid ? (
+                                                <AlertTriangle className="h-3.5 w-3.5" aria-hidden="true" />
+                                            ) : (
+                                                <CheckCircle2 className="h-3.5 w-3.5" aria-hidden="true" />
+                                            )}
+                                            <span>Status Dana</span>
+                                        </div>
+                                        <div
+                                            className={`mt-1.5 text-[20px] font-extrabold ${
+                                                isVoid ? 'text-[#B91C1C]' : 'text-[#15803D]'
+                                            }`}
+                                        >
+                                            {isVoid ? 'Dibatalkan' : 'Terkonfirmasi'}
+                                        </div>
+                                        <div
+                                            className={`mt-1 text-[12px] font-semibold ${
+                                                isVoid ? 'text-[#991B1B]' : 'text-[#4E6B57]'
+                                            }`}
+                                        >
+                                            {isVoid ? 'Transaksi di-void (tidak masuk omzet)' : 'Pembayaran non-tunai lunas'}
+                                        </div>
+                                    </div>
+                                )}
                             </div>
-                        </div>
 
-                        {/* Navigasi Cepat Transaksi Selanjutnya */}
-                        <div className="mt-6 flex flex-col gap-2.5 border-t border-[#EFE6DC] pt-5 sm:flex-row">
-                            <Link
-                                href="/kasir"
-                                className="touch-target flex h-[48px] flex-1 items-center justify-center gap-2 rounded-xl border-2 border-[#8B5A2B] bg-[#FAF4EC] px-4 text-[14px] font-extrabold text-[#6F451E] transition-all duration-200 hover:bg-[#8B5A2B] hover:text-white active:scale-[0.99]"
-                            >
-                                <Plus className="h-4 w-4" aria-hidden="true" />
-                                <span>Transaksi Baru</span>
-                            </Link>
+                            {/* Rincian Pesanan Jelas Terbaca */}
+                            <div className="border-t border-[#EFE6DC] px-5 py-4 sm:px-6">
+                                <div className="mb-2.5 flex items-center justify-between">
+                                    <span className="text-[11.5px] font-extrabold tracking-wider text-[#856D5B] uppercase">
+                                        Rincian Item Pesanan
+                                    </span>
+                                    <span className="text-[12px] font-bold text-[#6F451E] tabular-nums">
+                                        {totalQty} item
+                                    </span>
+                                </div>
 
-                            <Link
-                                href="/riwayat"
-                                className="touch-target flex h-[48px] items-center justify-center gap-2 rounded-xl border border-[#DFD1C2] bg-white px-5 text-[13.5px] font-bold text-[#4A3222] transition hover:bg-[#FAF6F0]"
-                            >
-                                <ReceiptText className="h-4 w-4 text-[#8B5A2B]" aria-hidden="true" />
-                                <span>Riwayat Transaksi</span>
-                            </Link>
-                        </div>
-                    </section>
+                                <div className="divide-y divide-[#F3EAE0]">
+                                    {receipt.items.map((item) => (
+                                        <div
+                                            key={item.id}
+                                            className="flex items-center justify-between gap-3 py-2.5 text-[13.5px]"
+                                        >
+                                            <div className="min-w-0">
+                                                <div className="font-bold text-[#1A110B]">
+                                                    <span className="mr-1.5 inline-block rounded-md bg-[#FAF1E6] px-1.5 py-0.5 text-[11px] font-extrabold tabular-nums text-[#8B5A2B]">
+                                                        {item.qty}x
+                                                    </span>
+                                                    <span>{item.name}</span>
+                                                </div>
+                                                <div className="mt-0.5 text-[11.5px] text-[#856D5B] tabular-nums">
+                                                    {formatRupiah(item.price)} / item
+                                                    {item.notes ? ` · Catatan: ${item.notes}` : ''}
+                                                </div>
+                                            </div>
+                                            <div className="shrink-0 font-extrabold tabular-nums text-[#1A110B]">
+                                                {formatRupiah(item.subtotal)}
+                                            </div>
+                                        </div>
+                                    ))}
+                                </div>
+
+                                {receipt.discount_amount > 0 && (
+                                    <div className="mt-3 flex items-center justify-between border-t border-dashed border-[#DFD0BE] pt-3 text-[13px] font-bold text-[#15803D] tabular-nums">
+                                        <span>
+                                            {receipt.discount_type === 'percent'
+                                                ? `Diskon (${receipt.discount_value}%)`
+                                                : 'Diskon Nominal'}
+                                        </span>
+                                        <span>-{formatRupiah(receipt.discount_amount)}</span>
+                                    </div>
+                                )}
+                            </div>
+
+                            {/* Panel Aksi Cetak & Bagikan Gambar PNG (Tanpa Unduh Otomatis) */}
+                            <div className="space-y-3 border-t border-[#EFE6DC] bg-[#FCF9F5] px-5 py-5 sm:px-6">
+                                {/* Baris Kirim Langsung ke WhatsApp Pelanggan */}
+                                <div className="flex flex-col gap-2.5 sm:flex-row">
+                                    <div className="relative flex-1">
+                                        <Phone
+                                            className="pointer-events-none absolute top-1/2 left-3.5 h-4 w-4 -translate-y-1/2 text-[#8D735F]"
+                                            aria-hidden="true"
+                                        />
+                                        <input
+                                            type="tel"
+                                            value={waPhoneInput}
+                                            onChange={(e) =>
+                                                setWaPhoneInput(e.target.value.replace(/[^0-9+ -]/g, '').slice(0, 24))
+                                            }
+                                            placeholder="No. WhatsApp pelanggan (opsional, mis. 0812...)"
+                                            className="h-[46px] w-full rounded-xl border border-[#DFD1C2] bg-white pr-3.5 pl-10 text-[13px] tabular-nums text-[#1A110B] placeholder-[#9A8472] outline-none focus:border-[#16A34A]"
+                                        />
+                                    </div>
+
+                                    <button
+                                        type="button"
+                                        disabled={sharingImage}
+                                        onClick={handleShareWhatsApp}
+                                        className="flex h-[46px] shrink-0 items-center justify-center gap-2 rounded-xl bg-[#16A34A] px-5 text-[13.5px] font-extrabold text-white shadow-2xs transition-all duration-200 hover:bg-[#15803D] active:scale-[0.99] disabled:cursor-wait disabled:opacity-65"
+                                    >
+                                        <Share2 className="h-4 w-4" aria-hidden="true" />
+                                        <span>
+                                            {sharingImage ? 'Menyiapkan Struk...' : 'Bagikan Struk ke WhatsApp'}
+                                        </span>
+                                    </button>
+                                </div>
+
+                                {/* Baris Cetak 58 mm & Unduh PNG Manual */}
+                                <div className="grid grid-cols-1 gap-2.5 sm:grid-cols-2">
+                                    <button
+                                        type="button"
+                                        onClick={handlePrint}
+                                        className="flex h-[48px] items-center justify-center gap-2 rounded-xl bg-gradient-to-b from-[#9A6535] to-[#7D4F25] px-4 text-[14px] font-extrabold text-white shadow-[0_6px_18px_rgba(139,90,43,0.20)] transition-all duration-200 hover:from-[#8B5A2B] hover:to-[#6F451E] active:scale-[0.99]"
+                                    >
+                                        <Printer className="h-4 w-4" aria-hidden="true" />
+                                        <span>Cetak Struk Thermal (58 mm)</span>
+                                    </button>
+
+                                    <button
+                                        type="button"
+                                        disabled={downloadingImage}
+                                        onClick={handleDownloadImage}
+                                        className="flex h-[48px] items-center justify-center gap-2 rounded-xl border border-[#DFD1C2] bg-white px-4 text-[13.5px] font-bold text-[#3D271A] transition hover:border-[#C7A27E] hover:bg-[#FAF1E6] active:scale-[0.99] disabled:cursor-wait disabled:opacity-65"
+                                    >
+                                        {downloaded ? (
+                                            <>
+                                                <Check className="h-4 w-4 text-[#15803D]" aria-hidden="true" />
+                                                <span className="text-[#15803D]">Gambar PNG Diunduh</span>
+                                            </>
+                                        ) : (
+                                            <>
+                                                <Download className="h-4 w-4 text-[#8B5A2B]" aria-hidden="true" />
+                                                <span>
+                                                    {downloadingImage ? 'Mengunduh...' : 'Unduh Gambar Struk (PNG)'}
+                                                </span>
+                                            </>
+                                        )}
+                                    </button>
+                                </div>
+                            </div>
+                        </section>
+                    </div>
                 </div>
             </div>
         </AppLayout>
