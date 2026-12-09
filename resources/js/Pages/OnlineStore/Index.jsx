@@ -6,6 +6,7 @@ import {
     Clock,
     Compass,
     Copy,
+    CreditCard,
     ExternalLink,
     Image as ImageIcon,
     Loader2,
@@ -20,6 +21,7 @@ import {
     Settings,
     ShoppingBag,
     Store,
+    Tag,
     Trash2,
     Truck,
     X,
@@ -864,71 +866,332 @@ export default function OnlineStoreIndex({
                     </section>
                 )}
 
-                {/* TAB 2: PENGATURAN TOKO ONLINE, DAFTAR ZONA & PETA SATELIT (2 BARIS SEIMBANG) */}
+                {/* TAB 2: PENGATURAN TOKO ONLINE, PETA SATELIT & ZONA PENGANTARAN */}
                 {isOwner && activeTab === 'settings' && (
                     <div className="space-y-5">
-                        {/* BARIS 1: PENGATURAN TOKO (KIRI) & DAFTAR ZONA PENGANTARAN (KANAN) SEJAJAR */}
-                        <div className="grid grid-cols-1 items-stretch gap-5 xl:grid-cols-12">
-                            {/* KOLOM KIRI (6/12): MODE RINGKASAN VS MODE UBAH PENGATURAN */}
-                            <section className="flex flex-col overflow-hidden rounded-2xl border border-[#E5D9CA] bg-white shadow-2xs xl:col-span-6">
-                            {/* Header Kartu dengan Tombol Ubah Pengaturan yang Tegas */}
+                        {/* BARIS 1 (LEBAR PENUH 12/12): PETA SATELIT LOKASI ASLI KEDAI & RADIUS JANGKAUAN */}
+                        <section className="overflow-hidden rounded-2xl border border-[#E5D9CA] bg-white shadow-2xs">
                             <div
                                 className={`flex flex-wrap items-center justify-between gap-3 border-b px-5 py-4 ${
-                                    editingSettings
+                                    editingLocation || !hasSavedCoords
                                         ? 'border-[#E6CFAF] bg-[#FAF1E6]'
                                         : 'border-[#EFE6DC] bg-[#FCF8F2]'
                                 }`}
                             >
                                 <div>
-                                    <div className="flex items-center gap-2">
+                                    <div className="flex flex-wrap items-center gap-2">
                                         <h3 className="text-[15.5px] font-extrabold text-[#1A110B]">
-                                            {editingSettings
-                                                ? 'Ubah Pengaturan Toko & Pengantaran'
-                                                : 'Pengaturan Toko & Pengantaran'}
+                                            Lokasi Asli Kedai di Peta Satelit &amp; Radius Jangkauan
                                         </h3>
-                                        {editingSettings && (
-                                            <span className="rounded-full bg-[#8B5A2B] px-2.5 py-0.5 text-[10.5px] font-extrabold text-white">
-                                                Mode Edit
+                                        {hasSavedCoords && !editingLocation ? (
+                                            <span className="rounded-full border border-[#BBF7D0] bg-[#F0FDF4] px-2.5 py-0.5 text-[11px] font-extrabold text-[#15803D] tabular-nums">
+                                                Tersimpan · Radius {formatKm(settings.delivery_max_radius_km)}
+                                            </span>
+                                        ) : (
+                                            <span className="rounded-full border border-[#FDE68A] bg-[#FEF3C7] px-2.5 py-0.5 text-[11px] font-extrabold text-[#92400E]">
+                                                {hasSavedCoords ? 'Mode Edit Lokasi' : 'Belum Disimpan'}
                                             </span>
                                         )}
                                     </div>
                                     <p className="mt-0.5 text-[12px] font-medium text-[#6E5644]">
-                                        {editingSettings
-                                            ? 'Sesuaikan lokasi asli kedai, radius jangkauan, ongkos kirim, lalu klik Simpan Perubahan'
-                                            : 'Ringkasan pengaturan toko online yang sedang berlaku saat ini'}
+                                        Filter provinsi, cari desa/kelurahan, atau geser pin di peta satelit untuk
+                                        mengatur jangkauan antar
                                     </p>
                                 </div>
 
-                                {!editingSettings ? (
+                                {!editingLocation && hasSavedCoords ? (
                                     <button
                                         type="button"
-                                        onClick={handleStartEditSettings}
+                                        onClick={handleStartEditLocation}
                                         className="compact-control inline-flex h-[38px] items-center gap-1.5 rounded-xl bg-[#8B5A2B] px-4 text-[12.5px] font-bold text-white shadow-2xs transition hover:bg-[#734821]"
                                     >
                                         <Pencil className="h-3.5 w-3.5" aria-hidden="true" />
-                                        <span>Ubah Pengaturan</span>
+                                        <span>Ubah Lokasi &amp; Radius</span>
                                     </button>
                                 ) : (
-                                    <button
-                                        type="button"
-                                        onClick={handleCancelEditSettings}
-                                        className="compact-control inline-flex h-[36px] items-center gap-1 rounded-xl border border-[#DECBB6] bg-white px-3.5 text-[12px] font-bold text-[#5C4433] transition hover:bg-[#FCF9F5]"
-                                    >
-                                        <X className="h-3.5 w-3.5" aria-hidden="true" />
-                                        <span>Batal</span>
-                                    </button>
+                                    hasSavedCoords && (
+                                        <button
+                                            type="button"
+                                            onClick={handleCancelEditLocation}
+                                            className="compact-control inline-flex h-[38px] items-center gap-1 rounded-xl border border-[#DECBB6] bg-white px-3.5 text-[12px] font-bold text-[#5C4433] transition hover:bg-[#FCF9F5]"
+                                        >
+                                            <X className="h-3.5 w-3.5" aria-hidden="true" />
+                                            <span>Batal</span>
+                                        </button>
+                                    )
                                 )}
                             </div>
 
-                            {/* MODE RINGKASAN (READ-ONLY) */}
-                            {!editingSettings ? (
-                                <div className="space-y-4 p-5 text-[13px]">
-                                    <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
-                                        <div className="rounded-xl border border-[#EFE6DC] bg-[#FCF9F5] p-3.5">
-                                            <div className="text-[11px] font-extrabold text-[#7A6250] uppercase">
-                                                Status Toko Online
+                            {!editingLocation && hasSavedCoords ? (
+                                <div className="p-5">
+                                    <LocationMapPicker
+                                        key="view-location-map"
+                                        layout="split"
+                                        defaultMapStyle="satellite"
+                                        latitude={settings.latitude}
+                                        longitude={settings.longitude}
+                                        radiusKm={settings.delivery_max_radius_km}
+                                        reverseEndpoint="/toko-online/alamat-koordinat"
+                                        readonly
+                                        heightClass="h-[320px]"
+                                        pinLabel="Lokasi Kedai"
+                                        extraControls={
+                                            <div className="space-y-3">
+                                                <div className="grid grid-cols-2 gap-2.5">
+                                                    <div className="rounded-xl border border-[#EAE0D5] bg-white p-3">
+                                                        <div className="text-[11px] font-bold text-[#7A6250]">
+                                                            Radius Aktif
+                                                        </div>
+                                                        <div className="mt-1 text-[16px] font-extrabold text-[#8B5A2B] tabular-nums">
+                                                            {formatKm(settings.delivery_max_radius_km)}
+                                                        </div>
+                                                    </div>
+                                                    <div className="rounded-xl border border-[#EAE0D5] bg-white p-3">
+                                                        <div className="text-[11px] font-bold text-[#7A6250]">
+                                                            Area Tersimpan
+                                                        </div>
+                                                        <div className="mt-1 text-[16px] font-extrabold text-[#1A110B] tabular-nums">
+                                                            {zones.length} area
+                                                        </div>
+                                                    </div>
+                                                </div>
+
+                                                <div className="rounded-xl border border-[#EAE0D5] bg-white px-3.5 py-3 text-[12px] text-[#5C4433]">
+                                                    <div className="text-[10.5px] font-extrabold tracking-wide text-[#8E7663] uppercase">
+                                                        Mode Ongkir Aktif
+                                                    </div>
+                                                    <div className="mt-0.5 font-extrabold text-[#1A110B]">
+                                                        {DELIVERY_MODE_META[settings?.delivery_fee_mode]?.label ||
+                                                            'Tarif Tetap'}
+                                                    </div>
+                                                    {settings?.delivery_fee_mode === 'distance' && (
+                                                        <div className="mt-0.5 text-[11.5px] font-semibold text-[#7C4E23] tabular-nums">
+                                                            Dasar {formatRupiah(settings.delivery_base_fee)} +{' '}
+                                                            {formatRupiah(settings.delivery_per_km_fee)}/km
+                                                        </div>
+                                                    )}
+                                                </div>
+
+                                                <p className="text-[11.5px] leading-relaxed text-[#6E5644]">
+                                                    Gunakan tombol <strong>Satelit</strong> atau <strong>Peta</strong> di
+                                                    pojok kanan atas peta untuk melihat kondisi bangunan dan jalan di
+                                                    sekitar kedai.
+                                                </p>
                                             </div>
-                                            <div className="mt-1.5 flex items-center gap-2">
+                                        }
+                                        footerActions={
+                                            <div className="flex flex-wrap gap-2">
+                                                <button
+                                                    type="button"
+                                                    onClick={handleStartEditLocation}
+                                                    className="compact-control inline-flex h-[40px] flex-1 items-center justify-center gap-1.5 rounded-xl bg-[#8B5A2B] px-4 text-[12.5px] font-extrabold text-white shadow-2xs transition hover:bg-[#734821]"
+                                                >
+                                                    <Pencil className="h-3.5 w-3.5" aria-hidden="true" />
+                                                    <span>Ubah Titik &amp; Radius</span>
+                                                </button>
+                                                <button
+                                                    type="button"
+                                                    onClick={handleDiscoverNearbyAreas}
+                                                    disabled={discoverLoading}
+                                                    className="compact-control inline-flex h-[40px] items-center justify-center gap-1.5 rounded-xl border border-[#8B5A2B] bg-white px-3.5 text-[12px] font-extrabold text-[#8B5A2B] transition hover:bg-[#FAF1E6] disabled:opacity-50"
+                                                >
+                                                    {discoverLoading ? (
+                                                        <Loader2
+                                                            className="h-3.5 w-3.5 animate-spin"
+                                                            aria-hidden="true"
+                                                        />
+                                                    ) : (
+                                                        <Radar className="h-3.5 w-3.5" aria-hidden="true" />
+                                                    )}
+                                                    <span>Deteksi Area</span>
+                                                </button>
+                                            </div>
+                                        }
+                                    />
+                                </div>
+                            ) : (
+                                <form onSubmit={handleSaveLocation} className="p-5">
+                                    <LocationMapPicker
+                                        key="edit-location-map"
+                                        layout="split"
+                                        defaultMapStyle="satellite"
+                                        latitude={locationForm.data.latitude}
+                                        longitude={locationForm.data.longitude}
+                                        radiusKm={locationForm.data.delivery_max_radius_km}
+                                        searchEndpoint="/toko-online/cari-lokasi"
+                                        reverseEndpoint="/toko-online/alamat-koordinat"
+                                        heightClass="h-[340px]"
+                                        pinLabel="Lokasi Kedai"
+                                        onChange={({ latitude, longitude }) => {
+                                            locationForm.setData((prev) => ({
+                                                ...prev,
+                                                latitude,
+                                                longitude,
+                                            }));
+                                        }}
+                                        extraControls={
+                                            <div className="space-y-3">
+                                                {locationForm.errors.latitude && (
+                                                    <p className="text-[12px] font-semibold text-[#B91C1C]">
+                                                        {locationForm.errors.latitude}
+                                                    </p>
+                                                )}
+
+                                                {/* Kontrol Radius Cepat & Bebas */}
+                                                <div className="space-y-2.5 rounded-xl border border-[#EAE0D5] bg-white p-3.5">
+                                                    <div className="flex flex-wrap items-center justify-between gap-2">
+                                                        <label
+                                                            htmlFor="map_max_radius"
+                                                            className="text-[12px] font-extrabold text-[#3C2B20]"
+                                                        >
+                                                            Radius Jangkauan Pengantaran
+                                                        </label>
+                                                        <div className="inline-flex items-center gap-1.5">
+                                                            <input
+                                                                id="map_max_radius"
+                                                                type="number"
+                                                                step="0.5"
+                                                                min="0.5"
+                                                                max="50"
+                                                                value={locationForm.data.delivery_max_radius_km}
+                                                                onChange={(e) =>
+                                                                    locationForm.setData(
+                                                                        'delivery_max_radius_km',
+                                                                        e.target.value,
+                                                                    )
+                                                                }
+                                                                className="h-[34px] w-[72px] rounded-lg border border-[#DFD1C2] bg-[#FCF9F5] px-2.5 text-right text-[12.5px] font-extrabold text-[#1A110B] tabular-nums focus:border-[#8B5A2B] focus:bg-white focus:outline-none"
+                                                            />
+                                                            <span className="text-[12px] font-bold text-[#6E5644]">
+                                                                km
+                                                            </span>
+                                                        </div>
+                                                    </div>
+
+                                                    <div className="grid grid-cols-6 gap-1.5">
+                                                        {RADIUS_PRESETS.map((km) => {
+                                                            const selected =
+                                                                Number(locationForm.data.delivery_max_radius_km) ===
+                                                                km;
+                                                            return (
+                                                                <button
+                                                                    key={km}
+                                                                    type="button"
+                                                                    onClick={() =>
+                                                                        locationForm.setData(
+                                                                            'delivery_max_radius_km',
+                                                                            String(km),
+                                                                        )
+                                                                    }
+                                                                    className={`compact-control rounded-lg border py-1.5 text-center text-[11.5px] font-bold tabular-nums transition ${
+                                                                        selected
+                                                                            ? 'border-[#8B5A2B] bg-[#8B5A2B] text-white'
+                                                                            : 'border-[#E5D9CA] bg-[#FCF9F5] text-[#5C4433] hover:border-[#C7A27E] hover:bg-[#FAF1E6]'
+                                                                    }`}
+                                                                >
+                                                                    {km} km
+                                                                </button>
+                                                            );
+                                                        })}
+                                                    </div>
+                                                </div>
+                                            </div>
+                                        }
+                                        footerActions={
+                                            <div className="flex items-center justify-end gap-2">
+                                                {hasSavedCoords && (
+                                                    <button
+                                                        type="button"
+                                                        onClick={handleCancelEditLocation}
+                                                        className="compact-control h-[42px] rounded-xl border border-[#DFD1C2] bg-white px-4 text-[12.5px] font-bold text-[#5C4433] transition hover:bg-[#FAF6F0]"
+                                                    >
+                                                        Batal
+                                                    </button>
+                                                )}
+                                                <button
+                                                    type="submit"
+                                                    disabled={
+                                                        locationForm.processing ||
+                                                        locationForm.data.latitude === '' ||
+                                                        locationForm.data.latitude === null
+                                                    }
+                                                    className="compact-control inline-flex h-[42px] flex-1 items-center justify-center gap-1.5 rounded-xl bg-[#8B5A2B] px-4 text-[12.5px] font-extrabold text-white shadow-2xs transition hover:bg-[#734821] disabled:cursor-not-allowed disabled:opacity-45"
+                                                >
+                                                    <Save className="h-3.5 w-3.5" aria-hidden="true" />
+                                                    <span>
+                                                        {locationForm.processing
+                                                            ? 'Menyimpan...'
+                                                            : 'Simpan Lokasi & Radius'}
+                                                    </span>
+                                                </button>
+                                            </div>
+                                        }
+                                    />
+                                </form>
+                            )}
+                        </section>
+
+                        {/* BARIS 2 (SEJAJAR 6/12 & 6/12, HEADER & TINGGI SIMETRIS) */}
+                        <div className="grid grid-cols-1 items-stretch gap-5 xl:grid-cols-12">
+                            {/* KOLOM KIRI (6/12): PENGATURAN TOKO & PENGANTARAN */}
+                            <section className="flex flex-col overflow-hidden rounded-2xl border border-[#E5D9CA] bg-white shadow-2xs xl:col-span-6">
+                                <div
+                                    className={`flex flex-wrap items-center justify-between gap-3 border-b px-5 py-4 ${
+                                        editingSettings
+                                            ? 'border-[#E6CFAF] bg-[#FAF1E6]'
+                                            : 'border-[#EFE6DC] bg-[#FCF8F2]'
+                                    }`}
+                                >
+                                    <div>
+                                        <div className="flex items-center gap-2">
+                                            <h3 className="text-[15.5px] font-extrabold text-[#1A110B]">
+                                                {editingSettings
+                                                    ? 'Ubah Pengaturan Toko & Pengantaran'
+                                                    : 'Pengaturan Toko & Pengantaran'}
+                                            </h3>
+                                            {editingSettings && (
+                                                <span className="rounded-full bg-[#8B5A2B] px-2.5 py-0.5 text-[10.5px] font-extrabold text-white">
+                                                    Mode Edit
+                                                </span>
+                                            )}
+                                        </div>
+                                        <p className="mt-0.5 text-[12px] font-medium text-[#6E5644]">
+                                            {editingSettings
+                                                ? 'Sesuaikan status toko, tarif ongkir, dan metode pembayaran'
+                                                : 'Ringkasan pengaturan toko online yang sedang berlaku'}
+                                        </p>
+                                    </div>
+
+                                    {!editingSettings ? (
+                                        <button
+                                            type="button"
+                                            onClick={handleStartEditSettings}
+                                            className="compact-control inline-flex h-[38px] shrink-0 items-center gap-1.5 rounded-xl bg-[#8B5A2B] px-4 text-[12.5px] font-bold text-white shadow-2xs transition hover:bg-[#734821]"
+                                        >
+                                            <Pencil className="h-3.5 w-3.5" aria-hidden="true" />
+                                            <span>Ubah Pengaturan</span>
+                                        </button>
+                                    ) : (
+                                        <button
+                                            type="button"
+                                            onClick={handleCancelEditSettings}
+                                            className="compact-control inline-flex h-[38px] shrink-0 items-center gap-1 rounded-xl border border-[#DECBB6] bg-white px-3.5 text-[12px] font-bold text-[#5C4433] transition hover:bg-[#FCF9F5]"
+                                        >
+                                            <X className="h-3.5 w-3.5" aria-hidden="true" />
+                                            <span>Batal</span>
+                                        </button>
+                                    )}
+                                </div>
+
+                                {/* MODE RINGKASAN RAPI (TERSTRUKTUR & BERSIH) */}
+                                {!editingSettings ? (
+                                    <div className="flex flex-1 flex-col justify-between p-5">
+                                        <div className="divide-y divide-[#F0E7DC] rounded-xl border border-[#EFE6DC] bg-[#FCF9F5]/60">
+                                            <div className="flex items-center justify-between gap-4 px-4 py-3">
+                                                <div className="flex items-center gap-2.5 text-[12.5px] font-bold text-[#6E5644]">
+                                                    <Store className="h-4 w-4 text-[#8B5A2B]" aria-hidden="true" />
+                                                    <span>Status Toko Online</span>
+                                                </div>
                                                 <span
                                                     className={`inline-flex items-center gap-1.5 rounded-full border px-2.5 py-0.5 text-[12px] font-extrabold ${
                                                         settings?.online_store_enabled
@@ -950,455 +1213,480 @@ export default function OnlineStoreIndex({
                                                     </span>
                                                 </span>
                                             </div>
-                                        </div>
 
-                                        <div className="rounded-xl border border-[#EFE6DC] bg-[#FCF9F5] p-3.5">
-                                            <div className="text-[11px] font-extrabold text-[#7A6250] uppercase">
-                                                WhatsApp Kedai
-                                            </div>
-                                            <div className="mt-1.5 font-extrabold text-[#1A110B] tabular-nums">
-                                                {settings?.online_store_whatsapp || 'Belum diisi'}
-                                            </div>
-                                        </div>
-
-                                        <div className="rounded-xl border border-[#EFE6DC] bg-[#FCF9F5] p-3.5">
-                                            <div className="text-[11px] font-extrabold text-[#7A6250] uppercase">
-                                                Mode Ongkos Kirim
-                                            </div>
-                                            <div className="mt-1 font-extrabold text-[#1A110B]">
-                                                {DELIVERY_MODE_META[settings?.delivery_fee_mode]?.label ||
-                                                    'Tarif Tetap'}
-                                            </div>
-                                            <div className="mt-0.5 text-[12px] font-semibold text-[#7C4E23] tabular-nums">
-                                                {settings?.delivery_fee_mode === 'distance'
-                                                    ? `Dasar ${formatRupiah(settings.delivery_base_fee)} + ${formatRupiah(settings.delivery_per_km_fee)}/km (Maks. ${formatKm(settings.delivery_max_radius_km)})`
-                                                    : settings?.delivery_fee_mode === 'flat'
-                                                      ? `${formatRupiah(settings.delivery_flat_fee)} semua alamat`
-                                                      : settings?.delivery_fee_mode === 'zone'
-                                                        ? `${zones.length} area terdaftar`
-                                                        : 'Konfirmasi lewat WhatsApp'}
-                                            </div>
-                                        </div>
-
-                                        <div className="rounded-xl border border-[#EFE6DC] bg-[#FCF9F5] p-3.5">
-                                            <div className="text-[11px] font-extrabold text-[#7A6250] uppercase">
-                                                Gratis Ongkir &amp; Biaya Order
-                                            </div>
-                                            <div className="mt-1 text-[12.5px] font-bold text-[#1A110B] tabular-nums">
-                                                Gratis ongkir:{' '}
-                                                {settings?.free_delivery_min_order
-                                                    ? `Min. ${formatRupiah(settings.free_delivery_min_order)}`
-                                                    : 'Tidak aktif'}
-                                            </div>
-                                            <div className="mt-0.5 text-[12px] font-semibold text-[#6E5644] tabular-nums">
-                                                Biaya order:{' '}
-                                                {settings?.online_order_fee_type === 'nominal'
-                                                    ? formatRupiah(settings.online_order_fee_value)
-                                                    : settings?.online_order_fee_type === 'percent'
-                                                      ? `${settings.online_order_fee_value}%`
-                                                      : 'Tidak ada'}
-                                            </div>
-                                        </div>
-                                    </div>
-
-                                    {/* Ringkasan Metode Pembayaran & Info */}
-                                    <div className="rounded-xl border border-[#EFE6DC] bg-[#FCF9F5] p-3.5">
-                                        <div className="text-[11px] font-extrabold text-[#7A6250] uppercase">
-                                            Metode Pembayaran Aktif
-                                        </div>
-                                        <div className="mt-2 flex flex-wrap gap-1.5">
-                                            {settings?.online_allow_cod && (
-                                                <span className="rounded-lg border border-[#BBF7D0] bg-[#F0FDF4] px-2.5 py-1 text-[12px] font-bold text-[#15803D]">
-                                                    Bayar di Tempat (COD)
+                                            <div className="flex items-center justify-between gap-4 px-4 py-3">
+                                                <div className="flex items-center gap-2.5 text-[12.5px] font-bold text-[#6E5644]">
+                                                    <MessageCircle
+                                                        className="h-4 w-4 text-[#8B5A2B]"
+                                                        aria-hidden="true"
+                                                    />
+                                                    <span>WhatsApp Kedai</span>
+                                                </div>
+                                                <span className="text-[13px] font-extrabold text-[#1A110B] tabular-nums">
+                                                    {settings?.online_store_whatsapp || 'Belum diisi'}
                                                 </span>
-                                            )}
-                                            {settings?.online_allow_transfer && (
-                                                <span className="rounded-lg border border-[#DBEAFE] bg-[#EFF6FF] px-2.5 py-1 text-[12px] font-bold text-[#1D4ED8]">
-                                                    Transfer ({settings.active_accounts_count} rekening)
-                                                </span>
-                                            )}
-                                            {settings?.online_allow_qris && (
-                                                <span className="rounded-lg border border-[#EEDCC7] bg-[#FAF1E6] px-2.5 py-1 text-[12px] font-bold text-[#8B5A2B]">
-                                                    QRIS Statis
-                                                </span>
-                                            )}
+                                            </div>
+
+                                            <div className="flex items-start justify-between gap-4 px-4 py-3">
+                                                <div className="flex items-center gap-2.5 text-[12.5px] font-bold text-[#6E5644]">
+                                                    <Truck className="h-4 w-4 text-[#8B5A2B]" aria-hidden="true" />
+                                                    <span>Mode Ongkos Kirim</span>
+                                                </div>
+                                                <div className="text-right">
+                                                    <div className="text-[13px] font-extrabold text-[#1A110B]">
+                                                        {DELIVERY_MODE_META[settings?.delivery_fee_mode]?.label ||
+                                                            'Tarif Tetap'}
+                                                    </div>
+                                                    <div className="mt-0.5 text-[11.5px] font-semibold text-[#7C4E23] tabular-nums">
+                                                        {settings?.delivery_fee_mode === 'distance'
+                                                            ? `Dasar ${formatRupiah(settings.delivery_base_fee)} + ${formatRupiah(settings.delivery_per_km_fee)}/km (Maks. ${formatKm(settings.delivery_max_radius_km)})`
+                                                            : settings?.delivery_fee_mode === 'flat'
+                                                              ? `${formatRupiah(settings.delivery_flat_fee)} semua alamat`
+                                                              : settings?.delivery_fee_mode === 'zone'
+                                                                ? `${zones.length} area terdaftar`
+                                                                : 'Konfirmasi lewat WhatsApp'}
+                                                    </div>
+                                                </div>
+                                            </div>
+
+                                            <div className="flex items-start justify-between gap-4 px-4 py-3">
+                                                <div className="flex items-center gap-2.5 text-[12.5px] font-bold text-[#6E5644]">
+                                                    <Tag className="h-4 w-4 text-[#8B5A2B]" aria-hidden="true" />
+                                                    <span>Gratis Ongkir &amp; Biaya Order</span>
+                                                </div>
+                                                <div className="text-right tabular-nums">
+                                                    <div className="text-[12.5px] font-extrabold text-[#1A110B]">
+                                                        {settings?.free_delivery_min_order
+                                                            ? `Gratis min. ${formatRupiah(settings.free_delivery_min_order)}`
+                                                            : 'Gratis ongkir tidak aktif'}
+                                                    </div>
+                                                    <div className="mt-0.5 text-[11.5px] font-semibold text-[#6E5644]">
+                                                        Biaya order:{' '}
+                                                        {settings?.online_order_fee_type === 'nominal'
+                                                            ? formatRupiah(settings.online_order_fee_value)
+                                                            : settings?.online_order_fee_type === 'percent'
+                                                              ? `${settings.online_order_fee_value}%`
+                                                              : 'Tidak ada'}
+                                                    </div>
+                                                </div>
+                                            </div>
+
+                                            <div className="flex flex-wrap items-center justify-between gap-3 px-4 py-3">
+                                                <div className="flex items-center gap-2.5 text-[12.5px] font-bold text-[#6E5644]">
+                                                    <CreditCard
+                                                        className="h-4 w-4 text-[#8B5A2B]"
+                                                        aria-hidden="true"
+                                                    />
+                                                    <span>Pembayaran Aktif</span>
+                                                </div>
+                                                <div className="flex flex-wrap justify-end gap-1.5">
+                                                    {settings?.online_allow_cod && (
+                                                        <span className="rounded-lg border border-[#BBF7D0] bg-[#F0FDF4] px-2.5 py-0.5 text-[11.5px] font-bold text-[#15803D]">
+                                                            COD
+                                                        </span>
+                                                    )}
+                                                    {settings?.online_allow_transfer && (
+                                                        <span className="rounded-lg border border-[#DBEAFE] bg-[#EFF6FF] px-2.5 py-0.5 text-[11.5px] font-bold text-[#1D4ED8]">
+                                                            Transfer ({settings.active_accounts_count})
+                                                        </span>
+                                                    )}
+                                                    {settings?.online_allow_qris && (
+                                                        <span className="rounded-lg border border-[#EEDCC7] bg-[#FAF1E6] px-2.5 py-0.5 text-[11.5px] font-bold text-[#8B5A2B]">
+                                                            QRIS Statis
+                                                        </span>
+                                                    )}
+                                                </div>
+                                            </div>
                                         </div>
+
                                         {settings?.online_store_description && (
-                                            <div className="mt-2.5 border-t border-[#EFE6DC] pt-2 text-[12px] text-[#5C4433]">
+                                            <div className="mt-3 rounded-xl border border-[#EFE6DC] bg-[#FCF9F5] px-4 py-2.5 text-[12px] text-[#5C4433]">
                                                 Info kedai: <strong>{settings.online_store_description}</strong>
                                             </div>
                                         )}
                                     </div>
-                                </div>
-                            ) : (
-                                /* MODE UBAH (EDIT FORM) */
-                                <form onSubmit={handleSaveSettings} className="space-y-5 p-5">
-                                    {/* Sakelar Status Toko dengan Kontras Tegas */}
-                                    <div className="flex items-center justify-between gap-4 rounded-xl border border-[#DECBB6] bg-[#FCF8F2] p-4">
-                                        <div>
-                                            <div className="text-[14px] font-extrabold text-[#1A110B]">
-                                                Aktifkan Toko Online Kedai
-                                            </div>
-                                            <p className="mt-0.5 text-[12px] text-[#6E5644]">
-                                                Saat aktif, pelanggan bisa membuka link katalog dan mengirim pesanan antar.
-                                            </p>
-                                        </div>
-
-                                        <div className="flex shrink-0 items-center gap-2.5">
-                                            <span
-                                                className={`text-[12px] font-extrabold ${
-                                                    settingsForm.data.online_store_enabled
-                                                        ? 'text-[#15803D]'
-                                                        : 'text-[#64748B]'
-                                                }`}
-                                            >
-                                                {settingsForm.data.online_store_enabled ? 'Aktif' : 'Nonaktif'}
-                                            </span>
-                                            <button
-                                                type="button"
-                                                role="switch"
-                                                aria-checked={settingsForm.data.online_store_enabled}
-                                                onClick={() =>
-                                                    settingsForm.setData(
-                                                        'online_store_enabled',
-                                                        !settingsForm.data.online_store_enabled,
-                                                    )
-                                                }
-                                                className={`relative inline-flex h-7 w-13 shrink-0 items-center rounded-full border transition ${
-                                                    settingsForm.data.online_store_enabled
-                                                        ? 'border-[#15803D] bg-[#16A34A]'
-                                                        : 'border-[#94A3B8] bg-[#CBD5E1]'
-                                                }`}
-                                            >
-                                                <span
-                                                    className={`inline-block h-5 w-5 transform rounded-full bg-white shadow-md transition ${
-                                                        settingsForm.data.online_store_enabled
-                                                            ? 'translate-x-6'
-                                                            : 'translate-x-1'
-                                                    }`}
-                                                />
-                                            </button>
-                                        </div>
-                                    </div>
-
-                                    {/* Slug & WhatsApp */}
-                                    <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
-                                        <div>
-                                            <label
-                                                htmlFor="store_slug"
-                                                className="block text-[12.5px] font-bold text-[#3C2B20]"
-                                            >
-                                                Alamat Link Outlet
-                                            </label>
-                                            <div className="mt-1.5 flex items-center rounded-xl border border-[#DFD1C2] bg-[#FCF9F5] focus-within:border-[#8B5A2B] focus-within:bg-white">
-                                                <span className="pl-3 text-[12.5px] font-bold text-[#8E7663]">/</span>
-                                                <input
-                                                    id="store_slug"
-                                                    type="text"
-                                                    value={settingsForm.data.slug}
-                                                    onChange={(e) => settingsForm.setData('slug', e.target.value)}
-                                                    className="h-[42px] w-full bg-transparent px-1.5 text-[13px] font-bold text-[#1A110B] focus:outline-none"
-                                                />
-                                            </div>
-                                            {settingsForm.errors.slug && (
-                                                <p className="mt-1 text-[12px] font-semibold text-[#B91C1C]">
-                                                    {settingsForm.errors.slug}
+                                ) : (
+                                    /* MODE UBAH (EDIT FORM) */
+                                    <form onSubmit={handleSaveSettings} className="space-y-5 p-5">
+                                        {/* Sakelar Status Toko dengan Kontras Tegas */}
+                                        <div className="flex items-center justify-between gap-4 rounded-xl border border-[#DECBB6] bg-[#FCF8F2] p-4">
+                                            <div>
+                                                <div className="text-[14px] font-extrabold text-[#1A110B]">
+                                                    Aktifkan Toko Online Kedai
+                                                </div>
+                                                <p className="mt-0.5 text-[12px] text-[#6E5644]">
+                                                    Saat aktif, pelanggan bisa membuka link katalog dan mengirim pesanan
+                                                    antar.
                                                 </p>
-                                            )}
+                                            </div>
+
+                                            <div className="flex shrink-0 items-center gap-2.5">
+                                                <span
+                                                    className={`text-[12px] font-extrabold ${
+                                                        settingsForm.data.online_store_enabled
+                                                            ? 'text-[#15803D]'
+                                                            : 'text-[#64748B]'
+                                                    }`}
+                                                >
+                                                    {settingsForm.data.online_store_enabled ? 'Aktif' : 'Nonaktif'}
+                                                </span>
+                                                <button
+                                                    type="button"
+                                                    role="switch"
+                                                    aria-checked={settingsForm.data.online_store_enabled}
+                                                    onClick={() =>
+                                                        settingsForm.setData(
+                                                            'online_store_enabled',
+                                                            !settingsForm.data.online_store_enabled,
+                                                        )
+                                                    }
+                                                    className={`relative inline-flex h-7 w-13 shrink-0 items-center rounded-full border transition ${
+                                                        settingsForm.data.online_store_enabled
+                                                            ? 'border-[#15803D] bg-[#16A34A]'
+                                                            : 'border-[#94A3B8] bg-[#CBD5E1]'
+                                                    }`}
+                                                >
+                                                    <span
+                                                        className={`inline-block h-5 w-5 transform rounded-full bg-white shadow-md transition ${
+                                                            settingsForm.data.online_store_enabled
+                                                                ? 'translate-x-6'
+                                                                : 'translate-x-1'
+                                                        }`}
+                                                    />
+                                                </button>
+                                            </div>
+                                        </div>
+
+                                        {/* Slug & WhatsApp */}
+                                        <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
+                                            <div>
+                                                <label
+                                                    htmlFor="store_slug"
+                                                    className="block text-[12.5px] font-bold text-[#3C2B20]"
+                                                >
+                                                    Alamat Link Outlet
+                                                </label>
+                                                <div className="mt-1.5 flex items-center rounded-xl border border-[#DFD1C2] bg-[#FCF9F5] focus-within:border-[#8B5A2B] focus-within:bg-white">
+                                                    <span className="pl-3 text-[12.5px] font-bold text-[#8E7663]">
+                                                        /
+                                                    </span>
+                                                    <input
+                                                        id="store_slug"
+                                                        type="text"
+                                                        value={settingsForm.data.slug}
+                                                        onChange={(e) => settingsForm.setData('slug', e.target.value)}
+                                                        className="h-[42px] w-full bg-transparent px-1.5 text-[13px] font-bold text-[#1A110B] focus:outline-none"
+                                                    />
+                                                </div>
+                                                {settingsForm.errors.slug && (
+                                                    <p className="mt-1 text-[12px] font-semibold text-[#B91C1C]">
+                                                        {settingsForm.errors.slug}
+                                                    </p>
+                                                )}
+                                            </div>
+
+                                            <div>
+                                                <label
+                                                    htmlFor="store_wa"
+                                                    className="block text-[12.5px] font-bold text-[#3C2B20]"
+                                                >
+                                                    WhatsApp Kedai (Untuk Pelanggan)
+                                                </label>
+                                                <input
+                                                    id="store_wa"
+                                                    type="text"
+                                                    value={settingsForm.data.online_store_whatsapp}
+                                                    onChange={(e) =>
+                                                        settingsForm.setData('online_store_whatsapp', e.target.value)
+                                                    }
+                                                    placeholder="Contoh: 081234567890"
+                                                    className="mt-1.5 h-[42px] w-full rounded-xl border border-[#DFD1C2] bg-[#FCF9F5] px-3.5 text-[13px] font-bold text-[#1A110B] focus:border-[#8B5A2B] focus:bg-white focus:outline-none"
+                                                />
+                                            </div>
                                         </div>
 
                                         <div>
                                             <label
-                                                htmlFor="store_wa"
+                                                htmlFor="store_desc"
                                                 className="block text-[12.5px] font-bold text-[#3C2B20]"
                                             >
-                                                WhatsApp Kedai (Untuk Pelanggan)
+                                                Info Singkat / Jam Pengantaran
                                             </label>
                                             <input
-                                                id="store_wa"
+                                                id="store_desc"
                                                 type="text"
-                                                value={settingsForm.data.online_store_whatsapp}
+                                                maxLength={255}
+                                                value={settingsForm.data.online_store_description}
                                                 onChange={(e) =>
-                                                    settingsForm.setData('online_store_whatsapp', e.target.value)
+                                                    settingsForm.setData('online_store_description', e.target.value)
                                                 }
-                                                placeholder="Contoh: 081234567890"
-                                                className="mt-1.5 h-[42px] w-full rounded-xl border border-[#DFD1C2] bg-[#FCF9F5] px-3.5 text-[13px] font-bold text-[#1A110B] focus:border-[#8B5A2B] focus:bg-white focus:outline-none"
+                                                placeholder="Contoh: Buka setiap hari 08.00 - 22.00 WIB · Pesanan diantar maksimal 30 menit"
+                                                className="mt-1.5 h-[42px] w-full rounded-xl border border-[#DFD1C2] bg-[#FCF9F5] px-3.5 text-[13px] font-medium text-[#1A110B] focus:border-[#8B5A2B] focus:bg-white focus:outline-none"
                                             />
                                         </div>
-                                    </div>
 
-                                    <div>
-                                        <label
-                                            htmlFor="store_desc"
-                                            className="block text-[12.5px] font-bold text-[#3C2B20]"
-                                        >
-                                            Info Singkat / Jam Pengantaran
-                                        </label>
-                                        <input
-                                            id="store_desc"
-                                            type="text"
-                                            maxLength={255}
-                                            value={settingsForm.data.online_store_description}
-                                            onChange={(e) =>
-                                                settingsForm.setData('online_store_description', e.target.value)
-                                            }
-                                            placeholder="Contoh: Buka setiap hari 08.00 - 22.00 WIB · Pesanan diantar maksimal 30 menit"
-                                            className="mt-1.5 h-[42px] w-full rounded-xl border border-[#DFD1C2] bg-[#FCF9F5] px-3.5 text-[13px] font-medium text-[#1A110B] focus:border-[#8B5A2B] focus:bg-white focus:outline-none"
-                                        />
-                                    </div>
-
-                                    {/* Mode Ongkos Kirim (4 Pilihan) */}
-                                     <div className="border-t border-[#EFE6DC] pt-4">
-                                        <div className="mb-2.5 text-[13px] font-extrabold text-[#1A110B]">
-                                            Mode Perhitungan Ongkos Kirim
-                                        </div>
-                                        <div className="grid grid-cols-1 gap-2 sm:grid-cols-2">
-                                            {[
-                                                {
-                                                    key: 'distance',
-                                                    label: 'Per Jarak / Radius',
-                                                    desc: 'Hitung otomatis dari lokasi asli kedai',
-                                                },
-                                                {
-                                                    key: 'zone',
-                                                    label: 'Per Zona / Area',
-                                                    desc: 'Pilih daftar kelurahan atau desa',
-                                                },
-                                                {
-                                                    key: 'flat',
-                                                    label: 'Tarif Tetap',
-                                                    desc: '1 ongkir untuk semua alamat',
-                                                },
-                                                {
-                                                    key: 'manual',
-                                                    label: 'Manual via WhatsApp',
-                                                    desc: 'Ongkir disepakati lewat chat',
-                                                },
-                                            ].map((mode) => {
-                                                const active = settingsForm.data.delivery_fee_mode === mode.key;
-                                                return (
-                                                    <button
-                                                        key={mode.key}
-                                                        type="button"
-                                                        onClick={() =>
-                                                            settingsForm.setData('delivery_fee_mode', mode.key)
-                                                        }
-                                                        className={`rounded-xl border p-3 text-left transition ${
-                                                            active
-                                                                ? 'border-[#8B5A2B] bg-[#FAF1E6] ring-1 ring-[#8B5A2B]'
-                                                                : 'border-[#E5D9CA] bg-[#FCF9F5] hover:bg-white'
-                                                        }`}
-                                                    >
-                                                        <div className="text-[13px] font-extrabold text-[#1A110B]">
-                                                            {mode.label}
-                                                        </div>
-                                                        <div className="mt-0.5 text-[11.5px] text-[#7A6250]">
-                                                            {mode.desc}
-                                                        </div>
-                                                    </button>
-                                                );
-                                            })}
-                                        </div>
-
-                                        {/* Input Tarif sesuai Mode */}
-                                        {settingsForm.data.delivery_fee_mode === 'distance' && (
-                                            <div className="mt-3.5 space-y-3 rounded-xl border border-[#EEDCC7] bg-[#FAF6F0] p-3.5">
-                                                <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
-                                                    <div>
-                                                        <label
-                                                            htmlFor="base_fee"
-                                                            className="block text-[12px] font-bold text-[#3C2B20]"
-                                                        >
-                                                            Tarif Dasar (Rp)
-                                                        </label>
-                                                        <input
-                                                            id="base_fee"
-                                                            type="number"
-                                                            min="0"
-                                                            value={settingsForm.data.delivery_base_fee}
-                                                            onChange={(e) =>
-                                                                settingsForm.setData('delivery_base_fee', e.target.value)
+                                        {/* Mode Ongkos Kirim (4 Pilihan) */}
+                                        <div className="border-t border-[#EFE6DC] pt-4">
+                                            <div className="mb-2.5 text-[13px] font-extrabold text-[#1A110B]">
+                                                Mode Perhitungan Ongkos Kirim
+                                            </div>
+                                            <div className="grid grid-cols-1 gap-2 sm:grid-cols-2">
+                                                {[
+                                                    {
+                                                        key: 'distance',
+                                                        label: 'Per Jarak / Radius',
+                                                        desc: 'Hitung otomatis dari lokasi asli kedai',
+                                                    },
+                                                    {
+                                                        key: 'zone',
+                                                        label: 'Per Zona / Area',
+                                                        desc: 'Pilih daftar kelurahan atau desa',
+                                                    },
+                                                    {
+                                                        key: 'flat',
+                                                        label: 'Tarif Tetap',
+                                                        desc: '1 ongkir untuk semua alamat',
+                                                    },
+                                                    {
+                                                        key: 'manual',
+                                                        label: 'Manual via WhatsApp',
+                                                        desc: 'Ongkir disepakati lewat chat',
+                                                    },
+                                                ].map((mode) => {
+                                                    const active = settingsForm.data.delivery_fee_mode === mode.key;
+                                                    return (
+                                                        <button
+                                                            key={mode.key}
+                                                            type="button"
+                                                            onClick={() =>
+                                                                settingsForm.setData('delivery_fee_mode', mode.key)
                                                             }
-                                                            className="mt-1 h-[40px] w-full rounded-xl border border-[#DFD1C2] bg-white px-3 text-[13px] font-bold text-[#1A110B] tabular-nums"
-                                                        />
+                                                            className={`rounded-xl border p-3 text-left transition ${
+                                                                active
+                                                                    ? 'border-[#8B5A2B] bg-[#FAF1E6] ring-1 ring-[#8B5A2B]'
+                                                                    : 'border-[#E5D9CA] bg-[#FCF9F5] hover:bg-white'
+                                                            }`}
+                                                        >
+                                                            <div className="text-[13px] font-extrabold text-[#1A110B]">
+                                                                {mode.label}
+                                                            </div>
+                                                            <div className="mt-0.5 text-[11.5px] text-[#7A6250]">
+                                                                {mode.desc}
+                                                            </div>
+                                                        </button>
+                                                    );
+                                                })}
+                                            </div>
+
+                                            {/* Input Tarif sesuai Mode */}
+                                            {settingsForm.data.delivery_fee_mode === 'distance' && (
+                                                <div className="mt-3.5 space-y-3 rounded-xl border border-[#EEDCC7] bg-[#FAF6F0] p-3.5">
+                                                    <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
+                                                        <div>
+                                                            <label
+                                                                htmlFor="base_fee"
+                                                                className="block text-[12px] font-bold text-[#3C2B20]"
+                                                            >
+                                                                Tarif Dasar (Rp)
+                                                            </label>
+                                                            <input
+                                                                id="base_fee"
+                                                                type="number"
+                                                                min="0"
+                                                                value={settingsForm.data.delivery_base_fee}
+                                                                onChange={(e) =>
+                                                                    settingsForm.setData(
+                                                                        'delivery_base_fee',
+                                                                        e.target.value,
+                                                                    )
+                                                                }
+                                                                className="mt-1 h-[40px] w-full rounded-xl border border-[#DFD1C2] bg-white px-3 text-[13px] font-bold text-[#1A110B] tabular-nums"
+                                                            />
+                                                        </div>
+                                                        <div>
+                                                            <label
+                                                                htmlFor="per_km_fee"
+                                                                className="block text-[12px] font-bold text-[#3C2B20]"
+                                                            >
+                                                                Tarif Tambahan per Km (Rp)
+                                                            </label>
+                                                            <input
+                                                                id="per_km_fee"
+                                                                type="number"
+                                                                min="0"
+                                                                value={settingsForm.data.delivery_per_km_fee}
+                                                                onChange={(e) =>
+                                                                    settingsForm.setData(
+                                                                        'delivery_per_km_fee',
+                                                                        e.target.value,
+                                                                    )
+                                                                }
+                                                                className="mt-1 h-[40px] w-full rounded-xl border border-[#DFD1C2] bg-white px-3 text-[13px] font-bold text-[#1A110B] tabular-nums"
+                                                            />
+                                                        </div>
                                                     </div>
+                                                    <div className="text-[11.5px] font-semibold text-[#7C4E23] tabular-nums">
+                                                        Simulasi jarak 3 km ={' '}
+                                                        <strong>{formatRupiah(sample3KmFee)}</strong> (dibulatkan rapi
+                                                        ke Rp500 terdekat).
+                                                    </div>
+                                                </div>
+                                            )}
+
+                                            <div className="mt-3.5 grid grid-cols-1 gap-4 sm:grid-cols-2">
+                                                {settingsForm.data.delivery_fee_mode === 'flat' && (
                                                     <div>
                                                         <label
-                                                            htmlFor="per_km_fee"
-                                                            className="block text-[12px] font-bold text-[#3C2B20]"
+                                                            htmlFor="flat_fee"
+                                                            className="block text-[12.5px] font-bold text-[#3C2B20]"
                                                         >
-                                                            Tarif Tambahan per Km (Rp)
+                                                            Tarif Ongkir Tetap (Rp)
                                                         </label>
                                                         <input
-                                                            id="per_km_fee"
+                                                            id="flat_fee"
                                                             type="number"
                                                             min="0"
-                                                            value={settingsForm.data.delivery_per_km_fee}
+                                                            value={settingsForm.data.delivery_flat_fee}
                                                             onChange={(e) =>
                                                                 settingsForm.setData(
-                                                                    'delivery_per_km_fee',
+                                                                    'delivery_flat_fee',
                                                                     e.target.value,
                                                                 )
                                                             }
-                                                            className="mt-1 h-[40px] w-full rounded-xl border border-[#DFD1C2] bg-white px-3 text-[13px] font-bold text-[#1A110B] tabular-nums"
+                                                            className="mt-1.5 h-[42px] w-full rounded-xl border border-[#DFD1C2] bg-[#FCF9F5] px-3.5 text-[13.5px] font-bold text-[#1A110B] tabular-nums focus:border-[#8B5A2B] focus:bg-white focus:outline-none"
                                                         />
                                                     </div>
-                                                </div>
-                                                <div className="text-[11.5px] font-semibold text-[#7C4E23] tabular-nums">
-                                                    Simulasi jarak 3 km = <strong>{formatRupiah(sample3KmFee)}</strong>{' '}
-                                                    (dibulatkan rapi ke Rp500 terdekat).
-                                                </div>
+                                                )}
+
+                                                {settingsForm.data.delivery_fee_mode !== 'manual' && (
+                                                    <div>
+                                                        <label
+                                                            htmlFor="free_min"
+                                                            className="block text-[12.5px] font-bold text-[#3C2B20]"
+                                                        >
+                                                            Gratis Ongkir Min. Belanja (Rp, Opsional)
+                                                        </label>
+                                                        <input
+                                                            id="free_min"
+                                                            type="number"
+                                                            min="0"
+                                                            placeholder="Kosongkan jika tidak ada"
+                                                            value={settingsForm.data.free_delivery_min_order}
+                                                            onChange={(e) =>
+                                                                settingsForm.setData(
+                                                                    'free_delivery_min_order',
+                                                                    e.target.value,
+                                                                )
+                                                            }
+                                                            className="mt-1.5 h-[42px] w-full rounded-xl border border-[#DFD1C2] bg-[#FCF9F5] px-3.5 text-[13.5px] font-bold text-[#1A110B] tabular-nums focus:border-[#8B5A2B] focus:bg-white focus:outline-none"
+                                                        />
+                                                    </div>
+                                                )}
                                             </div>
-                                        )}
+                                        </div>
 
-                                        <div className="mt-3.5 grid grid-cols-1 gap-4 sm:grid-cols-2">
-                                            {settingsForm.data.delivery_fee_mode === 'flat' && (
-                                                <div>
-                                                    <label
-                                                        htmlFor="flat_fee"
-                                                        className="block text-[12.5px] font-bold text-[#3C2B20]"
-                                                    >
-                                                        Tarif Ongkir Tetap (Rp)
-                                                    </label>
+                                        {/* Biaya Order Online */}
+                                        <div className="border-t border-[#EFE6DC] pt-4">
+                                            <div className="mb-2 text-[13px] font-extrabold text-[#1A110B]">
+                                                Biaya Order Online{' '}
+                                                <span className="font-medium text-[#7A6250]">(Opsional)</span>
+                                            </div>
+                                            <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
+                                                <select
+                                                    value={settingsForm.data.online_order_fee_type}
+                                                    onChange={(e) =>
+                                                        settingsForm.setData('online_order_fee_type', e.target.value)
+                                                    }
+                                                    className="h-[42px] rounded-xl border border-[#DFD1C2] bg-[#FCF9F5] px-3.5 text-[13px] font-bold text-[#1A110B] focus:border-[#8B5A2B] focus:bg-white focus:outline-none"
+                                                >
+                                                    <option value="none">Tidak Ada Biaya Order</option>
+                                                    <option value="nominal">Nominal Tetap (Rp)</option>
+                                                    <option value="percent">Persentase (%)</option>
+                                                </select>
+
+                                                {settingsForm.data.online_order_fee_type !== 'none' && (
                                                     <input
-                                                        id="flat_fee"
                                                         type="number"
                                                         min="0"
-                                                        value={settingsForm.data.delivery_flat_fee}
-                                                        onChange={(e) =>
-                                                            settingsForm.setData('delivery_flat_fee', e.target.value)
-                                                        }
-                                                        className="mt-1.5 h-[42px] w-full rounded-xl border border-[#DFD1C2] bg-[#FCF9F5] px-3.5 text-[13.5px] font-bold text-[#1A110B] tabular-nums focus:border-[#8B5A2B] focus:bg-white focus:outline-none"
-                                                    />
-                                                </div>
-                                            )}
-
-                                            {settingsForm.data.delivery_fee_mode !== 'manual' && (
-                                                <div>
-                                                    <label
-                                                        htmlFor="free_min"
-                                                        className="block text-[12.5px] font-bold text-[#3C2B20]"
-                                                    >
-                                                        Gratis Ongkir Min. Belanja (Rp, Opsional)
-                                                    </label>
-                                                    <input
-                                                        id="free_min"
-                                                        type="number"
-                                                        min="0"
-                                                        placeholder="Kosongkan jika tidak ada"
-                                                        value={settingsForm.data.free_delivery_min_order}
+                                                        value={settingsForm.data.online_order_fee_value}
                                                         onChange={(e) =>
                                                             settingsForm.setData(
-                                                                'free_delivery_min_order',
+                                                                'online_order_fee_value',
                                                                 e.target.value,
                                                             )
                                                         }
-                                                        className="mt-1.5 h-[42px] w-full rounded-xl border border-[#DFD1C2] bg-[#FCF9F5] px-3.5 text-[13.5px] font-bold text-[#1A110B] tabular-nums focus:border-[#8B5A2B] focus:bg-white focus:outline-none"
-                                                    />
-                                                </div>
-                                            )}
-                                        </div>
-                                    </div>
-
-                                    {/* Biaya Order Online */}
-                                    <div className="border-t border-[#EFE6DC] pt-4">
-                                        <div className="mb-2 text-[13px] font-extrabold text-[#1A110B]">
-                                            Biaya Order Online{' '}
-                                            <span className="font-medium text-[#7A6250]">(Opsional)</span>
-                                        </div>
-                                        <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
-                                            <select
-                                                value={settingsForm.data.online_order_fee_type}
-                                                onChange={(e) =>
-                                                    settingsForm.setData('online_order_fee_type', e.target.value)
-                                                }
-                                                className="h-[42px] rounded-xl border border-[#DFD1C2] bg-[#FCF9F5] px-3.5 text-[13px] font-bold text-[#1A110B] focus:border-[#8B5A2B] focus:bg-white focus:outline-none"
-                                            >
-                                                <option value="none">Tidak Ada Biaya Order</option>
-                                                <option value="nominal">Nominal Tetap (Rp)</option>
-                                                <option value="percent">Persentase (%)</option>
-                                            </select>
-
-                                            {settingsForm.data.online_order_fee_type !== 'none' && (
-                                                <input
-                                                    type="number"
-                                                    min="0"
-                                                    value={settingsForm.data.online_order_fee_value}
-                                                    onChange={(e) =>
-                                                        settingsForm.setData('online_order_fee_value', e.target.value)
-                                                    }
-                                                    placeholder={
-                                                        settingsForm.data.online_order_fee_type === 'percent'
-                                                            ? 'Contoh: 5 (%)'
-                                                            : 'Contoh: 2000 (Rp)'
-                                                    }
-                                                    className="h-[42px] rounded-xl border border-[#DFD1C2] bg-[#FCF9F5] px-3.5 text-[13.5px] font-bold text-[#1A110B] tabular-nums focus:border-[#8B5A2B] focus:bg-white focus:outline-none"
-                                                />
-                                            )}
-                                        </div>
-                                    </div>
-
-                                    {/* Metode Pembayaran */}
-                                    <div className="border-t border-[#EFE6DC] pt-4">
-                                        <div className="mb-2.5 text-[13px] font-extrabold text-[#1A110B]">
-                                            Metode Pembayaran Pesanan Online
-                                        </div>
-                                        <div className="grid grid-cols-1 gap-2.5 sm:grid-cols-3">
-                                            {[
-                                                { key: 'online_allow_cod', label: 'Bayar di Tempat (COD)' },
-                                                {
-                                                    key: 'online_allow_transfer',
-                                                    label: `Transfer (${settings?.active_accounts_count || 0} rekening)`,
-                                                },
-                                                {
-                                                    key: 'online_allow_qris',
-                                                    label: settings?.has_qris_image
-                                                        ? 'QRIS Statis (Siap)'
-                                                        : 'QRIS (Belum unggah)',
-                                                },
-                                            ].map((pm) => (
-                                                <label
-                                                    key={pm.key}
-                                                    className="flex cursor-pointer items-center gap-2.5 rounded-xl border border-[#E5D9CA] bg-[#FCF9F5] px-3 py-2.5 text-[12.5px] font-bold text-[#2B1C14]"
-                                                >
-                                                    <input
-                                                        type="checkbox"
-                                                        checked={Boolean(settingsForm.data[pm.key])}
-                                                        onChange={(e) =>
-                                                            settingsForm.setData(pm.key, e.target.checked)
+                                                        placeholder={
+                                                            settingsForm.data.online_order_fee_type === 'percent'
+                                                                ? 'Contoh: 5 (%)'
+                                                                : 'Contoh: 2000 (Rp)'
                                                         }
-                                                        className="h-4 w-4 accent-[#8B5A2B]"
+                                                        className="h-[42px] rounded-xl border border-[#DFD1C2] bg-[#FCF9F5] px-3.5 text-[13.5px] font-bold text-[#1A110B] tabular-nums focus:border-[#8B5A2B] focus:bg-white focus:outline-none"
                                                     />
-                                                    <span>{pm.label}</span>
-                                                </label>
-                                            ))}
+                                                )}
+                                            </div>
                                         </div>
-                                    </div>
 
-                                    <div className="flex items-center justify-end gap-2.5 border-t border-[#EFE6DC] pt-4">
-                                        <button
-                                            type="button"
-                                            onClick={handleCancelEditSettings}
-                                            className="touch-target h-[44px] rounded-xl border border-[#DFD1C2] bg-white px-4 text-[13px] font-bold text-[#5C4433] transition hover:bg-[#FAF6F0]"
-                                        >
-                                            Batal
-                                        </button>
-                                        <button
-                                            type="submit"
-                                            disabled={settingsForm.processing}
-                                            className="touch-target inline-flex h-[44px] items-center gap-2 rounded-xl bg-[#8B5A2B] px-5 text-[13.5px] font-extrabold text-white shadow-sm transition hover:bg-[#734821] disabled:opacity-50"
-                                        >
-                                            <Save className="h-4 w-4" aria-hidden="true" />
-                                            <span>
-                                                {settingsForm.processing ? 'Menyimpan...' : 'Simpan Perubahan'}
-                                            </span>
-                                        </button>
-                                    </div>
-                                </form>
-                            )}
-                        </section>
+                                        {/* Metode Pembayaran */}
+                                        <div className="border-t border-[#EFE6DC] pt-4">
+                                            <div className="mb-2.5 text-[13px] font-extrabold text-[#1A110B]">
+                                                Metode Pembayaran Pesanan Online
+                                            </div>
+                                            <div className="grid grid-cols-1 gap-2.5 sm:grid-cols-3">
+                                                {[
+                                                    { key: 'online_allow_cod', label: 'Bayar di Tempat (COD)' },
+                                                    {
+                                                        key: 'online_allow_transfer',
+                                                        label: `Transfer (${settings?.active_accounts_count || 0} rekening)`,
+                                                    },
+                                                    {
+                                                        key: 'online_allow_qris',
+                                                        label: settings?.has_qris_image
+                                                            ? 'QRIS Statis (Siap)'
+                                                            : 'QRIS (Belum unggah)',
+                                                    },
+                                                ].map((pm) => (
+                                                    <label
+                                                        key={pm.key}
+                                                        className="flex cursor-pointer items-center gap-2.5 rounded-xl border border-[#E5D9CA] bg-[#FCF9F5] px-3 py-2.5 text-[12.5px] font-bold text-[#2B1C14]"
+                                                    >
+                                                        <input
+                                                            type="checkbox"
+                                                            checked={Boolean(settingsForm.data[pm.key])}
+                                                            onChange={(e) =>
+                                                                settingsForm.setData(pm.key, e.target.checked)
+                                                            }
+                                                            className="h-4 w-4 accent-[#8B5A2B]"
+                                                        />
+                                                        <span>{pm.label}</span>
+                                                    </label>
+                                                ))}
+                                            </div>
+                                        </div>
 
-                            {/* KOLOM KANAN (6/12): DAFTAR ZONA / AREA PENGANTARAN + DETEKSI RADIUS OTOMATIS */}
+                                        <div className="flex items-center justify-end gap-2.5 border-t border-[#EFE6DC] pt-4">
+                                            <button
+                                                type="button"
+                                                onClick={handleCancelEditSettings}
+                                                className="touch-target h-[44px] rounded-xl border border-[#DFD1C2] bg-white px-4 text-[13px] font-bold text-[#5C4433] transition hover:bg-[#FAF6F0]"
+                                            >
+                                                Batal
+                                            </button>
+                                            <button
+                                                type="submit"
+                                                disabled={settingsForm.processing}
+                                                className="touch-target inline-flex h-[44px] items-center gap-2 rounded-xl bg-[#8B5A2B] px-5 text-[13.5px] font-extrabold text-white shadow-sm transition hover:bg-[#734821] disabled:opacity-50"
+                                            >
+                                                <Save className="h-4 w-4" aria-hidden="true" />
+                                                <span>
+                                                    {settingsForm.processing ? 'Menyimpan...' : 'Simpan Perubahan'}
+                                                </span>
+                                            </button>
+                                        </div>
+                                    </form>
+                                )}
+                            </section>
+
+                            {/* KOLOM KANAN (6/12): DAFTAR ZONA / AREA PENGANTARAN (HEADER SIMETRIS) */}
                             <section className="flex flex-col overflow-hidden rounded-2xl border border-[#E5D9CA] bg-white shadow-2xs xl:col-span-6">
                                 <div className="flex flex-wrap items-center justify-between gap-3 border-b border-[#EFE6DC] bg-[#FCF8F2] px-5 py-4">
                                     <div>
@@ -1411,126 +1699,118 @@ export default function OnlineStoreIndex({
                                             </span>
                                         </div>
                                         <p className="mt-0.5 text-[12px] font-medium text-[#6E5644]">
-                                            Ambil otomatis dari radius lokasi asli kedai atau tambah &amp; edit manual
+                                            Deteksi otomatis radius{' '}
+                                            <strong className="text-[#8B5A2B] tabular-nums">
+                                                {formatKm(
+                                                    editingLocation
+                                                        ? locationForm.data.delivery_max_radius_km
+                                                        : settings?.delivery_max_radius_km,
+                                                )}
+                                            </strong>{' '}
+                                            atau kelola manual
                                         </p>
                                     </div>
+
+                                    <button
+                                        type="button"
+                                        onClick={handleDiscoverNearbyAreas}
+                                        disabled={discoverLoading}
+                                        className="compact-control inline-flex h-[38px] shrink-0 items-center justify-center gap-1.5 rounded-xl bg-[#8B5A2B] px-4 text-[12.5px] font-bold text-white shadow-2xs transition hover:bg-[#734821] disabled:opacity-50"
+                                    >
+                                        {discoverLoading ? (
+                                            <Loader2 className="h-3.5 w-3.5 animate-spin" aria-hidden="true" />
+                                        ) : (
+                                            <Radar className="h-3.5 w-3.5" aria-hidden="true" />
+                                        )}
+                                        <span>{discoverLoading ? 'Mendeteksi...' : 'Deteksi Area Sekitar'}</span>
+                                    </button>
                                 </div>
 
-                                <div className="flex flex-1 flex-col space-y-4 p-5">
-                                    {/* Tombol Deteksi Area Sekitar Otomatis */}
-                                    <div className="rounded-xl border border-[#EEDCC7] bg-[#FAF6F0] p-3.5">
-                                        <div className="flex flex-col gap-2.5 sm:flex-row sm:items-center sm:justify-between">
-                                            <div className="text-[12px] font-semibold text-[#5C4433]">
-                                                Deteksi desa &amp; kelurahan nyata dalam radius{' '}
-                                                <strong className="text-[#8B5A2B] tabular-nums">
-                                                    {formatKm(
-                                                        editingLocation
-                                                            ? locationForm.data.delivery_max_radius_km
-                                                            : settings?.delivery_max_radius_km,
-                                                    )}
-                                                </strong>{' '}
-                                                dari titik kedai.
+                                <div className="flex flex-1 flex-col space-y-3.5 p-5">
+                                    {/* Pesan / Hasil Deteksi Area Sekitar */}
+                                    {discoverError && (
+                                        <div className="rounded-xl border border-[#FDE68A] bg-[#FFFBEB] px-3.5 py-2.5 text-[12px] font-semibold text-[#92400E]">
+                                            {discoverError}
+                                        </div>
+                                    )}
+
+                                    {discoveredAreas && discoveredAreas.length > 0 && (
+                                        <div className="space-y-2.5 rounded-xl border border-[#EEDCC7] bg-[#FAF6F0] p-3.5">
+                                            <div className="flex items-center justify-between text-[12px] font-extrabold text-[#4A3222]">
+                                                <span>Ditemukan {discoveredAreas.length} area nyata:</span>
+                                                <button
+                                                    type="button"
+                                                    onClick={() => setDiscoveredAreas(null)}
+                                                    className="text-[#8E7663] hover:text-[#1A110B]"
+                                                >
+                                                    Tutup
+                                                </button>
                                             </div>
+
+                                            <div className="max-h-[180px] space-y-1.5 overflow-y-auto pr-1">
+                                                {discoveredAreas.map((area) => {
+                                                    const checked = selectedAreaNames.includes(area.name);
+                                                    return (
+                                                        <label
+                                                            key={area.name}
+                                                            className={`flex cursor-pointer items-center justify-between gap-2 rounded-lg border px-2.5 py-2 text-[12px] ${
+                                                                area.already_added
+                                                                    ? 'border-[#EFE6DC] bg-white/60 opacity-60'
+                                                                    : checked
+                                                                      ? 'border-[#8B5A2B] bg-white'
+                                                                      : 'border-[#E8DDD0] bg-white/80'
+                                                            }`}
+                                                        >
+                                                            <span className="flex min-w-0 items-center gap-2">
+                                                                <input
+                                                                    type="checkbox"
+                                                                    disabled={area.already_added}
+                                                                    checked={checked}
+                                                                    onChange={() => toggleDiscoveredArea(area.name)}
+                                                                    className="h-4 w-4 accent-[#8B5A2B]"
+                                                                />
+                                                                <span className="truncate font-bold text-[#1A110B]">
+                                                                    {area.name}
+                                                                </span>
+                                                            </span>
+                                                            <span className="shrink-0 text-[11.5px] font-bold text-[#7A6250] tabular-nums">
+                                                                {formatKm(area.distance_km)} ·{' '}
+                                                                <strong className="text-[#8B5A2B]">
+                                                                    {formatRupiah(area.suggested_fee)}
+                                                                </strong>
+                                                            </span>
+                                                        </label>
+                                                    );
+                                                })}
+                                            </div>
+
                                             <button
                                                 type="button"
-                                                onClick={handleDiscoverNearbyAreas}
-                                                disabled={discoverLoading}
-                                                className="compact-control inline-flex h-[38px] shrink-0 items-center justify-center gap-1.5 rounded-xl bg-[#8B5A2B] px-3.5 text-[12px] font-bold text-white shadow-2xs transition hover:bg-[#734821] disabled:opacity-50"
+                                                disabled={selectedAreaNames.length === 0 || savingBulkZones}
+                                                onClick={handleApplyDiscoveredAreas}
+                                                className="compact-control inline-flex h-[38px] w-full items-center justify-center gap-1.5 rounded-xl bg-[#15803D] px-4 text-[12.5px] font-extrabold text-white transition hover:bg-[#166534] disabled:opacity-45"
                                             >
-                                                {discoverLoading ? (
-                                                    <Loader2 className="h-3.5 w-3.5 animate-spin" aria-hidden="true" />
-                                                ) : (
-                                                    <Radar className="h-3.5 w-3.5" aria-hidden="true" />
-                                                )}
+                                                <Plus className="h-4 w-4" aria-hidden="true" />
                                                 <span>
-                                                    {discoverLoading ? 'Mendeteksi...' : 'Deteksi Area Sekitar'}
+                                                    {savingBulkZones
+                                                        ? 'Menambahkan...'
+                                                        : `Tambahkan ${selectedAreaNames.length} Area Terpilih`}
                                                 </span>
                                             </button>
                                         </div>
+                                    )}
 
-                                        {discoverError && (
-                                            <p className="mt-2.5 text-[11.5px] font-semibold text-[#B45309]">
-                                                {discoverError}
-                                            </p>
-                                        )}
-
-                                        {discoveredAreas && discoveredAreas.length > 0 && (
-                                            <div className="mt-3 space-y-2.5 border-t border-[#E5D7C6] pt-3">
-                                                <div className="flex items-center justify-between text-[11.5px] font-extrabold text-[#4A3222]">
-                                                    <span>Ditemukan {discoveredAreas.length} area nyata:</span>
-                                                    <button
-                                                        type="button"
-                                                        onClick={() => setDiscoveredAreas(null)}
-                                                        className="text-[#8E7663] hover:text-[#1A110B]"
-                                                    >
-                                                        Tutup
-                                                    </button>
-                                                </div>
-
-                                                <div className="max-h-[190px] space-y-1.5 overflow-y-auto pr-1">
-                                                    {discoveredAreas.map((area) => {
-                                                        const checked = selectedAreaNames.includes(area.name);
-                                                        return (
-                                                            <label
-                                                                key={area.name}
-                                                                className={`flex cursor-pointer items-center justify-between gap-2 rounded-lg border px-2.5 py-2 text-[12px] ${
-                                                                    area.already_added
-                                                                        ? 'border-[#EFE6DC] bg-white/60 opacity-60'
-                                                                        : checked
-                                                                          ? 'border-[#8B5A2B] bg-white'
-                                                                          : 'border-[#E8DDD0] bg-white/80'
-                                                                }`}
-                                                            >
-                                                                <span className="flex min-w-0 items-center gap-2">
-                                                                    <input
-                                                                        type="checkbox"
-                                                                        disabled={area.already_added}
-                                                                        checked={checked}
-                                                                        onChange={() =>
-                                                                            toggleDiscoveredArea(area.name)
-                                                                        }
-                                                                        className="h-4 w-4 accent-[#8B5A2B]"
-                                                                    />
-                                                                    <span className="truncate font-bold text-[#1A110B]">
-                                                                        {area.name}
-                                                                    </span>
-                                                                </span>
-                                                                <span className="shrink-0 text-[11.5px] font-bold text-[#7A6250] tabular-nums">
-                                                                    {formatKm(area.distance_km)} ·{' '}
-                                                                    <strong className="text-[#8B5A2B]">
-                                                                        {formatRupiah(area.suggested_fee)}
-                                                                    </strong>
-                                                                </span>
-                                                            </label>
-                                                        );
-                                                    })}
-                                                </div>
-
-                                                <button
-                                                    type="button"
-                                                    disabled={selectedAreaNames.length === 0 || savingBulkZones}
-                                                    onClick={handleApplyDiscoveredAreas}
-                                                    className="compact-control inline-flex h-[38px] w-full items-center justify-center gap-1.5 rounded-xl bg-[#15803D] px-4 text-[12.5px] font-extrabold text-white transition hover:bg-[#166534] disabled:opacity-45"
-                                                >
-                                                    <Plus className="h-4 w-4" aria-hidden="true" />
-                                                    <span>
-                                                        {savingBulkZones
-                                                            ? 'Menambahkan...'
-                                                            : `Tambahkan ${selectedAreaNames.length} Area Terpilih`}
-                                                    </span>
-                                                </button>
-                                            </div>
-                                        )}
-                                    </div>
-
-                                    {/* Form Tambah Zona Manual */}
-                                    <form onSubmit={handleAddZone} className="flex flex-col gap-2 sm:flex-row">
+                                    {/* Form Tambah Zona Manual Ringkas */}
+                                    <form
+                                        onSubmit={handleAddZone}
+                                        className="flex flex-col gap-2 rounded-xl border border-[#EFE6DC] bg-[#FCF9F5] p-2.5 sm:flex-row"
+                                    >
                                         <input
                                             type="text"
                                             value={zoneForm.data.name}
                                             onChange={(e) => zoneForm.setData('name', e.target.value)}
-                                            placeholder="Tambah area manual..."
-                                            className="h-[40px] flex-1 rounded-xl border border-[#DFD1C2] bg-[#FCF9F5] px-3 text-[12.5px] font-semibold text-[#1A110B] focus:border-[#8B5A2B] focus:bg-white focus:outline-none"
+                                            placeholder="Nama desa / kelurahan / perumahan..."
+                                            className="h-[38px] flex-1 rounded-lg border border-[#DFD1C2] bg-white px-3 text-[12.5px] font-semibold text-[#1A110B] focus:border-[#8B5A2B] focus:outline-none"
                                         />
                                         <input
                                             type="number"
@@ -1538,12 +1818,12 @@ export default function OnlineStoreIndex({
                                             value={zoneForm.data.fee}
                                             onChange={(e) => zoneForm.setData('fee', e.target.value)}
                                             placeholder="Ongkir (Rp)"
-                                            className="h-[40px] w-full rounded-xl border border-[#DFD1C2] bg-[#FCF9F5] px-3 text-[12.5px] font-bold text-[#1A110B] tabular-nums focus:border-[#8B5A2B] focus:bg-white focus:outline-none sm:w-[115px]"
+                                            className="h-[38px] w-full rounded-lg border border-[#DFD1C2] bg-white px-3 text-[12.5px] font-bold text-[#1A110B] tabular-nums focus:border-[#8B5A2B] focus:outline-none sm:w-[115px]"
                                         />
                                         <button
                                             type="submit"
                                             disabled={zoneForm.processing}
-                                            className="compact-control inline-flex h-[40px] shrink-0 items-center justify-center gap-1 rounded-xl border border-[#8B5A2B] bg-white px-3 text-[12px] font-extrabold text-[#8B5A2B] transition hover:bg-[#8B5A2B] hover:text-white"
+                                            className="compact-control inline-flex h-[38px] shrink-0 items-center justify-center gap-1 rounded-lg border border-[#8B5A2B] bg-white px-3.5 text-[12px] font-extrabold text-[#8B5A2B] transition hover:bg-[#8B5A2B] hover:text-white"
                                         >
                                             <Plus className="h-3.5 w-3.5" aria-hidden="true" />
                                             <span>Tambah</span>
@@ -1552,14 +1832,18 @@ export default function OnlineStoreIndex({
 
                                     {/* Daftar Zona Aktif dengan Tombol Edit & Hapus */}
                                     {zones.length === 0 ? (
-                                        <div className="flex flex-1 items-center justify-center rounded-xl border border-dashed border-[#DFD1C2] bg-[#FCF9F5] px-4 py-8 text-center text-[12.5px] text-[#7A6250]">
-                                            <div>
-                                                Belum ada zona pengantaran. Gunakan tombol{' '}
-                                                <strong>Deteksi Area Sekitar</strong> atau tambah manual di atas.
+                                        <div className="flex flex-1 flex-col items-center justify-center gap-1.5 rounded-xl border border-dashed border-[#DFD1C2] bg-[#FCF9F5]/60 px-5 py-8 text-center">
+                                            <MapPin className="h-5 w-5 text-[#B49A85]" aria-hidden="true" />
+                                            <div className="text-[13px] font-bold text-[#4A3222]">
+                                                Belum ada zona pengantaran
                                             </div>
+                                            <p className="max-w-[340px] text-[12px] text-[#7A6250]">
+                                                Klik <strong>Deteksi Area Sekitar</strong> di pojok kanan atas untuk
+                                                mengambil desa/kelurahan otomatis, atau tambahkan secara manual.
+                                            </p>
                                         </div>
                                     ) : (
-                                        <div className="max-h-[250px] divide-y divide-[#F0E7DC] overflow-y-auto rounded-xl border border-[#EFE6DC]">
+                                        <div className="max-h-[260px] flex-1 divide-y divide-[#F0E7DC] overflow-y-auto rounded-xl border border-[#EFE6DC]">
                                             {zones.map((zone) => {
                                                 const isEditingThis = editingZoneId === zone.id;
 
@@ -1652,270 +1936,6 @@ export default function OnlineStoreIndex({
                                 </div>
                             </section>
                         </div>
-
-                        {/* BARIS 2 (LEBAR PENUH 12/12): PETA SATELIT LOKASI ASLI KEDAI & RADIUS JANGKAUAN */}
-                        <section className="overflow-hidden rounded-2xl border border-[#E5D9CA] bg-white shadow-2xs">
-                            <div
-                                className={`flex flex-wrap items-center justify-between gap-3 border-b px-5 py-4 ${
-                                    editingLocation || !hasSavedCoords
-                                        ? 'border-[#E6CFAF] bg-[#FAF1E6]'
-                                        : 'border-[#EFE6DC] bg-[#FCF8F2]'
-                                }`}
-                            >
-                                <div>
-                                    <div className="flex flex-wrap items-center gap-2">
-                                        <h3 className="text-[15.5px] font-extrabold text-[#1A110B]">
-                                            Lokasi Asli Kedai di Peta Satelit &amp; Radius Jangkauan
-                                        </h3>
-                                        {hasSavedCoords && !editingLocation && (
-                                            <span className="rounded-full border border-[#EEDCC7] bg-white px-2.5 py-0.5 text-[11px] font-extrabold text-[#8B5A2B] tabular-nums">
-                                                Radius {formatKm(settings.delivery_max_radius_km)}
-                                            </span>
-                                        )}
-                                        {(editingLocation || !hasSavedCoords) && (
-                                            <span className="rounded-full bg-[#8B5A2B] px-2.5 py-0.5 text-[10.5px] font-extrabold text-white">
-                                                {hasSavedCoords ? 'Mode Edit Lokasi' : 'Belum Ditentukan'}
-                                            </span>
-                                        )}
-                                    </div>
-                                    <p className="mt-0.5 text-[12px] font-medium text-[#6E5644]">
-                                        Lihat posisi kedai melalui tampilan satelit, filter provinsi, cari desa/kelurahan,
-                                        atau atur radius jangkauan secara langsung
-                                    </p>
-                                </div>
-
-                                {!editingLocation && hasSavedCoords ? (
-                                    <button
-                                        type="button"
-                                        onClick={handleStartEditLocation}
-                                        className="compact-control inline-flex h-[38px] items-center gap-1.5 rounded-xl bg-[#8B5A2B] px-4 text-[12.5px] font-bold text-white shadow-2xs transition hover:bg-[#734821]"
-                                    >
-                                        <Pencil className="h-3.5 w-3.5" aria-hidden="true" />
-                                        <span>Ubah Lokasi &amp; Radius</span>
-                                    </button>
-                                ) : (
-                                    hasSavedCoords && (
-                                        <button
-                                            type="button"
-                                            onClick={handleCancelEditLocation}
-                                            className="compact-control inline-flex h-[36px] items-center gap-1 rounded-xl border border-[#DECBB6] bg-white px-3.5 text-[12px] font-bold text-[#5C4433] transition hover:bg-[#FCF9F5]"
-                                        >
-                                            <X className="h-3.5 w-3.5" aria-hidden="true" />
-                                            <span>Batal</span>
-                                        </button>
-                                    )
-                                )}
-                            </div>
-
-                            {!editingLocation && hasSavedCoords ? (
-                                <div className="p-5">
-                                    <LocationMapPicker
-                                        key="view-location-map"
-                                        layout="split"
-                                        defaultMapStyle="satellite"
-                                        latitude={settings.latitude}
-                                        longitude={settings.longitude}
-                                        radiusKm={settings.delivery_max_radius_km}
-                                        reverseEndpoint="/toko-online/alamat-koordinat"
-                                        readonly
-                                        heightClass="h-[320px]"
-                                        pinLabel="Lokasi Kedai"
-                                        extraControls={
-                                            <div className="space-y-3.5">
-                                                <div className="rounded-xl border border-[#EFE6DC] bg-[#FCF9F5] p-4">
-                                                    <div className="text-[11px] font-extrabold text-[#7A6250] uppercase">
-                                                        Ringkasan Jangkauan Pengantaran
-                                                    </div>
-                                                    <div className="mt-3 grid grid-cols-2 gap-3">
-                                                        <div className="rounded-lg border border-[#EFE6DC] bg-white p-3">
-                                                            <div className="text-[11px] font-bold text-[#7A6250]">
-                                                                Radius Aktif
-                                                            </div>
-                                                            <div className="mt-1 text-[16px] font-extrabold text-[#8B5A2B] tabular-nums">
-                                                                {formatKm(settings.delivery_max_radius_km)}
-                                                            </div>
-                                                        </div>
-                                                        <div className="rounded-lg border border-[#EFE6DC] bg-white p-3">
-                                                            <div className="text-[11px] font-bold text-[#7A6250]">
-                                                                Area Tersimpan
-                                                            </div>
-                                                            <div className="mt-1 text-[16px] font-extrabold text-[#1A110B] tabular-nums">
-                                                                {zones.length} area
-                                                            </div>
-                                                        </div>
-                                                    </div>
-
-                                                    <div className="mt-3 rounded-lg border border-[#EFE6DC] bg-white px-3 py-2.5 text-[12px] font-medium text-[#5C4433]">
-                                                        Mode ongkir aktif:{' '}
-                                                        <strong className="text-[#1A110B]">
-                                                            {DELIVERY_MODE_META[settings?.delivery_fee_mode]?.label ||
-                                                                'Tarif Tetap'}
-                                                        </strong>
-                                                        {settings?.delivery_fee_mode === 'distance' && (
-                                                            <span className="block pt-0.5 text-[11.5px] font-semibold text-[#7C4E23] tabular-nums">
-                                                                Dasar {formatRupiah(settings.delivery_base_fee)} +{' '}
-                                                                {formatRupiah(settings.delivery_per_km_fee)}/km
-                                                            </span>
-                                                        )}
-                                                    </div>
-                                                </div>
-
-                                                <div className="rounded-xl border border-[#EEDCC7] bg-[#FAF6F0] p-3.5 text-[12px] leading-relaxed text-[#5C4433]">
-                                                    Gunakan tombol <strong>Satelit</strong> atau <strong>Peta</strong> di
-                                                    pojok kanan atas peta untuk melihat kondisi bangunan dan jalan di
-                                                    sekitar kedai Anda.
-                                                </div>
-
-                                                <div className="flex flex-wrap gap-2">
-                                                    <button
-                                                        type="button"
-                                                        onClick={handleStartEditLocation}
-                                                        className="compact-control inline-flex h-[40px] flex-1 items-center justify-center gap-1.5 rounded-xl bg-[#8B5A2B] px-4 text-[12.5px] font-extrabold text-white shadow-2xs transition hover:bg-[#734821]"
-                                                    >
-                                                        <Pencil className="h-3.5 w-3.5" aria-hidden="true" />
-                                                        <span>Ubah Titik &amp; Radius</span>
-                                                    </button>
-                                                    <button
-                                                        type="button"
-                                                        onClick={handleDiscoverNearbyAreas}
-                                                        disabled={discoverLoading}
-                                                        className="compact-control inline-flex h-[40px] items-center justify-center gap-1.5 rounded-xl border border-[#8B5A2B] bg-white px-3.5 text-[12px] font-extrabold text-[#8B5A2B] transition hover:bg-[#FAF1E6] disabled:opacity-50"
-                                                    >
-                                                        {discoverLoading ? (
-                                                            <Loader2
-                                                                className="h-3.5 w-3.5 animate-spin"
-                                                                aria-hidden="true"
-                                                            />
-                                                        ) : (
-                                                            <Radar className="h-3.5 w-3.5" aria-hidden="true" />
-                                                        )}
-                                                        <span>Deteksi Area</span>
-                                                    </button>
-                                                </div>
-                                            </div>
-                                        }
-                                    />
-                                </div>
-                            ) : (
-                                <form onSubmit={handleSaveLocation} className="p-5">
-                                    <LocationMapPicker
-                                        key="edit-location-map"
-                                        layout="split"
-                                        defaultMapStyle="satellite"
-                                        latitude={locationForm.data.latitude}
-                                        longitude={locationForm.data.longitude}
-                                        radiusKm={locationForm.data.delivery_max_radius_km}
-                                        searchEndpoint="/toko-online/cari-lokasi"
-                                        reverseEndpoint="/toko-online/alamat-koordinat"
-                                        heightClass="h-[340px]"
-                                        pinLabel="Lokasi Kedai"
-                                        onChange={({ latitude, longitude }) => {
-                                            locationForm.setData((prev) => ({
-                                                ...prev,
-                                                latitude,
-                                                longitude,
-                                            }));
-                                        }}
-                                        extraControls={
-                                            <div className="space-y-3.5">
-                                                {locationForm.errors.latitude && (
-                                                    <p className="text-[12px] font-semibold text-[#B91C1C]">
-                                                        {locationForm.errors.latitude}
-                                                    </p>
-                                                )}
-
-                                                {/* Kontrol Radius Cepat & Bebas */}
-                                                <div className="space-y-2.5 rounded-xl border border-[#EFE6DC] bg-[#FCF9F5] p-3.5">
-                                                    <div className="flex flex-wrap items-center justify-between gap-2">
-                                                        <label
-                                                            htmlFor="map_max_radius"
-                                                            className="text-[12px] font-extrabold text-[#3C2B20]"
-                                                        >
-                                                            Radius Jangkauan Pengantaran
-                                                        </label>
-                                                        <div className="inline-flex items-center gap-1.5">
-                                                            <input
-                                                                id="map_max_radius"
-                                                                type="number"
-                                                                step="0.5"
-                                                                min="0.5"
-                                                                max="50"
-                                                                value={locationForm.data.delivery_max_radius_km}
-                                                                onChange={(e) =>
-                                                                    locationForm.setData(
-                                                                        'delivery_max_radius_km',
-                                                                        e.target.value,
-                                                                    )
-                                                                }
-                                                                className="h-[34px] w-[76px] rounded-lg border border-[#DFD1C2] bg-white px-2.5 text-right text-[12.5px] font-extrabold text-[#1A110B] tabular-nums focus:border-[#8B5A2B] focus:outline-none"
-                                                            />
-                                                            <span className="text-[12px] font-bold text-[#6E5644]">
-                                                                km
-                                                            </span>
-                                                        </div>
-                                                    </div>
-
-                                                    <div className="flex flex-wrap gap-1.5">
-                                                        {RADIUS_PRESETS.map((km) => {
-                                                            const selected =
-                                                                Number(locationForm.data.delivery_max_radius_km) ===
-                                                                km;
-                                                            return (
-                                                                <button
-                                                                    key={km}
-                                                                    type="button"
-                                                                    onClick={() =>
-                                                                        locationForm.setData(
-                                                                            'delivery_max_radius_km',
-                                                                            String(km),
-                                                                        )
-                                                                    }
-                                                                    className={`compact-control rounded-lg border px-2.5 py-1 text-[11.5px] font-bold tabular-nums transition ${
-                                                                        selected
-                                                                            ? 'border-[#8B5A2B] bg-[#8B5A2B] text-white'
-                                                                            : 'border-[#E5D9CA] bg-white text-[#5C4433] hover:border-[#C7A27E] hover:bg-[#FAF1E6]'
-                                                                    }`}
-                                                                >
-                                                                    {km} km
-                                                                </button>
-                                                            );
-                                                        })}
-                                                    </div>
-                                                </div>
-
-                                                <div className="flex items-center justify-end gap-2 pt-1">
-                                                    {hasSavedCoords && (
-                                                        <button
-                                                            type="button"
-                                                            onClick={handleCancelEditLocation}
-                                                            className="compact-control h-[42px] rounded-xl border border-[#DFD1C2] bg-white px-4 text-[12.5px] font-bold text-[#5C4433] transition hover:bg-[#FAF6F0]"
-                                                        >
-                                                            Batal
-                                                        </button>
-                                                    )}
-                                                    <button
-                                                        type="submit"
-                                                        disabled={
-                                                            locationForm.processing ||
-                                                            locationForm.data.latitude === '' ||
-                                                            locationForm.data.latitude === null
-                                                        }
-                                                        className="compact-control inline-flex h-[42px] flex-1 items-center justify-center gap-1.5 rounded-xl bg-[#8B5A2B] px-4 text-[12.5px] font-extrabold text-white shadow-2xs transition hover:bg-[#734821] disabled:cursor-not-allowed disabled:opacity-45"
-                                                    >
-                                                        <Save className="h-3.5 w-3.5" aria-hidden="true" />
-                                                        <span>
-                                                            {locationForm.processing
-                                                                ? 'Menyimpan...'
-                                                                : 'Simpan Lokasi & Radius'}
-                                                        </span>
-                                                    </button>
-                                                </div>
-                                            </div>
-                                        }
-                                    />
-                                </form>
-                            )}
-                        </section>
                     </div>
                 )}
             </div>
