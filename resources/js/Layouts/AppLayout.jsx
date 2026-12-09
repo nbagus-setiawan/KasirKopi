@@ -65,6 +65,7 @@ export default function AppLayout({
     const user = auth?.user;
     const outlet = auth?.outlet;
     const lowStockCount = auth?.low_stock_count || 0;
+    const hasOpenShift = Boolean(auth?.has_open_shift);
     const isOwner = user?.role === 'owner';
     const isKasir = user?.role === 'kasir';
 
@@ -147,9 +148,12 @@ export default function AppLayout({
                     {
                         key: 'shift',
                         label: 'Shift Kasir',
+                        href: '/shift',
                         featureName: 'Shift Kasir (Buka/Tutup & Selisih Kas)',
                         requiredPlan: 'starter',
-                        built: false,
+                        built: true,
+                        enforcePlanLock: true,
+                        liveDot: hasOpenShift,
                     },
                     {
                         key: 'kds',
@@ -272,7 +276,7 @@ export default function AppLayout({
                 ],
             },
         ],
-        [lowStockCount],
+        [lowStockCount, hasOpenShift],
     );
 
     const kasirGroups = useMemo(
@@ -287,9 +291,12 @@ export default function AppLayout({
                     {
                         key: 'shift',
                         label: 'Shift Kasir',
-                        featureName: 'Shift Kasir',
+                        href: '/shift',
+                        featureName: 'Shift Kasir (Buka/Tutup & Selisih Kas)',
                         requiredPlan: 'starter',
-                        built: false,
+                        built: true,
+                        enforcePlanLock: true,
+                        liveDot: hasOpenShift,
                     },
                     {
                         key: 'kds',
@@ -328,7 +335,7 @@ export default function AppLayout({
                 items: [{ key: 'bantuan', label: 'Pusat Bantuan', action: 'help', requiredPlan: 'pemula', built: true }],
             },
         ],
-        [],
+        [hasOpenShift],
     );
 
     const navGroups = isOwner ? ownerGroups : kasirGroups;
@@ -380,10 +387,10 @@ export default function AppLayout({
     };
 
     const isLockedByPlan = (item) => {
-        if (item.built) {
+        const neededRank = PLAN_RANK[item.requiredPlan] ?? 0;
+        if (item.built && !item.enforcePlanLock) {
             return false;
         }
-        const neededRank = PLAN_RANK[item.requiredPlan] ?? 0;
         return currentPlanRank < neededRank;
     };
 
@@ -647,7 +654,7 @@ export default function AppLayout({
                                                         }`}
                                                     >
                                                         <span className="truncate">{item.label}</span>
-                                                        {item.badgeCount > 0 && (
+                                                        {item.badgeCount > 0 ? (
                                                             <span
                                                                 className={`shrink-0 rounded-full px-1.5 py-0.5 text-[10.5px] font-extrabold tabular-nums ${
                                                                     active
@@ -657,6 +664,23 @@ export default function AppLayout({
                                                             >
                                                                 {item.badgeCount}
                                                             </span>
+                                                        ) : (
+                                                            item.liveDot && (
+                                                                <span
+                                                                    className={`inline-flex shrink-0 items-center gap-1 rounded-full px-1.5 py-0.5 text-[10px] font-extrabold ${
+                                                                        active
+                                                                            ? 'bg-white/20 text-white'
+                                                                            : 'bg-[#DCFCE7] text-[#15803D]'
+                                                                    }`}
+                                                                >
+                                                                    <span
+                                                                        className={`h-1.5 w-1.5 rounded-full ${
+                                                                            active ? 'bg-white' : 'bg-[#16A34A]'
+                                                                        }`}
+                                                                    />
+                                                                    <span>Aktif</span>
+                                                                </span>
+                                                            )
                                                         )}
                                                     </Link>
                                                 );

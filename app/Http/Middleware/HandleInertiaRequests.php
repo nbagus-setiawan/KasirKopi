@@ -2,6 +2,7 @@
 
 namespace App\Http\Middleware;
 
+use App\Models\CashierShift;
 use Illuminate\Http\Request;
 use Inertia\Middleware;
 
@@ -31,6 +32,15 @@ class HandleInertiaRequests extends Middleware
                 ->count();
         }
 
+        $hasOpenShift = false;
+        if ($user && $outlet && $outlet->hasPlanAtLeast('starter')) {
+            $hasOpenShift = CashierShift::query()
+                ->where('outlet_id', $outlet->id)
+                ->where('user_id', $user->id)
+                ->where('status', CashierShift::STATUS_OPEN)
+                ->exists();
+        }
+
         return [
             ...parent::share($request),
             'auth' => [
@@ -56,6 +66,7 @@ class HandleInertiaRequests extends Middleware
                     'subscription_plan' => $outlet->subscription_plan,
                 ] : null,
                 'low_stock_count' => $lowStockCount,
+                'has_open_shift' => $hasOpenShift,
             ],
             'flash' => [
                 'success' => fn () => $request->session()->get('success'),

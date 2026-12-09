@@ -69,6 +69,25 @@ class Outlet extends Model
         return $this->hasMany(Transaction::class);
     }
 
+    public function shifts(): HasMany
+    {
+        return $this->hasMany(CashierShift::class);
+    }
+
+    public function hasPlanAtLeast(string $requiredPlan): bool
+    {
+        $ranks = [
+            'pemula' => 0,
+            'starter' => 1,
+            'bisnis' => 2,
+        ];
+
+        $current = $ranks[strtolower((string) ($this->subscription_plan ?: 'pemula'))] ?? 0;
+        $needed = $ranks[strtolower($requiredPlan)] ?? 0;
+
+        return $current >= $needed;
+    }
+
     public function qrisImageUrl(): ?string
     {
         if (! $this->qris_image_path) {

@@ -9,6 +9,7 @@ use App\Http\Controllers\MenuManagementController;
 use App\Http\Controllers\OutletSettingController;
 use App\Http\Controllers\PosController;
 use App\Http\Controllers\ReportController;
+use App\Http\Controllers\ShiftController;
 use App\Http\Controllers\StockController;
 use App\Http\Controllers\SubscriptionPaymentController;
 use App\Http\Controllers\TransactionHistoryController;
@@ -56,6 +57,13 @@ Route::middleware('auth')->group(function () {
         Route::get('/struk/{transaction}', [PosController::class, 'receipt'])->name('receipt.show');
         Route::get('/riwayat', [TransactionHistoryController::class, 'index'])->name('transactions.index');
         Route::post('/riwayat/{transaction}/lunasi', [TransactionHistoryController::class, 'settleDebt'])->name('transactions.settle');
+
+        // Shift Kasir (Paket Starter & Bisnis)
+        Route::middleware('plan:starter')->group(function () {
+            Route::get('/shift', [ShiftController::class, 'index'])->name('shifts.index');
+            Route::post('/shift/buka', [ShiftController::class, 'open'])->name('shifts.open');
+            Route::post('/shift/{shift}/tutup', [ShiftController::class, 'close'])->name('shifts.close');
+        });
     });
 
     // Khusus Owner

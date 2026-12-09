@@ -2,6 +2,7 @@
 
 namespace App\Services;
 
+use App\Models\CashierShift;
 use App\Models\Menu;
 use App\Models\Outlet;
 use App\Models\OutletPaymentAccount;
@@ -199,10 +200,17 @@ class TransactionService
 
             $transactedAtUtc = now('UTC');
             $invoiceNumber = $this->generateInvoiceNumber($outlet, $transactedAtUtc);
+            $activeShiftId = CashierShift::query()
+                ->where('outlet_id', $outlet->id)
+                ->where('user_id', $cashier->id)
+                ->where('status', CashierShift::STATUS_OPEN)
+                ->latest('opened_at')
+                ->value('id');
 
             $transaction = Transaction::query()->create([
                 'outlet_id' => $outlet->id,
                 'cashier_id' => $cashier->id,
+                'shift_id' => $activeShiftId,
                 'invoice_number' => $invoiceNumber,
                 'transacted_at' => $transactedAtUtc,
                 'order_type' => $data['order_type'],
