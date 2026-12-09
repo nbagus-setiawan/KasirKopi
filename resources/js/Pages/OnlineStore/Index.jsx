@@ -864,11 +864,13 @@ export default function OnlineStoreIndex({
                     </section>
                 )}
 
-                {/* TAB 2: PENGATURAN TOKO ONLINE, LOKASI RADIUS & ZONA (KHUSUS OWNER) */}
+                {/* TAB 2: PENGATURAN TOKO ONLINE, DAFTAR ZONA & PETA SATELIT (2 BARIS SEIMBANG) */}
                 {isOwner && activeTab === 'settings' && (
-                    <div className="grid grid-cols-1 items-start gap-5 xl:grid-cols-12">
-                        {/* KOLOM KIRI (6/12): MODE RINGKASAN VS MODE UBAH PENGATURAN */}
-                        <section className="overflow-hidden rounded-2xl border border-[#E5D9CA] bg-white shadow-2xs xl:col-span-6">
+                    <div className="space-y-5">
+                        {/* BARIS 1: PENGATURAN TOKO (KIRI) & DAFTAR ZONA PENGANTARAN (KANAN) SEJAJAR */}
+                        <div className="grid grid-cols-1 items-stretch gap-5 xl:grid-cols-12">
+                            {/* KOLOM KIRI (6/12): MODE RINGKASAN VS MODE UBAH PENGATURAN */}
+                            <section className="flex flex-col overflow-hidden rounded-2xl border border-[#E5D9CA] bg-white shadow-2xs xl:col-span-6">
                             {/* Header Kartu dengan Tombol Ubah Pengaturan yang Tegas */}
                             <div
                                 className={`flex flex-wrap items-center justify-between gap-3 border-b px-5 py-4 ${
@@ -1396,415 +1398,524 @@ export default function OnlineStoreIndex({
                             )}
                         </section>
 
-                        {/* KOLOM KANAN (6/12): PETA LOKASI & RADIUS + DAFTAR ZONA (SEIMBANG TANPA RUANG KOSONG) */}
-                        <div className="space-y-5 xl:col-span-6">
-                            {/* KARTU 1: LOKASI ASLI KEDAI DI PETA & RADIUS JANGKAUAN */}
-                            <section className="overflow-hidden rounded-2xl border border-[#E5D9CA] bg-white shadow-2xs">
-                                <div
-                                    className={`flex flex-wrap items-center justify-between gap-3 border-b px-5 py-4 ${
-                                        editingLocation
-                                            ? 'border-[#E6CFAF] bg-[#FAF1E6]'
-                                            : 'border-[#EFE6DC] bg-[#FCF8F2]'
-                                    }`}
-                                >
+                            {/* KOLOM KANAN (6/12): DAFTAR ZONA / AREA PENGANTARAN + DETEKSI RADIUS OTOMATIS */}
+                            <section className="flex flex-col overflow-hidden rounded-2xl border border-[#E5D9CA] bg-white shadow-2xs xl:col-span-6">
+                                <div className="flex flex-wrap items-center justify-between gap-3 border-b border-[#EFE6DC] bg-[#FCF8F2] px-5 py-4">
                                     <div>
                                         <div className="flex items-center gap-2">
-                                            <h3 className="text-[15px] font-extrabold text-[#1A110B]">
-                                                Lokasi Asli Kedai &amp; Radius Jangkauan
+                                            <h3 className="text-[15.5px] font-extrabold text-[#1A110B]">
+                                                Daftar Zona / Area Pengantaran
                                             </h3>
-                                            {hasSavedCoords && !editingLocation && (
-                                                <span className="rounded-full border border-[#EEDCC7] bg-white px-2.5 py-0.5 text-[11px] font-extrabold text-[#8B5A2B] tabular-nums">
-                                                    Radius {formatKm(settings.delivery_max_radius_km)}
-                                                </span>
-                                            )}
+                                            <span className="rounded-full border border-[#EEDCC7] bg-white px-2.5 py-0.5 text-[11px] font-extrabold text-[#8B5A2B] tabular-nums">
+                                                {zones.length} area
+                                            </span>
                                         </div>
                                         <p className="mt-0.5 text-[12px] font-medium text-[#6E5644]">
-                                            Filter provinsi, cari desa/kelurahan, atau geser pin di peta
+                                            Ambil otomatis dari radius lokasi asli kedai atau tambah &amp; edit manual
                                         </p>
                                     </div>
-
-                                    {!editingLocation ? (
-                                        <button
-                                            type="button"
-                                            onClick={handleStartEditLocation}
-                                            className="compact-control inline-flex h-[36px] items-center gap-1.5 rounded-xl bg-[#8B5A2B] px-3.5 text-[12px] font-bold text-white shadow-2xs transition hover:bg-[#734821]"
-                                        >
-                                            <Pencil className="h-3.5 w-3.5" aria-hidden="true" />
-                                            <span>Ubah Lokasi</span>
-                                        </button>
-                                    ) : (
-                                        hasSavedCoords && (
-                                            <button
-                                                type="button"
-                                                onClick={handleCancelEditLocation}
-                                                className="compact-control inline-flex h-[34px] items-center gap-1 rounded-xl border border-[#DECBB6] bg-white px-3 text-[12px] font-bold text-[#5C4433] transition hover:bg-[#FCF9F5]"
-                                            >
-                                                <X className="h-3.5 w-3.5" aria-hidden="true" />
-                                                <span>Batal</span>
-                                            </button>
-                                        )
-                                    )}
                                 </div>
 
-                                {!editingLocation && hasSavedCoords ? (
-                                    <div className="p-5">
-                                        <LocationMapPicker
-                                            latitude={settings.latitude}
-                                            longitude={settings.longitude}
-                                            radiusKm={settings.delivery_max_radius_km}
-                                            reverseEndpoint="/toko-online/alamat-koordinat"
-                                            readonly
-                                            heightClass="h-[230px]"
-                                            pinLabel="Lokasi Kedai"
-                                        />
-                                    </div>
-                                ) : (
-                                    <form onSubmit={handleSaveLocation} className="space-y-4 p-5">
-                                        <LocationMapPicker
-                                            latitude={locationForm.data.latitude}
-                                            longitude={locationForm.data.longitude}
-                                            radiusKm={locationForm.data.delivery_max_radius_km}
-                                            searchEndpoint="/toko-online/cari-lokasi"
-                                            reverseEndpoint="/toko-online/alamat-koordinat"
-                                            heightClass="h-[240px]"
-                                            pinLabel="Lokasi Kedai"
-                                            onChange={({ latitude, longitude }) => {
-                                                locationForm.setData((prev) => ({
-                                                    ...prev,
-                                                    latitude,
-                                                    longitude,
-                                                }));
-                                            }}
-                                        />
+                                <div className="flex flex-1 flex-col space-y-4 p-5">
+                                    {/* Tombol Deteksi Area Sekitar Otomatis */}
+                                    <div className="rounded-xl border border-[#EEDCC7] bg-[#FAF6F0] p-3.5">
+                                        <div className="flex flex-col gap-2.5 sm:flex-row sm:items-center sm:justify-between">
+                                            <div className="text-[12px] font-semibold text-[#5C4433]">
+                                                Deteksi desa &amp; kelurahan nyata dalam radius{' '}
+                                                <strong className="text-[#8B5A2B] tabular-nums">
+                                                    {formatKm(
+                                                        editingLocation
+                                                            ? locationForm.data.delivery_max_radius_km
+                                                            : settings?.delivery_max_radius_km,
+                                                    )}
+                                                </strong>{' '}
+                                                dari titik kedai.
+                                            </div>
+                                            <button
+                                                type="button"
+                                                onClick={handleDiscoverNearbyAreas}
+                                                disabled={discoverLoading}
+                                                className="compact-control inline-flex h-[38px] shrink-0 items-center justify-center gap-1.5 rounded-xl bg-[#8B5A2B] px-3.5 text-[12px] font-bold text-white shadow-2xs transition hover:bg-[#734821] disabled:opacity-50"
+                                            >
+                                                {discoverLoading ? (
+                                                    <Loader2 className="h-3.5 w-3.5 animate-spin" aria-hidden="true" />
+                                                ) : (
+                                                    <Radar className="h-3.5 w-3.5" aria-hidden="true" />
+                                                )}
+                                                <span>
+                                                    {discoverLoading ? 'Mendeteksi...' : 'Deteksi Area Sekitar'}
+                                                </span>
+                                            </button>
+                                        </div>
 
-                                        {locationForm.errors.latitude && (
-                                            <p className="text-[12px] font-semibold text-[#B91C1C]">
-                                                {locationForm.errors.latitude}
+                                        {discoverError && (
+                                            <p className="mt-2.5 text-[11.5px] font-semibold text-[#B45309]">
+                                                {discoverError}
                                             </p>
                                         )}
 
-                                        {/* Kontrol Radius Cepat & Bebas */}
-                                        <div className="space-y-2 rounded-xl border border-[#EFE6DC] bg-[#FCF9F5] p-3.5">
-                                            <div className="flex flex-wrap items-center justify-between gap-2">
-                                                <label
-                                                    htmlFor="map_max_radius"
-                                                    className="text-[12px] font-extrabold text-[#3C2B20]"
-                                                >
-                                                    Radius Jangkauan Pengantaran
-                                                </label>
-                                                <div className="inline-flex items-center gap-1.5">
-                                                    <input
-                                                        id="map_max_radius"
-                                                        type="number"
-                                                        step="0.5"
-                                                        min="0.5"
-                                                        max="50"
-                                                        value={locationForm.data.delivery_max_radius_km}
-                                                        onChange={(e) =>
-                                                            locationForm.setData(
-                                                                'delivery_max_radius_km',
-                                                                e.target.value,
-                                                            )
-                                                        }
-                                                        className="h-[34px] w-[76px] rounded-lg border border-[#DFD1C2] bg-white px-2.5 text-right text-[12.5px] font-extrabold text-[#1A110B] tabular-nums focus:border-[#8B5A2B] focus:outline-none"
-                                                    />
-                                                    <span className="text-[12px] font-bold text-[#6E5644]">km</span>
+                                        {discoveredAreas && discoveredAreas.length > 0 && (
+                                            <div className="mt-3 space-y-2.5 border-t border-[#E5D7C6] pt-3">
+                                                <div className="flex items-center justify-between text-[11.5px] font-extrabold text-[#4A3222]">
+                                                    <span>Ditemukan {discoveredAreas.length} area nyata:</span>
+                                                    <button
+                                                        type="button"
+                                                        onClick={() => setDiscoveredAreas(null)}
+                                                        className="text-[#8E7663] hover:text-[#1A110B]"
+                                                    >
+                                                        Tutup
+                                                    </button>
                                                 </div>
-                                            </div>
 
-                                            <div className="flex flex-wrap gap-1.5">
-                                                {RADIUS_PRESETS.map((km) => {
-                                                    const selected =
-                                                        Number(locationForm.data.delivery_max_radius_km) === km;
-                                                    return (
-                                                        <button
-                                                            key={km}
-                                                            type="button"
-                                                            onClick={() =>
-                                                                locationForm.setData(
-                                                                    'delivery_max_radius_km',
-                                                                    String(km),
-                                                                )
-                                                            }
-                                                            className={`compact-control rounded-lg border px-2.5 py-1 text-[11.5px] font-bold tabular-nums transition ${
-                                                                selected
-                                                                    ? 'border-[#8B5A2B] bg-[#8B5A2B] text-white'
-                                                                    : 'border-[#E5D9CA] bg-white text-[#5C4433] hover:border-[#C7A27E] hover:bg-[#FAF1E6]'
-                                                            }`}
-                                                        >
-                                                            {km} km
-                                                        </button>
-                                                    );
-                                                })}
-                                            </div>
-                                        </div>
+                                                <div className="max-h-[190px] space-y-1.5 overflow-y-auto pr-1">
+                                                    {discoveredAreas.map((area) => {
+                                                        const checked = selectedAreaNames.includes(area.name);
+                                                        return (
+                                                            <label
+                                                                key={area.name}
+                                                                className={`flex cursor-pointer items-center justify-between gap-2 rounded-lg border px-2.5 py-2 text-[12px] ${
+                                                                    area.already_added
+                                                                        ? 'border-[#EFE6DC] bg-white/60 opacity-60'
+                                                                        : checked
+                                                                          ? 'border-[#8B5A2B] bg-white'
+                                                                          : 'border-[#E8DDD0] bg-white/80'
+                                                                }`}
+                                                            >
+                                                                <span className="flex min-w-0 items-center gap-2">
+                                                                    <input
+                                                                        type="checkbox"
+                                                                        disabled={area.already_added}
+                                                                        checked={checked}
+                                                                        onChange={() =>
+                                                                            toggleDiscoveredArea(area.name)
+                                                                        }
+                                                                        className="h-4 w-4 accent-[#8B5A2B]"
+                                                                    />
+                                                                    <span className="truncate font-bold text-[#1A110B]">
+                                                                        {area.name}
+                                                                    </span>
+                                                                </span>
+                                                                <span className="shrink-0 text-[11.5px] font-bold text-[#7A6250] tabular-nums">
+                                                                    {formatKm(area.distance_km)} ·{' '}
+                                                                    <strong className="text-[#8B5A2B]">
+                                                                        {formatRupiah(area.suggested_fee)}
+                                                                    </strong>
+                                                                </span>
+                                                            </label>
+                                                        );
+                                                    })}
+                                                </div>
 
-                                        <div className="flex items-center justify-end gap-2">
-                                            {hasSavedCoords && (
                                                 <button
                                                     type="button"
-                                                    onClick={handleCancelEditLocation}
-                                                    className="compact-control h-[40px] rounded-xl border border-[#DFD1C2] bg-white px-4 text-[12.5px] font-bold text-[#5C4433] transition hover:bg-[#FAF6F0]"
+                                                    disabled={selectedAreaNames.length === 0 || savingBulkZones}
+                                                    onClick={handleApplyDiscoveredAreas}
+                                                    className="compact-control inline-flex h-[38px] w-full items-center justify-center gap-1.5 rounded-xl bg-[#15803D] px-4 text-[12.5px] font-extrabold text-white transition hover:bg-[#166534] disabled:opacity-45"
                                                 >
-                                                    Batal
+                                                    <Plus className="h-4 w-4" aria-hidden="true" />
+                                                    <span>
+                                                        {savingBulkZones
+                                                            ? 'Menambahkan...'
+                                                            : `Tambahkan ${selectedAreaNames.length} Area Terpilih`}
+                                                    </span>
                                                 </button>
-                                            )}
-                                            <button
-                                                type="submit"
-                                                disabled={
-                                                    locationForm.processing ||
-                                                    locationForm.data.latitude === '' ||
-                                                    locationForm.data.latitude === null
-                                                }
-                                                className="compact-control inline-flex h-[40px] items-center gap-1.5 rounded-xl bg-[#8B5A2B] px-4 text-[12.5px] font-extrabold text-white shadow-2xs transition hover:bg-[#734821] disabled:cursor-not-allowed disabled:opacity-45"
-                                            >
-                                                <Save className="h-3.5 w-3.5" aria-hidden="true" />
-                                                <span>
-                                                    {locationForm.processing
-                                                        ? 'Menyimpan...'
-                                                        : 'Simpan Lokasi & Radius'}
-                                                </span>
-                                            </button>
-                                        </div>
-                                    </form>
-                                )}
-                            </section>
-
-                            {/* KARTU 2: DAFTAR ZONA / AREA PENGANTARAN + DETEKSI RADIUS OTOMATIS */}
-                            <section className="space-y-4 rounded-2xl border border-[#E5D9CA] bg-white p-5 shadow-2xs">
-                                <div className="flex flex-wrap items-start justify-between gap-2">
-                                    <div>
-                                        <h3 className="text-[15px] font-extrabold text-[#1A110B]">
-                                            Daftar Zona / Area Pengantaran
-                                        </h3>
-                                        <p className="mt-0.5 text-[12px] text-[#7A6250]">
-                                            Ambil otomatis dari radius lokasi asli kedai atau tambah &amp; edit manual.
-                                        </p>
-                                    </div>
-                                </div>
-
-                                {/* Tombol Deteksi Area Sekitar Otomatis */}
-                                <div className="rounded-xl border border-[#EEDCC7] bg-[#FAF6F0] p-3.5">
-                                    <div className="flex flex-col gap-2.5 sm:flex-row sm:items-center sm:justify-between">
-                                        <div className="text-[12px] font-semibold text-[#5C4433]">
-                                            Deteksi desa &amp; kelurahan nyata dalam radius{' '}
-                                            <strong className="text-[#8B5A2B] tabular-nums">
-                                                {formatKm(
-                                                    editingLocation
-                                                        ? locationForm.data.delivery_max_radius_km
-                                                        : settings?.delivery_max_radius_km,
-                                                )}
-                                            </strong>{' '}
-                                            dari titik kedai.
-                                        </div>
-                                    <button
-                                        type="button"
-                                        onClick={handleDiscoverNearbyAreas}
-                                        disabled={discoverLoading}
-                                        className="compact-control inline-flex h-[38px] shrink-0 items-center justify-center gap-1.5 rounded-xl bg-[#8B5A2B] px-3.5 text-[12px] font-bold text-white shadow-2xs transition hover:bg-[#734821] disabled:opacity-50"
-                                    >
-                                        {discoverLoading ? (
-                                            <Loader2 className="h-3.5 w-3.5 animate-spin" aria-hidden="true" />
-                                        ) : (
-                                            <Radar className="h-3.5 w-3.5" aria-hidden="true" />
+                                            </div>
                                         )}
-                                        <span>{discoverLoading ? 'Mendeteksi...' : 'Deteksi Area Sekitar'}</span>
-                                    </button>
-                                </div>
+                                    </div>
 
-                                {discoverError && (
-                                    <p className="mt-2.5 text-[11.5px] font-semibold text-[#B45309]">{discoverError}</p>
-                                )}
+                                    {/* Form Tambah Zona Manual */}
+                                    <form onSubmit={handleAddZone} className="flex flex-col gap-2 sm:flex-row">
+                                        <input
+                                            type="text"
+                                            value={zoneForm.data.name}
+                                            onChange={(e) => zoneForm.setData('name', e.target.value)}
+                                            placeholder="Tambah area manual..."
+                                            className="h-[40px] flex-1 rounded-xl border border-[#DFD1C2] bg-[#FCF9F5] px-3 text-[12.5px] font-semibold text-[#1A110B] focus:border-[#8B5A2B] focus:bg-white focus:outline-none"
+                                        />
+                                        <input
+                                            type="number"
+                                            min="0"
+                                            value={zoneForm.data.fee}
+                                            onChange={(e) => zoneForm.setData('fee', e.target.value)}
+                                            placeholder="Ongkir (Rp)"
+                                            className="h-[40px] w-full rounded-xl border border-[#DFD1C2] bg-[#FCF9F5] px-3 text-[12.5px] font-bold text-[#1A110B] tabular-nums focus:border-[#8B5A2B] focus:bg-white focus:outline-none sm:w-[115px]"
+                                        />
+                                        <button
+                                            type="submit"
+                                            disabled={zoneForm.processing}
+                                            className="compact-control inline-flex h-[40px] shrink-0 items-center justify-center gap-1 rounded-xl border border-[#8B5A2B] bg-white px-3 text-[12px] font-extrabold text-[#8B5A2B] transition hover:bg-[#8B5A2B] hover:text-white"
+                                        >
+                                            <Plus className="h-3.5 w-3.5" aria-hidden="true" />
+                                            <span>Tambah</span>
+                                        </button>
+                                    </form>
 
-                                {discoveredAreas && discoveredAreas.length > 0 && (
-                                    <div className="mt-3 space-y-2.5 border-t border-[#E5D7C6] pt-3">
-                                        <div className="flex items-center justify-between text-[11.5px] font-extrabold text-[#4A3222]">
-                                            <span>Ditemukan {discoveredAreas.length} area nyata:</span>
-                                            <button
-                                                type="button"
-                                                onClick={() => setDiscoveredAreas(null)}
-                                                className="text-[#8E7663] hover:text-[#1A110B]"
-                                            >
-                                                Tutup
-                                            </button>
+                                    {/* Daftar Zona Aktif dengan Tombol Edit & Hapus */}
+                                    {zones.length === 0 ? (
+                                        <div className="flex flex-1 items-center justify-center rounded-xl border border-dashed border-[#DFD1C2] bg-[#FCF9F5] px-4 py-8 text-center text-[12.5px] text-[#7A6250]">
+                                            <div>
+                                                Belum ada zona pengantaran. Gunakan tombol{' '}
+                                                <strong>Deteksi Area Sekitar</strong> atau tambah manual di atas.
+                                            </div>
                                         </div>
+                                    ) : (
+                                        <div className="max-h-[250px] divide-y divide-[#F0E7DC] overflow-y-auto rounded-xl border border-[#EFE6DC]">
+                                            {zones.map((zone) => {
+                                                const isEditingThis = editingZoneId === zone.id;
 
-                                        <div className="max-h-[210px] space-y-1.5 overflow-y-auto pr-1">
-                                            {discoveredAreas.map((area) => {
-                                                const checked = selectedAreaNames.includes(area.name);
-                                                return (
-                                                    <label
-                                                        key={area.name}
-                                                        className={`flex cursor-pointer items-center justify-between gap-2 rounded-lg border px-2.5 py-2 text-[12px] ${
-                                                            area.already_added
-                                                                ? 'border-[#EFE6DC] bg-white/60 opacity-60'
-                                                                : checked
-                                                                  ? 'border-[#8B5A2B] bg-white'
-                                                                  : 'border-[#E8DDD0] bg-white/80'
-                                                        }`}
-                                                    >
-                                                        <span className="flex min-w-0 items-center gap-2">
+                                                if (isEditingThis) {
+                                                    return (
+                                                        <form
+                                                            key={zone.id}
+                                                            onSubmit={(e) => handleSaveEditZone(e, zone.id)}
+                                                            className="flex flex-wrap items-center gap-2 bg-[#FAF6F0] p-3"
+                                                        >
                                                             <input
-                                                                type="checkbox"
-                                                                disabled={area.already_added}
-                                                                checked={checked}
-                                                                onChange={() => toggleDiscoveredArea(area.name)}
-                                                                className="h-4 w-4 accent-[#8B5A2B]"
+                                                                type="text"
+                                                                value={editZoneForm.data.name}
+                                                                onChange={(e) =>
+                                                                    editZoneForm.setData('name', e.target.value)
+                                                                }
+                                                                className="h-[36px] min-w-[120px] flex-1 rounded-lg border border-[#C7A27E] bg-white px-2.5 text-[12.5px] font-bold text-[#1A110B] focus:outline-none"
                                                             />
-                                                            <span className="truncate font-bold text-[#1A110B]">
-                                                                {area.name}
+                                                            <input
+                                                                type="number"
+                                                                min="0"
+                                                                value={editZoneForm.data.fee}
+                                                                onChange={(e) =>
+                                                                    editZoneForm.setData('fee', e.target.value)
+                                                                }
+                                                                className="h-[36px] w-[100px] rounded-lg border border-[#C7A27E] bg-white px-2.5 text-right text-[12.5px] font-bold text-[#1A110B] tabular-nums focus:outline-none"
+                                                            />
+                                                            <button
+                                                                type="submit"
+                                                                disabled={editZoneForm.processing}
+                                                                className="compact-control inline-flex h-[36px] items-center rounded-lg bg-[#8B5A2B] px-3 text-[12px] font-bold text-white"
+                                                            >
+                                                                Simpan
+                                                            </button>
+                                                            <button
+                                                                type="button"
+                                                                onClick={() => setEditingZoneId(null)}
+                                                                className="compact-control inline-flex h-[36px] items-center rounded-lg border border-[#DFD1C2] bg-white px-2.5 text-[12px] font-bold text-[#5C4433]"
+                                                            >
+                                                                Batal
+                                                            </button>
+                                                        </form>
+                                                    );
+                                                }
+
+                                                return (
+                                                    <div
+                                                        key={zone.id}
+                                                        className="flex items-center justify-between gap-2 px-3.5 py-2.5 text-[13px] transition hover:bg-[#FCF9F5]"
+                                                    >
+                                                        <div className="min-w-0">
+                                                            <div className="truncate font-bold text-[#1A110B]">
+                                                                {zone.name}
+                                                            </div>
+                                                            {zone.distance_km != null && (
+                                                                <div className="text-[11px] font-semibold text-[#7A6250] tabular-nums">
+                                                                    Sekitar {formatKm(zone.distance_km)} dari kedai
+                                                                </div>
+                                                            )}
+                                                        </div>
+
+                                                        <div className="flex shrink-0 items-center gap-1.5">
+                                                            <span className="mr-1 font-extrabold text-[#8B5A2B] tabular-nums">
+                                                                {formatRupiah(zone.fee)}
                                                             </span>
-                                                        </span>
-                                                        <span className="shrink-0 text-[11.5px] font-bold text-[#7A6250] tabular-nums">
-                                                            {formatKm(area.distance_km)} ·{' '}
-                                                            <strong className="text-[#8B5A2B]">
-                                                                {formatRupiah(area.suggested_fee)}
-                                                            </strong>
-                                                        </span>
-                                                    </label>
+                                                            <button
+                                                                type="button"
+                                                                onClick={() => startEditZone(zone)}
+                                                                title="Ubah zona"
+                                                                aria-label={`Ubah zona ${zone.name}`}
+                                                                className="compact-control flex h-8 w-8 items-center justify-center rounded-lg text-[#7A6250] transition hover:bg-[#FAF1E6] hover:text-[#8B5A2B]"
+                                                            >
+                                                                <Pencil className="h-3.5 w-3.5" aria-hidden="true" />
+                                                            </button>
+                                                            <button
+                                                                type="button"
+                                                                onClick={() => handleDeleteZone(zone)}
+                                                                title="Hapus zona"
+                                                                aria-label={`Hapus zona ${zone.name}`}
+                                                                className="compact-control flex h-8 w-8 items-center justify-center rounded-lg text-[#9A8170] transition hover:bg-[#FEF2F2] hover:text-[#B91C1C]"
+                                                            >
+                                                                <Trash2 className="h-3.5 w-3.5" aria-hidden="true" />
+                                                            </button>
+                                                        </div>
+                                                    </div>
                                                 );
                                             })}
                                         </div>
+                                    )}
+                                </div>
+                            </section>
+                        </div>
 
+                        {/* BARIS 2 (LEBAR PENUH 12/12): PETA SATELIT LOKASI ASLI KEDAI & RADIUS JANGKAUAN */}
+                        <section className="overflow-hidden rounded-2xl border border-[#E5D9CA] bg-white shadow-2xs">
+                            <div
+                                className={`flex flex-wrap items-center justify-between gap-3 border-b px-5 py-4 ${
+                                    editingLocation || !hasSavedCoords
+                                        ? 'border-[#E6CFAF] bg-[#FAF1E6]'
+                                        : 'border-[#EFE6DC] bg-[#FCF8F2]'
+                                }`}
+                            >
+                                <div>
+                                    <div className="flex flex-wrap items-center gap-2">
+                                        <h3 className="text-[15.5px] font-extrabold text-[#1A110B]">
+                                            Lokasi Asli Kedai di Peta Satelit &amp; Radius Jangkauan
+                                        </h3>
+                                        {hasSavedCoords && !editingLocation && (
+                                            <span className="rounded-full border border-[#EEDCC7] bg-white px-2.5 py-0.5 text-[11px] font-extrabold text-[#8B5A2B] tabular-nums">
+                                                Radius {formatKm(settings.delivery_max_radius_km)}
+                                            </span>
+                                        )}
+                                        {(editingLocation || !hasSavedCoords) && (
+                                            <span className="rounded-full bg-[#8B5A2B] px-2.5 py-0.5 text-[10.5px] font-extrabold text-white">
+                                                {hasSavedCoords ? 'Mode Edit Lokasi' : 'Belum Ditentukan'}
+                                            </span>
+                                        )}
+                                    </div>
+                                    <p className="mt-0.5 text-[12px] font-medium text-[#6E5644]">
+                                        Lihat posisi kedai melalui tampilan satelit, filter provinsi, cari desa/kelurahan,
+                                        atau atur radius jangkauan secara langsung
+                                    </p>
+                                </div>
+
+                                {!editingLocation && hasSavedCoords ? (
+                                    <button
+                                        type="button"
+                                        onClick={handleStartEditLocation}
+                                        className="compact-control inline-flex h-[38px] items-center gap-1.5 rounded-xl bg-[#8B5A2B] px-4 text-[12.5px] font-bold text-white shadow-2xs transition hover:bg-[#734821]"
+                                    >
+                                        <Pencil className="h-3.5 w-3.5" aria-hidden="true" />
+                                        <span>Ubah Lokasi &amp; Radius</span>
+                                    </button>
+                                ) : (
+                                    hasSavedCoords && (
                                         <button
                                             type="button"
-                                            disabled={selectedAreaNames.length === 0 || savingBulkZones}
-                                            onClick={handleApplyDiscoveredAreas}
-                                            className="compact-control inline-flex h-[38px] w-full items-center justify-center gap-1.5 rounded-xl bg-[#15803D] px-4 text-[12.5px] font-extrabold text-white transition hover:bg-[#166534] disabled:opacity-45"
+                                            onClick={handleCancelEditLocation}
+                                            className="compact-control inline-flex h-[36px] items-center gap-1 rounded-xl border border-[#DECBB6] bg-white px-3.5 text-[12px] font-bold text-[#5C4433] transition hover:bg-[#FCF9F5]"
                                         >
-                                            <Plus className="h-4 w-4" aria-hidden="true" />
-                                            <span>
-                                                {savingBulkZones
-                                                    ? 'Menambahkan...'
-                                                    : `Tambahkan ${selectedAreaNames.length} Area Terpilih`}
-                                            </span>
+                                            <X className="h-3.5 w-3.5" aria-hidden="true" />
+                                            <span>Batal</span>
                                         </button>
-                                    </div>
+                                    )
                                 )}
                             </div>
 
-                            {/* Form Tambah Zona Manual */}
-                            <form onSubmit={handleAddZone} className="flex flex-col gap-2 sm:flex-row">
-                                <input
-                                    type="text"
-                                    value={zoneForm.data.name}
-                                    onChange={(e) => zoneForm.setData('name', e.target.value)}
-                                    placeholder="Tambah area manual..."
-                                    className="h-[40px] flex-1 rounded-xl border border-[#DFD1C2] bg-[#FCF9F5] px-3 text-[12.5px] font-semibold text-[#1A110B] focus:border-[#8B5A2B] focus:bg-white focus:outline-none"
-                                />
-                                <input
-                                    type="number"
-                                    min="0"
-                                    value={zoneForm.data.fee}
-                                    onChange={(e) => zoneForm.setData('fee', e.target.value)}
-                                    placeholder="Ongkir (Rp)"
-                                    className="h-[40px] w-full rounded-xl border border-[#DFD1C2] bg-[#FCF9F5] px-3 text-[12.5px] font-bold text-[#1A110B] tabular-nums focus:border-[#8B5A2B] focus:bg-white focus:outline-none sm:w-[115px]"
-                                />
-                                <button
-                                    type="submit"
-                                    disabled={zoneForm.processing}
-                                    className="compact-control inline-flex h-[40px] shrink-0 items-center justify-center gap-1 rounded-xl border border-[#8B5A2B] bg-white px-3 text-[12px] font-extrabold text-[#8B5A2B] transition hover:bg-[#8B5A2B] hover:text-white"
-                                >
-                                    <Plus className="h-3.5 w-3.5" aria-hidden="true" />
-                                    <span>Tambah</span>
-                                </button>
-                            </form>
-
-                            {/* Daftar Zona Aktif dengan Tombol Edit & Hapus */}
-                            {zones.length === 0 ? (
-                                <div className="rounded-xl border border-dashed border-[#DFD1C2] bg-[#FCF9F5] px-4 py-6 text-center text-[12.5px] text-[#7A6250]">
-                                    Belum ada zona pengantaran. Gunakan tombol <strong>Deteksi Area Sekitar</strong>{' '}
-                                    atau tambah manual di atas.
-                                </div>
-                            ) : (
-                                <div className="divide-y divide-[#F0E7DC] rounded-xl border border-[#EFE6DC]">
-                                    {zones.map((zone) => {
-                                        const isEditingThis = editingZoneId === zone.id;
-
-                                        if (isEditingThis) {
-                                            return (
-                                                <form
-                                                    key={zone.id}
-                                                    onSubmit={(e) => handleSaveEditZone(e, zone.id)}
-                                                    className="flex flex-wrap items-center gap-2 bg-[#FAF6F0] p-3"
-                                                >
-                                                    <input
-                                                        type="text"
-                                                        value={editZoneForm.data.name}
-                                                        onChange={(e) => editZoneForm.setData('name', e.target.value)}
-                                                        className="h-[36px] min-w-[120px] flex-1 rounded-lg border border-[#C7A27E] bg-white px-2.5 text-[12.5px] font-bold text-[#1A110B] focus:outline-none"
-                                                    />
-                                                    <input
-                                                        type="number"
-                                                        min="0"
-                                                        value={editZoneForm.data.fee}
-                                                        onChange={(e) => editZoneForm.setData('fee', e.target.value)}
-                                                        className="h-[36px] w-[100px] rounded-lg border border-[#C7A27E] bg-white px-2.5 text-right text-[12.5px] font-bold text-[#1A110B] tabular-nums focus:outline-none"
-                                                    />
-                                                    <button
-                                                        type="submit"
-                                                        disabled={editZoneForm.processing}
-                                                        className="compact-control inline-flex h-[36px] items-center rounded-lg bg-[#8B5A2B] px-3 text-[12px] font-bold text-white"
-                                                    >
-                                                        Simpan
-                                                    </button>
-                                                    <button
-                                                        type="button"
-                                                        onClick={() => setEditingZoneId(null)}
-                                                        className="compact-control inline-flex h-[36px] items-center rounded-lg border border-[#DFD1C2] bg-white px-2.5 text-[12px] font-bold text-[#5C4433]"
-                                                    >
-                                                        Batal
-                                                    </button>
-                                                </form>
-                                            );
-                                        }
-
-                                        return (
-                                            <div
-                                                key={zone.id}
-                                                className="flex items-center justify-between gap-2 px-3.5 py-2.5 text-[13px] transition hover:bg-[#FCF9F5]"
-                                            >
-                                                <div className="min-w-0">
-                                                    <div className="truncate font-bold text-[#1A110B]">
-                                                        {zone.name}
+                            {!editingLocation && hasSavedCoords ? (
+                                <div className="p-5">
+                                    <LocationMapPicker
+                                        key="view-location-map"
+                                        layout="split"
+                                        defaultMapStyle="satellite"
+                                        latitude={settings.latitude}
+                                        longitude={settings.longitude}
+                                        radiusKm={settings.delivery_max_radius_km}
+                                        reverseEndpoint="/toko-online/alamat-koordinat"
+                                        readonly
+                                        heightClass="h-[320px]"
+                                        pinLabel="Lokasi Kedai"
+                                        extraControls={
+                                            <div className="space-y-3.5">
+                                                <div className="rounded-xl border border-[#EFE6DC] bg-[#FCF9F5] p-4">
+                                                    <div className="text-[11px] font-extrabold text-[#7A6250] uppercase">
+                                                        Ringkasan Jangkauan Pengantaran
                                                     </div>
-                                                    {zone.distance_km != null && (
-                                                        <div className="text-[11px] font-semibold text-[#7A6250] tabular-nums">
-                                                            Sekitar {formatKm(zone.distance_km)} dari kedai
+                                                    <div className="mt-3 grid grid-cols-2 gap-3">
+                                                        <div className="rounded-lg border border-[#EFE6DC] bg-white p-3">
+                                                            <div className="text-[11px] font-bold text-[#7A6250]">
+                                                                Radius Aktif
+                                                            </div>
+                                                            <div className="mt-1 text-[16px] font-extrabold text-[#8B5A2B] tabular-nums">
+                                                                {formatKm(settings.delivery_max_radius_km)}
+                                                            </div>
                                                         </div>
-                                                    )}
+                                                        <div className="rounded-lg border border-[#EFE6DC] bg-white p-3">
+                                                            <div className="text-[11px] font-bold text-[#7A6250]">
+                                                                Area Tersimpan
+                                                            </div>
+                                                            <div className="mt-1 text-[16px] font-extrabold text-[#1A110B] tabular-nums">
+                                                                {zones.length} area
+                                                            </div>
+                                                        </div>
+                                                    </div>
+
+                                                    <div className="mt-3 rounded-lg border border-[#EFE6DC] bg-white px-3 py-2.5 text-[12px] font-medium text-[#5C4433]">
+                                                        Mode ongkir aktif:{' '}
+                                                        <strong className="text-[#1A110B]">
+                                                            {DELIVERY_MODE_META[settings?.delivery_fee_mode]?.label ||
+                                                                'Tarif Tetap'}
+                                                        </strong>
+                                                        {settings?.delivery_fee_mode === 'distance' && (
+                                                            <span className="block pt-0.5 text-[11.5px] font-semibold text-[#7C4E23] tabular-nums">
+                                                                Dasar {formatRupiah(settings.delivery_base_fee)} +{' '}
+                                                                {formatRupiah(settings.delivery_per_km_fee)}/km
+                                                            </span>
+                                                        )}
+                                                    </div>
                                                 </div>
 
-                                                <div className="flex shrink-0 items-center gap-1.5">
-                                                    <span className="mr-1 font-extrabold text-[#8B5A2B] tabular-nums">
-                                                        {formatRupiah(zone.fee)}
-                                                    </span>
+                                                <div className="rounded-xl border border-[#EEDCC7] bg-[#FAF6F0] p-3.5 text-[12px] leading-relaxed text-[#5C4433]">
+                                                    Gunakan tombol <strong>Satelit</strong> atau <strong>Peta</strong> di
+                                                    pojok kanan atas peta untuk melihat kondisi bangunan dan jalan di
+                                                    sekitar kedai Anda.
+                                                </div>
+
+                                                <div className="flex flex-wrap gap-2">
                                                     <button
                                                         type="button"
-                                                        onClick={() => startEditZone(zone)}
-                                                        title="Ubah zona"
-                                                        aria-label={`Ubah zona ${zone.name}`}
-                                                        className="compact-control flex h-8 w-8 items-center justify-center rounded-lg text-[#7A6250] transition hover:bg-[#FAF1E6] hover:text-[#8B5A2B]"
+                                                        onClick={handleStartEditLocation}
+                                                        className="compact-control inline-flex h-[40px] flex-1 items-center justify-center gap-1.5 rounded-xl bg-[#8B5A2B] px-4 text-[12.5px] font-extrabold text-white shadow-2xs transition hover:bg-[#734821]"
                                                     >
                                                         <Pencil className="h-3.5 w-3.5" aria-hidden="true" />
+                                                        <span>Ubah Titik &amp; Radius</span>
                                                     </button>
                                                     <button
                                                         type="button"
-                                                        onClick={() => handleDeleteZone(zone)}
-                                                        title="Hapus zona"
-                                                        aria-label={`Hapus zona ${zone.name}`}
-                                                        className="compact-control flex h-8 w-8 items-center justify-center rounded-lg text-[#9A8170] transition hover:bg-[#FEF2F2] hover:text-[#B91C1C]"
+                                                        onClick={handleDiscoverNearbyAreas}
+                                                        disabled={discoverLoading}
+                                                        className="compact-control inline-flex h-[40px] items-center justify-center gap-1.5 rounded-xl border border-[#8B5A2B] bg-white px-3.5 text-[12px] font-extrabold text-[#8B5A2B] transition hover:bg-[#FAF1E6] disabled:opacity-50"
                                                     >
-                                                        <Trash2 className="h-3.5 w-3.5" aria-hidden="true" />
+                                                        {discoverLoading ? (
+                                                            <Loader2
+                                                                className="h-3.5 w-3.5 animate-spin"
+                                                                aria-hidden="true"
+                                                            />
+                                                        ) : (
+                                                            <Radar className="h-3.5 w-3.5" aria-hidden="true" />
+                                                        )}
+                                                        <span>Deteksi Area</span>
                                                     </button>
                                                 </div>
                                             </div>
-                                        );
-                                    })}
+                                        }
+                                    />
                                 </div>
+                            ) : (
+                                <form onSubmit={handleSaveLocation} className="p-5">
+                                    <LocationMapPicker
+                                        key="edit-location-map"
+                                        layout="split"
+                                        defaultMapStyle="satellite"
+                                        latitude={locationForm.data.latitude}
+                                        longitude={locationForm.data.longitude}
+                                        radiusKm={locationForm.data.delivery_max_radius_km}
+                                        searchEndpoint="/toko-online/cari-lokasi"
+                                        reverseEndpoint="/toko-online/alamat-koordinat"
+                                        heightClass="h-[340px]"
+                                        pinLabel="Lokasi Kedai"
+                                        onChange={({ latitude, longitude }) => {
+                                            locationForm.setData((prev) => ({
+                                                ...prev,
+                                                latitude,
+                                                longitude,
+                                            }));
+                                        }}
+                                        extraControls={
+                                            <div className="space-y-3.5">
+                                                {locationForm.errors.latitude && (
+                                                    <p className="text-[12px] font-semibold text-[#B91C1C]">
+                                                        {locationForm.errors.latitude}
+                                                    </p>
+                                                )}
+
+                                                {/* Kontrol Radius Cepat & Bebas */}
+                                                <div className="space-y-2.5 rounded-xl border border-[#EFE6DC] bg-[#FCF9F5] p-3.5">
+                                                    <div className="flex flex-wrap items-center justify-between gap-2">
+                                                        <label
+                                                            htmlFor="map_max_radius"
+                                                            className="text-[12px] font-extrabold text-[#3C2B20]"
+                                                        >
+                                                            Radius Jangkauan Pengantaran
+                                                        </label>
+                                                        <div className="inline-flex items-center gap-1.5">
+                                                            <input
+                                                                id="map_max_radius"
+                                                                type="number"
+                                                                step="0.5"
+                                                                min="0.5"
+                                                                max="50"
+                                                                value={locationForm.data.delivery_max_radius_km}
+                                                                onChange={(e) =>
+                                                                    locationForm.setData(
+                                                                        'delivery_max_radius_km',
+                                                                        e.target.value,
+                                                                    )
+                                                                }
+                                                                className="h-[34px] w-[76px] rounded-lg border border-[#DFD1C2] bg-white px-2.5 text-right text-[12.5px] font-extrabold text-[#1A110B] tabular-nums focus:border-[#8B5A2B] focus:outline-none"
+                                                            />
+                                                            <span className="text-[12px] font-bold text-[#6E5644]">
+                                                                km
+                                                            </span>
+                                                        </div>
+                                                    </div>
+
+                                                    <div className="flex flex-wrap gap-1.5">
+                                                        {RADIUS_PRESETS.map((km) => {
+                                                            const selected =
+                                                                Number(locationForm.data.delivery_max_radius_km) ===
+                                                                km;
+                                                            return (
+                                                                <button
+                                                                    key={km}
+                                                                    type="button"
+                                                                    onClick={() =>
+                                                                        locationForm.setData(
+                                                                            'delivery_max_radius_km',
+                                                                            String(km),
+                                                                        )
+                                                                    }
+                                                                    className={`compact-control rounded-lg border px-2.5 py-1 text-[11.5px] font-bold tabular-nums transition ${
+                                                                        selected
+                                                                            ? 'border-[#8B5A2B] bg-[#8B5A2B] text-white'
+                                                                            : 'border-[#E5D9CA] bg-white text-[#5C4433] hover:border-[#C7A27E] hover:bg-[#FAF1E6]'
+                                                                    }`}
+                                                                >
+                                                                    {km} km
+                                                                </button>
+                                                            );
+                                                        })}
+                                                    </div>
+                                                </div>
+
+                                                <div className="flex items-center justify-end gap-2 pt-1">
+                                                    {hasSavedCoords && (
+                                                        <button
+                                                            type="button"
+                                                            onClick={handleCancelEditLocation}
+                                                            className="compact-control h-[42px] rounded-xl border border-[#DFD1C2] bg-white px-4 text-[12.5px] font-bold text-[#5C4433] transition hover:bg-[#FAF6F0]"
+                                                        >
+                                                            Batal
+                                                        </button>
+                                                    )}
+                                                    <button
+                                                        type="submit"
+                                                        disabled={
+                                                            locationForm.processing ||
+                                                            locationForm.data.latitude === '' ||
+                                                            locationForm.data.latitude === null
+                                                        }
+                                                        className="compact-control inline-flex h-[42px] flex-1 items-center justify-center gap-1.5 rounded-xl bg-[#8B5A2B] px-4 text-[12.5px] font-extrabold text-white shadow-2xs transition hover:bg-[#734821] disabled:cursor-not-allowed disabled:opacity-45"
+                                                    >
+                                                        <Save className="h-3.5 w-3.5" aria-hidden="true" />
+                                                        <span>
+                                                            {locationForm.processing
+                                                                ? 'Menyimpan...'
+                                                                : 'Simpan Lokasi & Radius'}
+                                                        </span>
+                                                    </button>
+                                                </div>
+                                            </div>
+                                        }
+                                    />
+                                </form>
                             )}
-                            </section>
-                        </div>
+                        </section>
                     </div>
                 )}
             </div>
