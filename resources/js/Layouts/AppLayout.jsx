@@ -122,6 +122,9 @@ export default function AppLayout({
         if (!href) {
             return false;
         }
+        if (href === '/menu' && currentUrl.startsWith('/menu/impor')) {
+            return false;
+        }
         return currentUrl === href || currentUrl.startsWith(`${href}/`) || currentUrl.startsWith(`${href}?`);
     };
 
@@ -181,9 +184,11 @@ export default function AppLayout({
                     {
                         key: 'impor',
                         label: 'Impor Menu',
+                        href: '/menu/impor',
                         featureName: 'Impor Menu (CSV, XML, XLSX)',
                         requiredPlan: 'starter',
-                        built: false,
+                        built: true,
+                        enforcePlanLock: true,
                     },
                     {
                         key: 'hpp',

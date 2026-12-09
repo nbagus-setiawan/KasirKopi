@@ -6,6 +6,7 @@ use App\Http\Controllers\Auth\RegisterController;
 use App\Http\Controllers\CashierAccountController;
 use App\Http\Controllers\DashboardController;
 use App\Http\Controllers\ExportController;
+use App\Http\Controllers\MenuImportController;
 use App\Http\Controllers\MenuManagementController;
 use App\Http\Controllers\OutletSettingController;
 use App\Http\Controllers\PosController;
@@ -73,10 +74,15 @@ Route::middleware('auth')->group(function () {
         Route::post('/riwayat/{transaction}/void', [TransactionHistoryController::class, 'void'])->name('transactions.void');
         Route::get('/laporan', [ReportController::class, 'daily'])->name('reports.index');
 
-        // Ekspor Data CSV, XML, XLSX (Paket Starter & Bisnis)
+        // Fitur Paket Starter & Bisnis: Ekspor Data & Impor Menu (CSV, XML, XLSX)
         Route::middleware('plan:starter')->group(function () {
             Route::get('/ekspor', [ExportController::class, 'index'])->name('exports.index');
             Route::get('/ekspor/unduh', [ExportController::class, 'download'])->name('exports.download');
+
+            Route::get('/menu/impor', [MenuImportController::class, 'index'])->name('menus.import.index');
+            Route::get('/menu/impor/template/{format}', [MenuImportController::class, 'downloadTemplate'])->name('menus.import.template');
+            Route::post('/menu/impor/pratinjau', [MenuImportController::class, 'preview'])->name('menus.import.preview');
+            Route::post('/menu/impor/simpan', [MenuImportController::class, 'store'])->name('menus.import.store');
         });
 
         // Kelola Akun Kasir

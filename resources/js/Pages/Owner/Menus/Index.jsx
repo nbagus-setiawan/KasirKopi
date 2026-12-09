@@ -385,13 +385,7 @@ export default function MenusIndex({ categories = [], menus = [] }) {
 
     const handleImportMenuClick = () => {
         if (hasStarterAccess) {
-            kasirSwal.fire({
-                icon: 'info',
-                iconColor: '#8B5A2B',
-                title: 'Impor Menu (CSV, XML, XLSX)',
-                text: `Fitur ini sudah termasuk dalam Paket ${currentPlanLabel} Anda dan sedang disiapkan pada pembaruan berikutnya.`,
-                confirmButtonText: 'Mengerti',
-            });
+            router.visit('/menu/impor');
             return;
         }
 
