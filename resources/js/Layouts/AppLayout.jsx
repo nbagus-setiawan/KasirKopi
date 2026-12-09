@@ -125,6 +125,9 @@ export default function AppLayout({
         if (href === '/menu' && currentUrl.startsWith('/menu/impor')) {
             return false;
         }
+        if (href === '/laporan' && currentUrl.startsWith('/laporan/lengkap')) {
+            return false;
+        }
         return currentUrl === href || currentUrl.startsWith(`${href}/`) || currentUrl.startsWith(`${href}?`);
     };
 
@@ -193,9 +196,11 @@ export default function AppLayout({
                     {
                         key: 'hpp',
                         label: 'Harga Modal & HPP',
+                        href: '/hpp',
                         featureName: 'Harga Modal per Produk & HPP',
                         requiredPlan: 'bisnis',
-                        built: false,
+                        built: true,
+                        enforcePlanLock: true,
                     },
                 ],
             },
@@ -208,9 +213,11 @@ export default function AppLayout({
                     {
                         key: 'laporan-lengkap',
                         label: 'Laporan Lengkap & Profit',
+                        href: '/laporan/lengkap',
                         featureName: 'Laporan Lengkap (Mingguan, Bulanan, Per Kasir, Profit)',
                         requiredPlan: 'bisnis',
-                        built: false,
+                        built: true,
+                        enforcePlanLock: true,
                     },
                     {
                         key: 'ekspor',

@@ -15,6 +15,7 @@ class TransactionItem extends Model
         'menu_id',
         'menu_name_snapshot',
         'price_snapshot',
+        'cost_price_snapshot',
         'qty',
         'subtotal',
         'notes',
@@ -24,6 +25,7 @@ class TransactionItem extends Model
     {
         return [
             'price_snapshot' => 'integer',
+            'cost_price_snapshot' => 'integer',
             'qty' => 'integer',
             'subtotal' => 'integer',
         ];

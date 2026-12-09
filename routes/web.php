@@ -1,9 +1,11 @@
 <?php
 
+use App\Http\Controllers\AdvancedReportController;
 use App\Http\Controllers\Auth\LoginController;
 use App\Http\Controllers\Auth\PasswordResetController;
 use App\Http\Controllers\Auth\RegisterController;
 use App\Http\Controllers\CashierAccountController;
+use App\Http\Controllers\CostPriceController;
 use App\Http\Controllers\DashboardController;
 use App\Http\Controllers\ExportController;
 use App\Http\Controllers\HelpCenterController;
@@ -99,11 +101,17 @@ Route::middleware('auth')->group(function () {
             Route::post('/menu/impor/simpan', [MenuImportController::class, 'store'])->name('menus.import.store');
         });
 
-        // Fitur Paket Bisnis Khusus Owner: Pengaturan & Edit Member/Poin
+        // Fitur Paket Bisnis Khusus Owner: Member/Poin, Harga Modal (HPP), dan Laporan Lengkap/Profit
         Route::middleware('plan:bisnis')->group(function () {
             Route::patch('/member/pengaturan-poin', [MemberController::class, 'updateSettings'])->name('members.settings.update');
             Route::patch('/member/{member}', [MemberController::class, 'update'])->name('members.update');
             Route::post('/member/{member}/poin', [MemberController::class, 'adjustPoints'])->name('members.points.adjust');
+
+            Route::get('/hpp', [CostPriceController::class, 'index'])->name('hpp.index');
+            Route::patch('/hpp/{menu}', [CostPriceController::class, 'update'])->name('hpp.update');
+            Route::post('/hpp/simpan-massal', [CostPriceController::class, 'bulkUpdate'])->name('hpp.bulk');
+
+            Route::get('/laporan/lengkap', [AdvancedReportController::class, 'index'])->name('reports.advanced');
         });
 
         // Kelola Akun Kasir

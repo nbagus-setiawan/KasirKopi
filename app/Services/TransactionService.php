@@ -84,6 +84,7 @@ class TransactionService
                     'menu_id' => $menu->id,
                     'menu_name_snapshot' => $menu->name,
                     'price_snapshot' => $menu->price,
+                    'cost_price_snapshot' => $menu->cost_price,
                     'qty' => $qty,
                     'subtotal' => $lineSubtotal,
                     'notes' => $note !== '' ? mb_substr($note, 0, 255) : null,

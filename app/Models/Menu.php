@@ -15,6 +15,7 @@ class Menu extends Model
         'category_id',
         'name',
         'price',
+        'cost_price',
         'is_active',
         'track_stock',
         'stock_qty',
@@ -25,6 +26,7 @@ class Menu extends Model
     {
         return [
             'price' => 'integer',
+            'cost_price' => 'integer',
             'is_active' => 'boolean',
             'track_stock' => 'boolean',
             'stock_qty' => 'integer',
