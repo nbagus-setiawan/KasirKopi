@@ -90,39 +90,58 @@ class ReportService
             ];
         };
 
-        // Penjualan per jam dalam zona waktu outlet
-        $hourlyBuckets = [];
-        for ($h = 0; $h < 24; $h++) {
-            $hourlyBuckets[$h] = ['revenue' => 0, 'count' => 0];
-        }
+        // Penjualan per rentang 2 jam dalam zona waktu outlet (proporsional untuk grafik)
+        $slotDefs = [
+            ['start' => 6, 'end' => 8, 'label' => '06–08', 'short_label' => '06'],
+            ['start' => 8, 'end' => 10, 'label' => '08–10', 'short_label' => '08'],
+            ['start' => 10, 'end' => 12, 'label' => '10–12', 'short_label' => '10'],
+            ['start' => 12, 'end' => 14, 'label' => '12–14', 'short_label' => '12'],
+            ['start' => 14, 'end' => 16, 'label' => '14–16', 'short_label' => '14'],
+            ['start' => 16, 'end' => 18, 'label' => '16–18', 'short_label' => '16'],
+            ['start' => 18, 'end' => 20, 'label' => '18–20', 'short_label' => '18'],
+            ['start' => 20, 'end' => 22, 'label' => '20–22', 'short_label' => '20'],
+        ];
 
-        $minActiveHour = 7;
-        $maxActiveHour = 22;
+        $earlyBucket = ['start' => 0, 'end' => 6, 'label' => '00–06', 'short_label' => '00', 'revenue' => 0, 'count' => 0];
+        $lateBucket = ['start' => 22, 'end' => 24, 'label' => '22–24', 'short_label' => '22', 'revenue' => 0, 'count' => 0];
+        $slots = array_map(fn ($s) => array_merge($s, ['revenue' => 0, 'count' => 0]), $slotDefs);
 
         foreach ($completed as $tx) {
             $localHour = (int) Carbon::parse($tx->transacted_at, 'UTC')->setTimezone($tz)->format('G');
-            $hourlyBuckets[$localHour]['revenue'] += (int) $tx->total_amount;
-            $hourlyBuckets[$localHour]['count']++;
-            if ($localHour < $minActiveHour) {
-                $minActiveHour = $localHour;
-            }
-            if ($localHour > $maxActiveHour) {
-                $maxActiveHour = $localHour;
+            if ($localHour < 6) {
+                $earlyBucket['revenue'] += (int) $tx->total_amount;
+                $earlyBucket['count']++;
+            } elseif ($localHour >= 22) {
+                $lateBucket['revenue'] += (int) $tx->total_amount;
+                $lateBucket['count']++;
+            } else {
+                $idx = intdiv($localHour - 6, 2);
+                if (isset($slots[$idx])) {
+                    $slots[$idx]['revenue'] += (int) $tx->total_amount;
+                    $slots[$idx]['count']++;
+                }
             }
         }
 
         $hourlySales = [];
+        if ($earlyBucket['count'] > 0) {
+            $hourlySales[] = $earlyBucket;
+        }
+        foreach ($slots as $slot) {
+            $hourlySales[] = $slot;
+        }
+        if ($lateBucket['count'] > 0) {
+            $hourlySales[] = $lateBucket;
+        }
+
         $peakHour = null;
-        for ($h = $minActiveHour; $h <= $maxActiveHour; $h++) {
-            $entry = [
-                'hour' => $h,
-                'label' => sprintf('%02d:00', $h),
-                'revenue' => $hourlyBuckets[$h]['revenue'],
-                'count' => $hourlyBuckets[$h]['count'],
-            ];
-            $hourlySales[] = $entry;
+        foreach ($hourlySales as $entry) {
             if ($entry['revenue'] > 0 && ($peakHour === null || $entry['revenue'] > $peakHour['revenue'])) {
-                $peakHour = $entry;
+                $peakHour = [
+                    'label' => $entry['label'],
+                    'revenue' => $entry['revenue'],
+                    'count' => $entry['count'],
+                ];
             }
         }
 
