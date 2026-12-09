@@ -192,4 +192,63 @@ class HistoryAndReportTest extends TestCase
                 ->where('summary.non_cash_pct', 33)
             );
     }
+
+    public function test_filter_riwayat_mendukung_7_hari_terakhir_bulan_lalu_dan_rentang_kustom(): void
+    {
+        $f = $this->seedFixture();
+        $tz = 'Asia/Jakarta';
+        $nowLocal = now($tz);
+
+        // Transaksi 4 hari lalu (masuk 7 hari terakhir)
+        $fourDaysAgoLocal = $nowLocal->copy()->subDays(4)->setTime(10, 0);
+        Transaction::query()->create([
+            'outlet_id' => $f['outlet']->id,
+            'cashier_id' => $f['kasirA']->id,
+            'invoice_number' => 'INV-KAF-4D',
+            'transacted_at' => $fourDaysAgoLocal->copy()->utc(),
+            'order_type' => Transaction::ORDER_DINE_IN,
+            'total_amount' => 25000,
+            'payment_method' => Transaction::PAYMENT_CASH,
+            'cash_received' => 25000,
+            'change_amount' => 0,
+            'status' => Transaction::STATUS_COMPLETED,
+        ]);
+
+        // Transaksi bulan lalu (tanggal 15 bulan lalu)
+        $lastMonthMidLocal = $nowLocal->copy()->subMonthNoOverflow()->setDay(15)->setTime(14, 0);
+        Transaction::query()->create([
+            'outlet_id' => $f['outlet']->id,
+            'cashier_id' => $f['kasirA']->id,
+            'invoice_number' => 'INV-KAF-LASTMONTH',
+            'transacted_at' => $lastMonthMidLocal->copy()->utc(),
+            'order_type' => Transaction::ORDER_TAKE_AWAY,
+            'total_amount' => 42000,
+            'payment_method' => Transaction::PAYMENT_QRIS,
+            'status' => Transaction::STATUS_COMPLETED,
+        ]);
+
+        // 7 Hari Terakhir memuat hari ini + 4 hari lalu, tidak memuat bulan lalu
+        $this->actingAs($f['owner'])
+            ->get('/riwayat?periode=last_7_days')
+            ->assertOk()
+            ->assertSee('INV-KAF-001')
+            ->assertSee('INV-KAF-4D')
+            ->assertDontSee('INV-KAF-LASTMONTH');
+
+        // Bulan Lalu hanya memuat transaksi bulan lalu
+        $this->actingAs($f['owner'])
+            ->get('/riwayat?periode=last_month')
+            ->assertOk()
+            ->assertSee('INV-KAF-LASTMONTH')
+            ->assertDontSee('INV-KAF-001');
+
+        // Kustom tepat di tanggal 4 hari lalu
+        $targetDate = $fourDaysAgoLocal->format('Y-m-d');
+        $this->actingAs($f['owner'])
+            ->get("/riwayat?periode=custom&dari={$targetDate}&sampai={$targetDate}")
+            ->assertOk()
+            ->assertSee('INV-KAF-4D')
+            ->assertDontSee('INV-KAF-001')
+            ->assertDontSee('INV-KAF-LASTMONTH');
+    }
 }

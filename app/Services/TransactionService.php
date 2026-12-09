@@ -209,24 +209,140 @@ class TransactionService
     }
 
     /**
-     * Mengambil daftar riwayat transaksi sesuai filter (today / yesterday / month) dan hak akses peran.
+     * Menghitung rentang waktu lokal & UTC untuk filter riwayat transaksi.
      *
-     * @return Collection<int, Transaction>
+     * @return array{
+     *     period: string,
+     *     start_utc: Carbon,
+     *     end_utc: Carbon,
+     *     start_date: string,
+     *     end_date: string,
+     *     range_label: string
+     * }
      */
-    public function listHistory(Outlet $outlet, User $viewer, string $period = 'today', ?string $search = null): Collection
-    {
+    public function resolveHistoryDateRange(
+        Outlet $outlet,
+        string $period = 'today',
+        ?string $startDate = null,
+        ?string $endDate = null,
+    ): array {
         $tz = OutletTime::normalizeTimezone($outlet->timezone);
         $nowLocal = Carbon::now($tz);
 
-        [$startUtc, $endUtc] = match ($period) {
-            'yesterday' => OutletTime::dayRangeUtc($nowLocal->copy()->subDay()->format('Y-m-d'), $tz),
-            'month' => OutletTime::currentMonthRangeUtc($tz),
-            default => OutletTime::dayRangeUtc($nowLocal->format('Y-m-d'), $tz),
+        $allowedPeriods = ['today', 'yesterday', 'last_7_days', 'month', 'last_month', 'custom'];
+        $normalizedPeriod = in_array($period, $allowedPeriods, true) ? $period : 'today';
+
+        $parseLocalDate = static function (?string $value) use ($tz): ?Carbon {
+            if (! $value || ! preg_match('/^\d{4}-\d{2}-\d{2}$/', $value)) {
+                return null;
+            }
+            try {
+                $parsed = Carbon::createFromFormat('Y-m-d', $value, $tz);
+
+                return $parsed && $parsed->format('Y-m-d') === $value ? $parsed : null;
+            } catch (\Throwable) {
+                return null;
+            }
         };
+
+        switch ($normalizedPeriod) {
+            case 'yesterday':
+                $startLocal = $nowLocal->copy()->subDay()->startOfDay();
+                $endLocal = $startLocal->copy()->endOfDay();
+                break;
+
+            case 'last_7_days':
+                $startLocal = $nowLocal->copy()->subDays(6)->startOfDay();
+                $endLocal = $nowLocal->copy()->endOfDay();
+                break;
+
+            case 'month':
+                $startLocal = $nowLocal->copy()->startOfMonth()->startOfDay();
+                $endLocal = $nowLocal->copy()->endOfMonth()->endOfDay();
+                break;
+
+            case 'last_month':
+                $prevMonth = $nowLocal->copy()->subMonthNoOverflow();
+                $startLocal = $prevMonth->copy()->startOfMonth()->startOfDay();
+                $endLocal = $prevMonth->copy()->endOfMonth()->endOfDay();
+                break;
+
+            case 'custom':
+                $parsedStart = $parseLocalDate($startDate) ?? $nowLocal->copy();
+                $parsedEnd = $parseLocalDate($endDate) ?? $parsedStart->copy();
+
+                if ($parsedStart->gt($parsedEnd)) {
+                    [$parsedStart, $parsedEnd] = [$parsedEnd, $parsedStart];
+                }
+
+                $startLocal = $parsedStart->startOfDay();
+                $endLocal = $parsedEnd->endOfDay();
+                break;
+
+            default:
+                $normalizedPeriod = 'today';
+                $startLocal = $nowLocal->copy()->startOfDay();
+                $endLocal = $startLocal->copy()->endOfDay();
+                break;
+        }
+
+        $shortMonths = [
+            1 => 'Jan', 2 => 'Feb', 3 => 'Mar', 4 => 'Apr', 5 => 'Mei', 6 => 'Jun',
+            7 => 'Jul', 8 => 'Agu', 9 => 'Sep', 10 => 'Okt', 11 => 'Nov', 12 => 'Des',
+        ];
+        $fmtShort = static fn (Carbon $dt): string => sprintf(
+            '%d %s %d',
+            $dt->day,
+            $shortMonths[$dt->month],
+            $dt->year,
+        );
+
+        $startDateStr = $startLocal->format('Y-m-d');
+        $endDateStr = $endLocal->format('Y-m-d');
+
+        if ($startDateStr === $endDateStr) {
+            $rangeLabel = $fmtShort($startLocal);
+        } elseif ($startLocal->year === $endLocal->year) {
+            $rangeLabel = sprintf(
+                '%d %s – %d %s %d',
+                $startLocal->day,
+                $shortMonths[$startLocal->month],
+                $endLocal->day,
+                $shortMonths[$endLocal->month],
+                $endLocal->year,
+            );
+        } else {
+            $rangeLabel = "{$fmtShort($startLocal)} – {$fmtShort($endLocal)}";
+        }
+
+        return [
+            'period' => $normalizedPeriod,
+            'start_utc' => $startLocal->copy()->utc(),
+            'end_utc' => $endLocal->copy()->utc(),
+            'start_date' => $startDateStr,
+            'end_date' => $endDateStr,
+            'range_label' => $rangeLabel,
+        ];
+    }
+
+    /**
+     * Mengambil daftar riwayat transaksi sesuai filter periode/rentang tanggal dan hak akses peran.
+     *
+     * @return Collection<int, Transaction>
+     */
+    public function listHistory(
+        Outlet $outlet,
+        User $viewer,
+        string $period = 'today',
+        ?string $search = null,
+        ?string $startDate = null,
+        ?string $endDate = null,
+    ): Collection {
+        $range = $this->resolveHistoryDateRange($outlet, $period, $startDate, $endDate);
 
         $query = Transaction::query()
             ->where('outlet_id', $outlet->id)
-            ->whereBetween('transacted_at', [$startUtc, $endUtc])
+            ->whereBetween('transacted_at', [$range['start_utc'], $range['end_utc']])
             ->with(['items', 'cashier:id,name', 'voider:id,name', 'outlet'])
             ->latest('transacted_at');
 

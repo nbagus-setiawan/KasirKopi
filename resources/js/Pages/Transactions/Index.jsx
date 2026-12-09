@@ -1,8 +1,11 @@
-import { useEffect, useMemo, useState } from 'react';
+import { useEffect, useMemo, useRef, useState } from 'react';
 import { Head, Link, router, usePage } from '@inertiajs/react';
 import {
     Ban,
+    Calendar,
+    Check,
     CheckCircle2,
+    ChevronDown,
     Clock,
     CreditCard,
     Eye,
@@ -22,9 +25,12 @@ import { formatOrderType, formatPaymentMethod, formatRupiah } from '../../utils/
 import { kasirSwal } from '../../utils/swal';
 
 const PERIODS = [
-    { key: 'today', label: 'Hari Ini' },
-    { key: 'yesterday', label: 'Kemarin' },
-    { key: 'month', label: 'Bulan Ini' },
+    { key: 'today', label: 'Hari Ini', desc: 'Transaksi sepanjang hari ini' },
+    { key: 'yesterday', label: 'Kemarin', desc: 'Transaksi 1 hari sebelumnya' },
+    { key: 'last_7_days', label: '7 Hari Terakhir', desc: '7 hari kalender terakhir' },
+    { key: 'month', label: 'Bulan Ini', desc: 'Dari awal hingga akhir bulan ini' },
+    { key: 'last_month', label: 'Bulan Lalu', desc: 'Seluruh transaksi bulan sebelumnya' },
+    { key: 'custom', label: 'Kustom', desc: 'Pilih rentang tanggal sendiri' },
 ];
 
 const METHOD_FILTERS = [
@@ -59,7 +65,15 @@ function getMethodBadgeStyle(method) {
     };
 }
 
-export default function TransactionsIndex({ period = 'today', search = '', transactions = [], periodSummary }) {
+export default function TransactionsIndex({
+    period = 'today',
+    dateFrom = '',
+    dateTo = '',
+    periodRangeLabel = '',
+    search = '',
+    transactions = [],
+    periodSummary,
+}) {
     const { auth } = usePage().props;
     const isOwner = auth?.user?.role === 'owner';
 
@@ -68,9 +82,45 @@ export default function TransactionsIndex({ period = 'today', search = '', trans
     const [statusFilter, setStatusFilter] = useState('all');
     const [activeDrawerTxId, setActiveDrawerTxId] = useState(null);
 
+    const periodPickerRef = useRef(null);
+    const [periodMenuOpen, setPeriodMenuOpen] = useState(false);
+    const [customExpanded, setCustomExpanded] = useState(period === 'custom');
+    const [customFrom, setCustomFrom] = useState(dateFrom);
+    const [customTo, setCustomTo] = useState(dateTo);
+
     useEffect(() => {
         setSearchInput(search);
     }, [search]);
+
+    useEffect(() => {
+        setCustomFrom(dateFrom);
+        setCustomTo(dateTo);
+        if (period === 'custom') {
+            setCustomExpanded(true);
+        }
+    }, [dateFrom, dateTo, period]);
+
+    useEffect(() => {
+        if (!periodMenuOpen) {
+            return undefined;
+        }
+        const handleClickOutside = (e) => {
+            if (periodPickerRef.current && !periodPickerRef.current.contains(e.target)) {
+                setPeriodMenuOpen(false);
+            }
+        };
+        const handleKey = (e) => {
+            if (e.key === 'Escape') {
+                setPeriodMenuOpen(false);
+            }
+        };
+        document.addEventListener('mousedown', handleClickOutside);
+        window.addEventListener('keydown', handleKey);
+        return () => {
+            document.removeEventListener('mousedown', handleClickOutside);
+            window.removeEventListener('keydown', handleKey);
+        };
+    }, [periodMenuOpen]);
 
     useEffect(() => {
         if (!activeDrawerTxId) {
@@ -114,31 +164,58 @@ export default function TransactionsIndex({ period = 'today', search = '', trans
         [transactions, activeDrawerTxId],
     );
 
+    const activePeriodObj = PERIODS.find((p) => p.key === period) || PERIODS[0];
+
     const avgPerTx =
         periodSummary?.completed_count > 0
             ? Math.round((periodSummary?.total_revenue || 0) / periodSummary.completed_count)
             : 0;
 
-    const applyFilter = (nextPeriod, nextSearch = searchInput) => {
-        router.get(
-            '/riwayat',
-            {
-                periode: nextPeriod,
-                ...(nextSearch.trim() ? { cari: nextSearch.trim() } : {}),
-            },
-            { preserveState: true, replace: true },
-        );
+    const applyFilter = (nextPeriod, nextSearch = searchInput, nextFrom = dateFrom, nextTo = dateTo) => {
+        const params = {
+            periode: nextPeriod,
+        };
+
+        if (nextPeriod === 'custom') {
+            if (nextFrom) params.dari = nextFrom;
+            if (nextTo) params.sampai = nextTo;
+        }
+
+        if (nextSearch.trim()) {
+            params.cari = nextSearch.trim();
+        }
+
+        router.get('/riwayat', params, { preserveState: true, replace: true });
+    };
+
+    const handleSelectPresetPeriod = (key) => {
+        if (key === 'custom') {
+            setCustomExpanded(true);
+            return;
+        }
+        setCustomExpanded(false);
+        setPeriodMenuOpen(false);
+        applyFilter(key, searchInput);
+    };
+
+    const handleApplyCustomRange = (e) => {
+        e.preventDefault();
+        if (!customFrom || !customTo) {
+            return;
+        }
+        setPeriodMenuOpen(false);
+        applyFilter('custom', searchInput, customFrom, customTo);
     };
 
     const handleSearchSubmit = (e) => {
         e.preventDefault();
-        applyFilter(period, searchInput);
+        applyFilter(period, searchInput, dateFrom, dateTo);
     };
 
     const handleClearSearch = () => {
         setSearchInput('');
         if (search) {
-            applyFilter(period, '');
+            applyFilter(period, '', dateFrom, dateTo);
         }
     };
 
@@ -208,21 +285,130 @@ export default function TransactionsIndex({ period = 'today', search = '', trans
                     : 'Daftar transaksi yang Anda catat pada periode terpilih'
             }
             headerActions={
-                <div className="inline-flex rounded-xl border border-[#E5D9CA] bg-[#EFE7DD] p-1">
-                    {PERIODS.map((p) => (
-                        <button
-                            key={p.key}
-                            type="button"
-                            onClick={() => applyFilter(p.key)}
-                            className={`compact-control h-[34px] rounded-lg px-3.5 text-[12.5px] font-bold transition-all duration-200 ${
-                                period === p.key
-                                    ? 'bg-[#8B5A2B] text-white shadow-xs'
-                                    : 'text-[#543D2C] hover:bg-white/70'
+                <div ref={periodPickerRef} className="relative">
+                    <button
+                        type="button"
+                        onClick={() => setPeriodMenuOpen((prev) => !prev)}
+                        aria-expanded={periodMenuOpen}
+                        className={`compact-control inline-flex h-[42px] items-center gap-2.5 rounded-xl border bg-white px-3.5 text-left shadow-2xs transition-all ${
+                            periodMenuOpen
+                                ? 'border-[#8B5A2B] ring-2 ring-[#8B5A2B]/15'
+                                : 'border-[#DFD1C2] hover:border-[#B99C82] hover:bg-[#FCF9F5]'
+                        }`}
+                    >
+                        <span className="flex h-7 w-7 shrink-0 items-center justify-center rounded-lg bg-[#FAF1E6] text-[#8B5A2B]">
+                            <Calendar className="h-4 w-4" aria-hidden="true" />
+                        </span>
+                        <span className="min-w-0">
+                            <span className="block text-[12.5px] leading-tight font-extrabold text-[#1A110B]">
+                                {activePeriodObj.label}
+                            </span>
+                            {periodRangeLabel && (
+                                <span className="block text-[11px] leading-tight font-semibold text-[#7A6250] tabular-nums">
+                                    {periodRangeLabel}
+                                </span>
+                            )}
+                        </span>
+                        <ChevronDown
+                            className={`ml-1 h-4 w-4 shrink-0 text-[#7A6250] transition-transform duration-200 ${
+                                periodMenuOpen ? 'rotate-180 text-[#8B5A2B]' : ''
                             }`}
-                        >
-                            {p.label}
-                        </button>
-                    ))}
+                            aria-hidden="true"
+                        />
+                    </button>
+
+                    {periodMenuOpen && (
+                        <div className="animate-pos-modal absolute left-0 z-40 mt-2 w-[310px] max-w-[calc(100vw-2rem)] overflow-hidden rounded-2xl border border-[#E2D6C7] bg-white shadow-xl sm:right-0 sm:left-auto">
+                            <div className="border-b border-[#EFE6DC] bg-[#FCF9F5] px-4 py-3">
+                                <div className="text-[12.5px] font-extrabold text-[#1A110B]">Pilih Periode Riwayat</div>
+                                <div className="text-[11px] text-[#7A6250]">
+                                    Menampilkan transaksi sesuai zona waktu outlet
+                                </div>
+                            </div>
+
+                            <div className="space-y-1 p-2">
+                                {PERIODS.map((item) => {
+                                    const isSelected =
+                                        item.key === 'custom'
+                                            ? period === 'custom' || customExpanded
+                                            : period === item.key && !customExpanded;
+
+                                    return (
+                                        <button
+                                            key={item.key}
+                                            type="button"
+                                            onClick={() => handleSelectPresetPeriod(item.key)}
+                                            className={`compact-control flex w-full items-center justify-between gap-2 rounded-xl px-3 py-2.5 text-left transition ${
+                                                isSelected
+                                                    ? 'bg-[#FAF1E6] text-[#6F451E]'
+                                                    : 'text-[#2B1C14] hover:bg-[#FCF9F5]'
+                                            }`}
+                                        >
+                                            <div className="min-w-0">
+                                                <div className="text-[13px] font-bold">{item.label}</div>
+                                                <div className="text-[11px] text-[#7A6250]">{item.desc}</div>
+                                            </div>
+                                            {isSelected && (
+                                                <span className="flex h-5 w-5 shrink-0 items-center justify-center rounded-full bg-[#8B5A2B] text-white">
+                                                    <Check className="h-3 w-3" aria-hidden="true" />
+                                                </span>
+                                            )}
+                                        </button>
+                                    );
+                                })}
+                            </div>
+
+                            {customExpanded && (
+                                <form
+                                    onSubmit={handleApplyCustomRange}
+                                    className="animate-pos-item border-t border-[#EFE6DC] bg-[#FCF9F5] p-3.5"
+                                >
+                                    <div className="grid grid-cols-2 gap-2.5">
+                                        <div>
+                                            <label
+                                                htmlFor="custom_date_from"
+                                                className="mb-1 block text-[11px] font-bold text-[#5C4433]"
+                                            >
+                                                Dari Tanggal
+                                            </label>
+                                            <input
+                                                id="custom_date_from"
+                                                type="date"
+                                                required
+                                                value={customFrom}
+                                                onChange={(e) => setCustomFrom(e.target.value)}
+                                                className="h-[38px] w-full rounded-lg border border-[#D9C8B6] bg-white px-2 text-[12px] font-semibold tabular-nums text-[#1A110B] outline-none focus:border-[#8B5A2B]"
+                                            />
+                                        </div>
+                                        <div>
+                                            <label
+                                                htmlFor="custom_date_to"
+                                                className="mb-1 block text-[11px] font-bold text-[#5C4433]"
+                                            >
+                                                Sampai Tanggal
+                                            </label>
+                                            <input
+                                                id="custom_date_to"
+                                                type="date"
+                                                required
+                                                value={customTo}
+                                                onChange={(e) => setCustomTo(e.target.value)}
+                                                className="h-[38px] w-full rounded-lg border border-[#D9C8B6] bg-white px-2 text-[12px] font-semibold tabular-nums text-[#1A110B] outline-none focus:border-[#8B5A2B]"
+                                            />
+                                        </div>
+                                    </div>
+
+                                    <button
+                                        type="submit"
+                                        disabled={!customFrom || !customTo}
+                                        className="compact-control mt-3 flex h-[38px] w-full items-center justify-center rounded-xl bg-[#8B5A2B] text-[12.5px] font-extrabold text-white shadow-2xs transition hover:bg-[#70461E] disabled:opacity-50"
+                                    >
+                                        Terapkan Rentang Tanggal
+                                    </button>
+                                </form>
+                            )}
+                        </div>
+                    )}
                 </div>
             }
         >

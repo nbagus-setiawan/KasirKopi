@@ -15,16 +15,29 @@ class TransactionHistoryController extends Controller
 
     public function index(Request $request): Response
     {
-        $period = (string) $request->query('periode', 'today');
-        if (! in_array($period, ['today', 'yesterday', 'month'], true)) {
-            $period = 'today';
-        }
-
+        $requestedPeriod = (string) $request->query('periode', 'today');
+        $requestedStart = $request->query('dari');
+        $requestedEnd = $request->query('sampai');
         $search = (string) $request->query('cari', '');
+
         $user = $request->user();
         $outlet = $user->outlet;
 
-        $transactions = $this->transactionService->listHistory($outlet, $user, $period, $search);
+        $range = $this->transactionService->resolveHistoryDateRange(
+            $outlet,
+            $requestedPeriod,
+            is_string($requestedStart) ? $requestedStart : null,
+            is_string($requestedEnd) ? $requestedEnd : null,
+        );
+
+        $transactions = $this->transactionService->listHistory(
+            $outlet,
+            $user,
+            $range['period'],
+            $search,
+            $range['start_date'],
+            $range['end_date'],
+        );
 
         $completedOnly = $transactions->where('status', Transaction::STATUS_COMPLETED);
         $formatted = $transactions
@@ -33,7 +46,10 @@ class TransactionHistoryController extends Controller
             ->all();
 
         return Inertia::render('Transactions/Index', [
-            'period' => $period,
+            'period' => $range['period'],
+            'dateFrom' => $range['start_date'],
+            'dateTo' => $range['end_date'],
+            'periodRangeLabel' => $range['range_label'],
             'search' => $search,
             'transactions' => $formatted,
             'periodSummary' => [
