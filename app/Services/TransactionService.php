@@ -3,6 +3,8 @@
 namespace App\Services;
 
 use App\Models\CashierShift;
+use App\Models\Member;
+use App\Models\MemberPointLedger;
 use App\Models\Menu;
 use App\Models\Outlet;
 use App\Models\OutletPaymentAccount;
@@ -135,14 +137,49 @@ class TransactionService
                 $discountValue = 0;
             }
 
-            $totalAmount = max(0, $subtotalAmount - $discountAmount);
+            $afterDiscountAmount = max(0, $subtotalAmount - $discountAmount);
+
+            // Integrasi Member & Poin (Khusus Paket Bisnis)
+            /** @var Member|null $member */
+            $member = null;
+            $pointsRedeemed = 0;
+            $pointsDiscountAmount = 0;
+            $pointsEarned = 0;
+
+            if (! empty($data['member_id']) && $outlet->hasPlanAtLeast('bisnis')) {
+                $member = Member::query()
+                    ->where('outlet_id', $outlet->id)
+                    ->lockForUpdate()
+                    ->find($data['member_id']);
+
+                if (! $member) {
+                    throw ValidationException::withMessages([
+                        'member_id' => 'Data member tidak ditemukan di outlet Anda.',
+                    ]);
+                }
+
+                $requestedRedeem = max(0, (int) ($data['points_redeemed'] ?? 0));
+                if ($requestedRedeem > 0) {
+                    if ($requestedRedeem > $member->points_balance) {
+                        throw ValidationException::withMessages([
+                            'points_redeemed' => "Saldo poin member hanya {$member->points_balance} poin.",
+                        ]);
+                    }
+
+                    $redeemValue = max(1, (int) ($outlet->point_redeem_value ?? 500));
+                    $pointsRedeemed = $requestedRedeem;
+                    $pointsDiscountAmount = min($afterDiscountAmount, $pointsRedeemed * $redeemValue);
+                }
+            }
+
+            $totalAmount = max(0, $afterDiscountAmount - $pointsDiscountAmount);
 
             $paymentMethod = $data['payment_method'];
             $cashReceived = null;
             $changeAmount = null;
             $paymentAccountInfo = null;
-            $customerName = null;
-            $customerPhone = null;
+            $customerName = $member?->name;
+            $customerPhone = $member?->phone;
             $paidAmount = $totalAmount;
             $dueAmount = 0;
             $debtDueDate = null;
@@ -176,14 +213,14 @@ class TransactionService
 
                 $paymentAccountInfo = $account->formattedSummary();
             } elseif ($paymentMethod === Transaction::PAYMENT_DEBT) {
-                $customerName = trim((string) ($data['customer_name'] ?? ''));
+                $customerName = trim((string) ($data['customer_name'] ?? '')) ?: ($member?->name ?? '');
                 if ($customerName === '') {
                     throw ValidationException::withMessages([
                         'customer_name' => 'Nama pelanggan wajib diisi untuk pencatatan kasbon.',
                     ]);
                 }
 
-                $customerPhone = trim((string) ($data['customer_phone'] ?? '')) ?: null;
+                $customerPhone = trim((string) ($data['customer_phone'] ?? '')) ?: ($member?->phone ?? null);
                 $debtNotes = trim((string) ($data['debt_notes'] ?? '')) ?: null;
                 $debtDueDate = ! empty($data['debt_due_date']) ? $data['debt_due_date'] : null;
 
@@ -196,6 +233,11 @@ class TransactionService
 
                 $dueAmount = max(0, $totalAmount - $paidAmount);
                 $status = Transaction::STATUS_UNPAID;
+            }
+
+            if ($member && $status === Transaction::STATUS_COMPLETED && $totalAmount > 0) {
+                $earnAmount = max(1000, (int) ($outlet->points_earn_amount ?? 10000));
+                $pointsEarned = intdiv($totalAmount, $earnAmount);
             }
 
             $transactedAtUtc = now('UTC');
@@ -211,6 +253,7 @@ class TransactionService
                 'outlet_id' => $outlet->id,
                 'cashier_id' => $cashier->id,
                 'shift_id' => $activeShiftId,
+                'member_id' => $member?->id,
                 'invoice_number' => $invoiceNumber,
                 'transacted_at' => $transactedAtUtc,
                 'order_type' => $data['order_type'],
@@ -218,6 +261,9 @@ class TransactionService
                 'discount_type' => $discountType,
                 'discount_value' => $discountValue,
                 'discount_amount' => $discountAmount,
+                'points_earned' => $pointsEarned,
+                'points_redeemed' => $pointsRedeemed,
+                'points_discount_amount' => $pointsDiscountAmount,
                 'total_amount' => $totalAmount,
                 'payment_method' => $paymentMethod,
                 'payment_account_info' => $paymentAccountInfo,
@@ -248,7 +294,47 @@ class TransactionService
                 }
             }
 
-            return $transaction->load(['items', 'cashier:id,name', 'outlet']);
+            // Catat mutasi poin & statistik member secara atomik
+            if ($member) {
+                $runningBalance = $member->points_balance;
+
+                if ($pointsRedeemed > 0) {
+                    $runningBalance = max(0, $runningBalance - $pointsRedeemed);
+                    MemberPointLedger::query()->create([
+                        'outlet_id' => $outlet->id,
+                        'member_id' => $member->id,
+                        'transaction_id' => $transaction->id,
+                        'type' => MemberPointLedger::TYPE_REDEEM,
+                        'points_change' => -$pointsRedeemed,
+                        'points_balance_after' => $runningBalance,
+                        'description' => "Tukar {$pointsRedeemed} poin pada transaksi {$invoiceNumber}",
+                        'created_by' => $cashier->id,
+                    ]);
+                }
+
+                if ($pointsEarned > 0) {
+                    $runningBalance += $pointsEarned;
+                    MemberPointLedger::query()->create([
+                        'outlet_id' => $outlet->id,
+                        'member_id' => $member->id,
+                        'transaction_id' => $transaction->id,
+                        'type' => MemberPointLedger::TYPE_EARN,
+                        'points_change' => $pointsEarned,
+                        'points_balance_after' => $runningBalance,
+                        'description' => "Poin belanja dari transaksi {$invoiceNumber}",
+                        'created_by' => $cashier->id,
+                    ]);
+                }
+
+                $member->update([
+                    'points_balance' => $runningBalance,
+                    'total_spent' => $member->total_spent + ($status === Transaction::STATUS_COMPLETED ? $totalAmount : 0),
+                    'visits_count' => $member->visits_count + 1,
+                    'last_visit_at' => $transactedAtUtc,
+                ]);
+            }
+
+            return $transaction->load(['items', 'cashier:id,name', 'member', 'outlet']);
         });
     }
 
@@ -631,7 +717,9 @@ class TransactionService
             ]);
         }
 
-        return DB::transaction(function () use ($owner, $transaction): Transaction {
+        return DB::transaction(function () use ($outlet, $owner, $transaction): Transaction {
+            $wasCompleted = $transaction->status === Transaction::STATUS_COMPLETED;
+
             $transaction->forceFill([
                 'status' => Transaction::STATUS_VOID,
                 'due_amount' => 0,
@@ -651,7 +739,35 @@ class TransactionService
                 }
             }
 
-            return $transaction->fresh(['items', 'cashier:id,name', 'voider:id,name', 'settler:id,name', 'outlet']);
+            // Kembalikan/sesuaikan poin & statistik member bila transaksi terhubung ke member
+            if ($transaction->member_id) {
+                $member = Member::query()->lockForUpdate()->find($transaction->member_id);
+                if ($member) {
+                    $netPointAdjustment = (int) $transaction->points_redeemed - (int) $transaction->points_earned;
+                    $nextBalance = max(0, $member->points_balance + $netPointAdjustment);
+
+                    if ($netPointAdjustment !== 0) {
+                        MemberPointLedger::query()->create([
+                            'outlet_id' => $outlet->id,
+                            'member_id' => $member->id,
+                            'transaction_id' => $transaction->id,
+                            'type' => MemberPointLedger::TYPE_VOID_REFUND,
+                            'points_change' => $netPointAdjustment,
+                            'points_balance_after' => $nextBalance,
+                            'description' => "Penyesuaian pembatalan (void) transaksi {$transaction->invoice_number}",
+                            'created_by' => $owner->id,
+                        ]);
+                    }
+
+                    $member->update([
+                        'points_balance' => $nextBalance,
+                        'total_spent' => max(0, $member->total_spent - ($wasCompleted ? $transaction->total_amount : 0)),
+                        'visits_count' => max(0, $member->visits_count - 1),
+                    ]);
+                }
+            }
+
+            return $transaction->fresh(['items', 'cashier:id,name', 'member', 'voider:id,name', 'settler:id,name', 'outlet']);
         });
     }
 
@@ -662,14 +778,14 @@ class TransactionService
      */
     public function formatReceipt(Transaction $transaction): array
     {
-        $transaction->loadMissing(['items', 'cashier:id,name', 'outlet', 'voider:id,name', 'settler:id,name']);
+        $transaction->loadMissing(['items', 'cashier:id,name', 'member', 'outlet', 'voider:id,name', 'settler:id,name']);
         $outlet = $transaction->outlet;
         $tz = OutletTime::normalizeTimezone($outlet->timezone);
         $localTime = OutletTime::toOutlet($transaction->transacted_at, $tz);
 
         $subtotalAmount = $transaction->subtotal_amount > 0
             ? $transaction->subtotal_amount
-            : ($transaction->total_amount + $transaction->discount_amount);
+            : ($transaction->total_amount + $transaction->discount_amount + $transaction->points_discount_amount);
 
         $paidAmount = $transaction->status === Transaction::STATUS_COMPLETED && $transaction->paid_amount === 0
             ? $transaction->total_amount
@@ -685,6 +801,12 @@ class TransactionService
             'payment_account_info' => $transaction->payment_account_info,
             'customer_name' => $transaction->customer_name,
             'customer_phone' => $transaction->customer_phone,
+            'member_name' => $transaction->member?->name,
+            'member_phone' => $transaction->member?->phone,
+            'member_points_balance' => $transaction->member?->points_balance,
+            'points_earned' => (int) ($transaction->points_earned ?? 0),
+            'points_redeemed' => (int) ($transaction->points_redeemed ?? 0),
+            'points_discount_amount' => (int) ($transaction->points_discount_amount ?? 0),
             'subtotal_amount' => $subtotalAmount,
             'discount_type' => $transaction->discount_type ?? Transaction::DISCOUNT_NONE,
             'discount_value' => $transaction->discount_value ?? 0,

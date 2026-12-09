@@ -7,6 +7,7 @@ use App\Http\Controllers\CashierAccountController;
 use App\Http\Controllers\DashboardController;
 use App\Http\Controllers\ExportController;
 use App\Http\Controllers\HelpCenterController;
+use App\Http\Controllers\MemberController;
 use App\Http\Controllers\MenuImportController;
 use App\Http\Controllers\MenuManagementController;
 use App\Http\Controllers\OutletSettingController;
@@ -71,6 +72,14 @@ Route::middleware('auth')->group(function () {
             Route::post('/shift/buka', [ShiftController::class, 'open'])->name('shifts.open');
             Route::post('/shift/{shift}/tutup', [ShiftController::class, 'close'])->name('shifts.close');
         });
+
+        // Member & Poin Pelanggan (Paket Bisnis — Owner & Kasir)
+        Route::middleware('plan:bisnis')->group(function () {
+            Route::get('/member', [MemberController::class, 'index'])->name('members.index');
+            Route::get('/member/cari', [MemberController::class, 'lookup'])->name('members.lookup');
+            Route::post('/member', [MemberController::class, 'store'])->name('members.store');
+            Route::get('/member/{member}/riwayat', [MemberController::class, 'history'])->name('members.history');
+        });
     });
 
     // Khusus Owner
@@ -88,6 +97,13 @@ Route::middleware('auth')->group(function () {
             Route::get('/menu/impor/template/{format}', [MenuImportController::class, 'downloadTemplate'])->name('menus.import.template');
             Route::post('/menu/impor/pratinjau', [MenuImportController::class, 'preview'])->name('menus.import.preview');
             Route::post('/menu/impor/simpan', [MenuImportController::class, 'store'])->name('menus.import.store');
+        });
+
+        // Fitur Paket Bisnis Khusus Owner: Pengaturan & Edit Member/Poin
+        Route::middleware('plan:bisnis')->group(function () {
+            Route::patch('/member/pengaturan-poin', [MemberController::class, 'updateSettings'])->name('members.settings.update');
+            Route::patch('/member/{member}', [MemberController::class, 'update'])->name('members.update');
+            Route::post('/member/{member}/poin', [MemberController::class, 'adjustPoints'])->name('members.points.adjust');
         });
 
         // Kelola Akun Kasir

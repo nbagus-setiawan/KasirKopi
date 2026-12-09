@@ -67,6 +67,8 @@ class PosController extends Controller
                 Rule::in([Transaction::DISCOUNT_NONE, Transaction::DISCOUNT_NOMINAL, Transaction::DISCOUNT_PERCENT]),
             ],
             'discount_value' => ['nullable', 'integer', 'min:0'],
+            'member_id' => ['nullable', 'uuid'],
+            'points_redeemed' => ['nullable', 'integer', 'min:0'],
             'cash_received' => ['nullable', 'integer', 'min:0'],
             'payment_account_id' => ['nullable', 'uuid'],
             'customer_name' => ['nullable', 'string', 'max:120'],

@@ -63,6 +63,8 @@ class HandleInertiaRequests extends Middleware
                     'receipt_footer' => $outlet->receipt_footer,
                     'allow_discount' => (bool) ($outlet->allow_discount ?? true),
                     'max_discount_percent' => (int) ($outlet->max_discount_percent ?? 100),
+                    'points_earn_amount' => (int) ($outlet->points_earn_amount ?? 10000),
+                    'point_redeem_value' => (int) ($outlet->point_redeem_value ?? 500),
                     'subscription_plan' => $outlet->subscription_plan,
                 ] : null,
                 'low_stock_count' => $lowStockCount,

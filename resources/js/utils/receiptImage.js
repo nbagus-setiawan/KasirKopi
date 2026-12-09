@@ -198,8 +198,11 @@ export async function generateReceiptPngBlob(receipt) {
         bodyHeight += 48;
     }
 
+    const hasDiscountOrPoints = (receipt.discount_amount || 0) > 0 || (receipt.points_discount_amount || 0) > 0;
+    const hasMemberSummary = Boolean(receipt.member_name) && ((receipt.points_earned || 0) > 0 || (receipt.points_redeemed || 0) > 0);
+
     bodyHeight += 36; // divider 1
-    bodyHeight += 4 * 28; // metadata 4 baris
+    bodyHeight += (receipt.member_name ? 5 : 4) * 28; // metadata 4-5 baris
     bodyHeight += 36; // divider 2
 
     for (const item of preparedItems) {
@@ -212,8 +215,11 @@ export async function generateReceiptPngBlob(receipt) {
     }
 
     bodyHeight += 24; // divider 3
-    if (receipt.discount_amount > 0) {
-        bodyHeight += 28 * 2 + 6;
+    if (hasDiscountOrPoints) {
+        bodyHeight += 28; // subtotal
+        if ((receipt.discount_amount || 0) > 0) bodyHeight += 28;
+        if ((receipt.points_discount_amount || 0) > 0) bodyHeight += 28;
+        bodyHeight += 6;
     }
     bodyHeight += 14 + 38; // garis solid + baris TOTAL
     bodyHeight += 30; // metode
@@ -232,6 +238,11 @@ export async function generateReceiptPngBlob(receipt) {
     }
     if (transferInfoLines.length > 0) {
         bodyHeight += 6 + transferInfoLines.length * 24;
+    }
+    if (hasMemberSummary) {
+        bodyHeight += 10;
+        if ((receipt.points_earned || 0) > 0) bodyHeight += 26;
+        bodyHeight += 26; // saldo poin
     }
 
     bodyHeight += 36; // divider 4
@@ -330,6 +341,9 @@ export async function generateReceiptPngBlob(receipt) {
         ['Kasir', receipt.cashier_name, false],
         ['Tipe', formatOrderType(receipt.order_type), true],
     ];
+    if (receipt.member_name) {
+        metaRows.push(['Member', receipt.member_name, true]);
+    }
 
     for (const [label, value, isBold] of metaRows) {
         ctx.fillStyle = '#222222';
@@ -388,11 +402,8 @@ export async function generateReceiptPngBlob(receipt) {
     drawDashedDivider(ctx, contentLeft, contentRight, y);
     y += 20;
 
-    // Subtotal & Diskon (jika ada)
-    if (receipt.discount_amount > 0) {
-        const discountLabel =
-            receipt.discount_type === 'percent' ? `Diskon (${receipt.discount_value}%)` : 'Diskon';
-
+    // Subtotal, Diskon & Potongan Poin (jika ada)
+    if (hasDiscountOrPoints) {
         ctx.fillStyle = '#222222';
         ctx.font = `400 20px ${MONO_FONT}`;
         ctx.textAlign = 'left';
@@ -401,11 +412,25 @@ export async function generateReceiptPngBlob(receipt) {
         ctx.fillText(formatRupiah(receipt.subtotal_amount), contentRight, y);
         y += 28;
 
-        ctx.textAlign = 'left';
-        ctx.fillText(discountLabel, contentLeft, y);
-        ctx.textAlign = 'right';
-        ctx.fillText(`-${formatRupiah(receipt.discount_amount)}`, contentRight, y);
-        y += 34;
+        if ((receipt.discount_amount || 0) > 0) {
+            const discountLabel =
+                receipt.discount_type === 'percent' ? `Diskon (${receipt.discount_value}%)` : 'Diskon';
+            ctx.textAlign = 'left';
+            ctx.fillText(discountLabel, contentLeft, y);
+            ctx.textAlign = 'right';
+            ctx.fillText(`-${formatRupiah(receipt.discount_amount)}`, contentRight, y);
+            y += 28;
+        }
+
+        if ((receipt.points_discount_amount || 0) > 0) {
+            ctx.textAlign = 'left';
+            ctx.fillText(`Tukar ${receipt.points_redeemed || 0} Poin`, contentLeft, y);
+            ctx.textAlign = 'right';
+            ctx.fillText(`-${formatRupiah(receipt.points_discount_amount)}`, contentRight, y);
+            y += 28;
+        }
+
+        y += 6;
     }
 
     // Garis Solid + TOTAL
@@ -517,6 +542,30 @@ export async function generateReceiptPngBlob(receipt) {
             ctx.fillText(tLine, contentLeft, y);
             y += 24;
         }
+    }
+
+    if (hasMemberSummary) {
+        y += 10;
+        if ((receipt.points_earned || 0) > 0) {
+            ctx.fillStyle = '#222222';
+            ctx.font = `400 18px ${MONO_FONT}`;
+            ctx.textAlign = 'left';
+            ctx.fillText('Poin Didapat', contentLeft, y);
+            ctx.fillStyle = '#000000';
+            ctx.font = `700 18px ${MONO_FONT}`;
+            ctx.textAlign = 'right';
+            ctx.fillText(`+${receipt.points_earned} poin`, contentRight, y);
+            y += 26;
+        }
+        ctx.fillStyle = '#222222';
+        ctx.font = `400 18px ${MONO_FONT}`;
+        ctx.textAlign = 'left';
+        ctx.fillText('Saldo Poin Member', contentLeft, y);
+        ctx.fillStyle = '#000000';
+        ctx.font = `700 18px ${MONO_FONT}`;
+        ctx.textAlign = 'right';
+        ctx.fillText(`${receipt.member_points_balance ?? 0} poin`, contentRight, y);
+        y += 26;
     }
 
     // Divider 4

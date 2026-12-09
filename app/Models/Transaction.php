@@ -31,6 +31,7 @@ class Transaction extends Model
         'outlet_id',
         'cashier_id',
         'shift_id',
+        'member_id',
         'invoice_number',
         'transacted_at',
         'order_type',
@@ -38,6 +39,9 @@ class Transaction extends Model
         'discount_type',
         'discount_value',
         'discount_amount',
+        'points_earned',
+        'points_redeemed',
+        'points_discount_amount',
         'total_amount',
         'payment_method',
         'payment_account_info',
@@ -67,6 +71,9 @@ class Transaction extends Model
             'subtotal_amount' => 'integer',
             'discount_value' => 'integer',
             'discount_amount' => 'integer',
+            'points_earned' => 'integer',
+            'points_redeemed' => 'integer',
+            'points_discount_amount' => 'integer',
             'total_amount' => 'integer',
             'cash_received' => 'integer',
             'change_amount' => 'integer',
@@ -88,6 +95,11 @@ class Transaction extends Model
     public function shift(): BelongsTo
     {
         return $this->belongsTo(CashierShift::class, 'shift_id');
+    }
+
+    public function member(): BelongsTo
+    {
+        return $this->belongsTo(Member::class, 'member_id');
     }
 
     public function voider(): BelongsTo

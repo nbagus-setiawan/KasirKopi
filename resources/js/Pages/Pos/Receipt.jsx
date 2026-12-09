@@ -52,7 +52,7 @@ export default function Receipt({ receipt }) {
     const [sharingImage, setSharingImage] = useState(false);
     const [downloadingImage, setDownloadingImage] = useState(false);
     const [downloaded, setDownloaded] = useState(false);
-    const [waPhoneInput, setWaPhoneInput] = useState(receipt.customer_phone || '');
+    const [waPhoneInput, setWaPhoneInput] = useState(receipt.customer_phone || receipt.member_phone || '');
 
     const isVoid = receipt.status === 'void';
     const isUnpaid = receipt.status === 'unpaid';
@@ -309,6 +309,12 @@ export default function Receipt({ receipt }) {
                                         <span>Tipe</span>
                                         <span className="font-bold">{formatOrderType(receipt.order_type)}</span>
                                     </div>
+                                    {receipt.member_name && (
+                                        <div className="flex justify-between gap-2">
+                                            <span>Member</span>
+                                            <span className="font-bold">{receipt.member_name}</span>
+                                        </div>
+                                    )}
                                 </div>
 
                                 <div className="my-3 border-t border-dashed border-[#111111]/60" />
@@ -335,20 +341,28 @@ export default function Receipt({ receipt }) {
 
                                 {/* Rincian Total & Pembayaran */}
                                 <div className="space-y-1 text-[11px] tabular-nums">
-                                    {receipt.discount_amount > 0 && (
+                                    {(receipt.discount_amount > 0 || receipt.points_discount_amount > 0) && (
                                         <>
                                             <div className="flex justify-between">
                                                 <span>Subtotal ({totalQty} item)</span>
                                                 <span>{formatRupiah(receipt.subtotal_amount)}</span>
                                             </div>
-                                            <div className="flex justify-between">
-                                                <span>
-                                                    {receipt.discount_type === 'percent'
-                                                        ? `Diskon (${receipt.discount_value}%)`
-                                                        : 'Diskon'}
-                                                </span>
-                                                <span>-{formatRupiah(receipt.discount_amount)}</span>
-                                            </div>
+                                            {receipt.discount_amount > 0 && (
+                                                <div className="flex justify-between">
+                                                    <span>
+                                                        {receipt.discount_type === 'percent'
+                                                            ? `Diskon (${receipt.discount_value}%)`
+                                                            : 'Diskon'}
+                                                    </span>
+                                                    <span>-{formatRupiah(receipt.discount_amount)}</span>
+                                                </div>
+                                            )}
+                                            {receipt.points_discount_amount > 0 && (
+                                                <div className="flex justify-between">
+                                                    <span>Tukar {receipt.points_redeemed} Poin</span>
+                                                    <span>-{formatRupiah(receipt.points_discount_amount)}</span>
+                                                </div>
+                                            )}
                                         </>
                                     )}
 
@@ -422,6 +436,24 @@ export default function Receipt({ receipt }) {
                                         receipt.payment_account_info && (
                                             <div className="pt-1 text-[10px] leading-snug text-[#222222]">
                                                 Tujuan: {receipt.payment_account_info}
+                                            </div>
+                                        )}
+
+                                    {receipt.member_name &&
+                                        (receipt.points_earned > 0 || receipt.points_redeemed > 0) && (
+                                            <div className="mt-2 space-y-0.5 border-t border-dashed border-[#111111]/40 pt-1.5 text-[10px]">
+                                                {receipt.points_earned > 0 && (
+                                                    <div className="flex justify-between">
+                                                        <span>Poin Didapat</span>
+                                                        <span className="font-bold">+{receipt.points_earned} poin</span>
+                                                    </div>
+                                                )}
+                                                <div className="flex justify-between">
+                                                    <span>Saldo Poin Member</span>
+                                                    <span className="font-bold">
+                                                        {receipt.member_points_balance ?? 0} poin
+                                                    </span>
+                                                </div>
                                             </div>
                                         )}
                                 </div>
@@ -641,14 +673,43 @@ export default function Receipt({ receipt }) {
                                     ))}
                                 </div>
 
-                                {receipt.discount_amount > 0 && (
-                                    <div className="mt-3 flex items-center justify-between border-t border-dashed border-[#DFD0BE] pt-3 text-[13px] font-bold text-[#15803D] tabular-nums">
-                                        <span>
-                                            {receipt.discount_type === 'percent'
-                                                ? `Diskon (${receipt.discount_value}%)`
-                                                : 'Diskon Nominal'}
-                                        </span>
-                                        <span>-{formatRupiah(receipt.discount_amount)}</span>
+                                {(receipt.discount_amount > 0 || receipt.points_discount_amount > 0) && (
+                                    <div className="mt-3 space-y-1.5 border-t border-dashed border-[#DFD0BE] pt-3 text-[13px] font-bold text-[#15803D] tabular-nums">
+                                        {receipt.discount_amount > 0 && (
+                                            <div className="flex items-center justify-between">
+                                                <span>
+                                                    {receipt.discount_type === 'percent'
+                                                        ? `Diskon (${receipt.discount_value}%)`
+                                                        : 'Diskon Nominal'}
+                                                </span>
+                                                <span>-{formatRupiah(receipt.discount_amount)}</span>
+                                            </div>
+                                        )}
+                                        {receipt.points_discount_amount > 0 && (
+                                            <div className="flex items-center justify-between">
+                                                <span>Tukar {receipt.points_redeemed} Poin Member</span>
+                                                <span>-{formatRupiah(receipt.points_discount_amount)}</span>
+                                            </div>
+                                        )}
+                                    </div>
+                                )}
+
+                                {receipt.member_name && (
+                                    <div className="mt-3 flex flex-wrap items-center justify-between gap-2 rounded-xl border border-[#E7D8C7] bg-[#FCF7EF] px-3.5 py-2.5 text-[12.5px] tabular-nums">
+                                        <div>
+                                            <span className="font-bold text-[#6E5644]">Member: </span>
+                                            <span className="font-extrabold text-[#1A110B]">{receipt.member_name}</span>
+                                        </div>
+                                        <div className="flex items-center gap-2 font-bold">
+                                            {receipt.points_earned > 0 && (
+                                                <span className="rounded-full bg-[#DCFCE7] px-2.5 py-0.5 text-[11.5px] font-extrabold text-[#15803D]">
+                                                    +{receipt.points_earned} poin
+                                                </span>
+                                            )}
+                                            <span className="text-[#8B5A2B]">
+                                                Saldo: {receipt.member_points_balance ?? 0} poin
+                                            </span>
+                                        </div>
                                     </div>
                                 )}
                             </div>

@@ -231,9 +231,11 @@ export default function AppLayout({
                     {
                         key: 'member',
                         label: 'Member & Poin',
+                        href: '/member',
                         featureName: 'Member & Poin Pelanggan',
                         requiredPlan: 'bisnis',
-                        built: false,
+                        built: true,
+                        enforcePlanLock: true,
                     },
                     {
                         key: 'voucher',
@@ -315,9 +317,11 @@ export default function AppLayout({
                     {
                         key: 'member',
                         label: 'Member & Poin',
+                        href: '/member',
                         featureName: 'Member & Poin Pelanggan',
                         requiredPlan: 'bisnis',
-                        built: false,
+                        built: true,
+                        enforcePlanLock: true,
                     },
                 ],
             },

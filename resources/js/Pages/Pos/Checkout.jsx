@@ -17,11 +17,13 @@ import {
     Minus,
     Plus,
     QrCode,
+    Search,
     ShoppingBag,
     Store,
     Tag,
     Ticket,
     User,
+    UserPlus,
     UtensilsCrossed,
     Wallet,
     X,
@@ -31,6 +33,10 @@ import BankLogoBadge from '../../Components/BankLogoBadge';
 import { formatRupiah } from '../../utils/format';
 import { clearPosDraft, loadPosDraft, savePosDraft } from '../../utils/posDraft';
 import { kasirSwal, kasirToast, showLockedFeatureAlert } from '../../utils/swal';
+
+function getCsrfToken() {
+    return document.querySelector('meta[name="csrf-token"]')?.getAttribute('content') || '';
+}
 
 function formatThousands(rawDigits) {
     if (!rawDigits) {
@@ -80,6 +86,8 @@ export default function PosCheckout({ paymentAccounts = [] }) {
     const isBisnisPlan = currentPlan === 'bisnis';
     const allowDiscount = outlet?.allow_discount ?? true;
     const maxDiscountPercent = outlet?.max_discount_percent ?? 100;
+    const pointsEarnAmount = Number(outlet?.points_earn_amount || 10000);
+    const pointRedeemValue = Number(outlet?.point_redeem_value || 500);
 
     const initialDraft = useMemo(() => loadPosDraft(outlet?.id), [outlet?.id]);
 
@@ -87,6 +95,16 @@ export default function PosCheckout({ paymentAccounts = [] }) {
     const [orderType, setOrderType] = useState(initialDraft.orderType);
     const [discountType, setDiscountType] = useState(initialDraft.discountType);
     const [discountValueRaw, setDiscountValueRaw] = useState(initialDraft.discountValueRaw);
+
+    // State Member & Poin Pelanggan (Paket Bisnis)
+    const [memberPanelOpen, setMemberPanelOpen] = useState(false);
+    const [memberPhoneQuery, setMemberPhoneQuery] = useState('');
+    const [memberSearching, setMemberSearching] = useState(false);
+    const [selectedMember, setSelectedMember] = useState(null);
+    const [memberNotFound, setMemberNotFound] = useState(false);
+    const [quickMemberName, setQuickMemberName] = useState('');
+    const [registeringMember, setRegisteringMember] = useState(false);
+    const [pointsToRedeemRaw, setPointsToRedeemRaw] = useState('');
 
     const totalItems = useMemo(() => cart.reduce((sum, item) => sum + item.qty, 0), [cart]);
     const subtotalAmount = useMemo(() => cart.reduce((sum, item) => sum + item.price * item.qty, 0), [cart]);
@@ -103,7 +121,31 @@ export default function PosCheckout({ paymentAccounts = [] }) {
         return Math.min(subtotalAmount, discountValueNumber);
     }, [allowDiscount, discountType, discountValueNumber, subtotalAmount, maxDiscountPercent]);
 
-    const totalAmount = Math.max(0, subtotalAmount - discountAmount);
+    const afterDiscountAmount = Math.max(0, subtotalAmount - discountAmount);
+
+    const maxRedeemablePoints = useMemo(() => {
+        if (!isBisnisPlan || !selectedMember || selectedMember.points_balance <= 0 || afterDiscountAmount <= 0) {
+            return 0;
+        }
+        const neededToCover = Math.ceil(afterDiscountAmount / Math.max(1, pointRedeemValue));
+        return Math.min(selectedMember.points_balance, neededToCover);
+    }, [isBisnisPlan, selectedMember, afterDiscountAmount, pointRedeemValue]);
+
+    const pointsRedeemedNumber = useMemo(() => {
+        if (!selectedMember || maxRedeemablePoints <= 0) {
+            return 0;
+        }
+        return Math.min(maxRedeemablePoints, Math.max(0, Number(pointsToRedeemRaw) || 0));
+    }, [selectedMember, maxRedeemablePoints, pointsToRedeemRaw]);
+
+    const pointsDiscountAmount = useMemo(() => {
+        if (pointsRedeemedNumber <= 0) {
+            return 0;
+        }
+        return Math.min(afterDiscountAmount, pointsRedeemedNumber * pointRedeemValue);
+    }, [afterDiscountAmount, pointsRedeemedNumber, pointRedeemValue]);
+
+    const totalAmount = Math.max(0, afterDiscountAmount - pointsDiscountAmount);
 
     const [paymentMethod, setPaymentMethod] = useState('cash');
     const [cashReceivedRaw, setCashReceivedRaw] = useState(String(totalAmount));
@@ -111,6 +153,13 @@ export default function PosCheckout({ paymentAccounts = [] }) {
     const [showMobileKeypad, setShowMobileKeypad] = useState(false);
     const [selectedAccountId, setSelectedAccountId] = useState(paymentAccounts[0]?.id || '');
     const [copiedAccountId, setCopiedAccountId] = useState(null);
+
+    const estimatedEarnedPoints = useMemo(() => {
+        if (!isBisnisPlan || !selectedMember || paymentMethod === 'debt' || pointsEarnAmount <= 0) {
+            return 0;
+        }
+        return Math.floor(totalAmount / pointsEarnAmount);
+    }, [isBisnisPlan, selectedMember, paymentMethod, totalAmount, pointsEarnAmount]);
 
     // State khusus metode Kasbon / Hutang Pelanggan
     const [customerName, setCustomerName] = useState('');
@@ -249,6 +298,128 @@ export default function PosCheckout({ paymentAccounts = [] }) {
         debtPaidExceedsTotal,
     ]);
 
+    const handleSearchMember = async (e) => {
+        if (e) {
+            e.preventDefault();
+        }
+        const cleaned = memberPhoneQuery.trim();
+        if (cleaned.length < 6) {
+            kasirToast.fire({
+                icon: 'info',
+                title: 'Masukkan minimal 6 digit nomor HP pelanggan.',
+            });
+            return;
+        }
+
+        setMemberSearching(true);
+        setMemberNotFound(false);
+        try {
+            const res = await fetch(`/member/cari?phone=${encodeURIComponent(cleaned)}`, {
+                headers: { Accept: 'application/json' },
+                credentials: 'same-origin',
+            });
+            const data = await res.json();
+            if (res.ok && data.found && data.member) {
+                setSelectedMember(data.member);
+                setMemberNotFound(false);
+                setPointsToRedeemRaw('');
+                setQuickMemberName('');
+                if (!customerName) {
+                    setCustomerName(data.member.name);
+                }
+                if (!customerPhone) {
+                    setCustomerPhone(data.member.phone);
+                }
+                kasirToast.fire({
+                    icon: 'success',
+                    iconColor: '#15803D',
+                    title: `Member ${data.member.name} ditemukan (${data.member.points_balance} poin).`,
+                });
+            } else {
+                setSelectedMember(null);
+                setMemberNotFound(true);
+                setPointsToRedeemRaw('');
+            }
+        } catch {
+            kasirToast.fire({
+                icon: 'error',
+                iconColor: '#DC2626',
+                title: 'Gagal mencari member. Periksa koneksi internet Anda lalu coba lagi.',
+            });
+        } finally {
+            setMemberSearching(false);
+        }
+    };
+
+    const handleQuickRegisterMember = async (e) => {
+        if (e) {
+            e.preventDefault();
+        }
+        const name = quickMemberName.trim();
+        const phone = memberPhoneQuery.trim();
+        if (!name || phone.length < 8) {
+            kasirToast.fire({
+                icon: 'warning',
+                title: 'Isi nama pelanggan dan nomor HP yang valid.',
+            });
+            return;
+        }
+
+        setRegisteringMember(true);
+        try {
+            const res = await fetch('/member', {
+                method: 'POST',
+                headers: {
+                    'Content-Type': 'application/json',
+                    Accept: 'application/json',
+                    'X-CSRF-TOKEN': getCsrfToken(),
+                },
+                credentials: 'same-origin',
+                body: JSON.stringify({ name, phone }),
+            });
+            const data = await res.json();
+            if (res.ok && data.member) {
+                setSelectedMember(data.member);
+                setMemberNotFound(false);
+                setQuickMemberName('');
+                setPointsToRedeemRaw('');
+                if (!customerName) {
+                    setCustomerName(data.member.name);
+                }
+                if (!customerPhone) {
+                    setCustomerPhone(data.member.phone);
+                }
+                kasirToast.fire({
+                    icon: 'success',
+                    iconColor: '#15803D',
+                    title: `Member ${data.member.name} berhasil didaftarkan.`,
+                });
+            } else {
+                const msg =
+                    data.message ||
+                    (data.errors ? Object.values(data.errors).flat()[0] : null) ||
+                    'Gagal mendaftarkan member baru.';
+                kasirToast.fire({ icon: 'error', iconColor: '#DC2626', title: msg });
+            }
+        } catch {
+            kasirToast.fire({
+                icon: 'error',
+                iconColor: '#DC2626',
+                title: 'Gagal mendaftarkan member. Periksa koneksi internet Anda lalu coba lagi.',
+            });
+        } finally {
+            setRegisteringMember(false);
+        }
+    };
+
+    const handleClearMember = () => {
+        setSelectedMember(null);
+        setMemberPhoneQuery('');
+        setMemberNotFound(false);
+        setQuickMemberName('');
+        setPointsToRedeemRaw('');
+    };
+
     const handleCompletePayment = () => {
         if (!canSubmitPayment) {
             return;
@@ -264,6 +435,8 @@ export default function PosCheckout({ paymentAccounts = [] }) {
                 payment_method: paymentMethod,
                 discount_type: allowDiscount && discountAmount > 0 ? discountType : 'none',
                 discount_value: allowDiscount && discountAmount > 0 ? discountValueNumber : 0,
+                member_id: isBisnisPlan && selectedMember ? selectedMember.id : null,
+                points_redeemed: isBisnisPlan && selectedMember ? pointsRedeemedNumber : 0,
                 cash_received: paymentMethod === 'cash' ? cashReceivedNumber : null,
                 payment_account_id: paymentMethod === 'transfer' ? selectedAccountId : null,
                 customer_name: paymentMethod === 'debt' ? customerName.trim() : null,
@@ -550,24 +723,183 @@ export default function PosCheckout({ paymentAccounts = [] }) {
                                     </div>
                                 )}
 
-                                <button
-                                    type="button"
-                                    onClick={() => handleOpenBisnisFeature('Member & Poin Pelanggan')}
-                                    className="compact-control flex w-full items-center justify-between gap-2 py-3 text-left transition hover:text-[#8B5A2B]"
-                                >
-                                    <span className="inline-flex items-center gap-2 text-[12.5px] font-bold text-[#3D271A]">
-                                        <Gift className="h-3.5 w-3.5 text-[#8B5A2B]" aria-hidden="true" />
-                                        <span>Member &amp; Poin Pelanggan</span>
-                                    </span>
-                                    {!isBisnisPlan ? (
-                                        <span className="inline-flex items-center gap-1 rounded-full border border-[#E5D6C5] bg-white px-2.5 py-0.5 text-[10.5px] font-extrabold text-[#8B5A2B]">
-                                            <Lock className="h-2.5 w-2.5" aria-hidden="true" />
-                                            <span>Bisnis</span>
+                                <div className="py-3">
+                                    <button
+                                        type="button"
+                                        onClick={() => {
+                                            if (!isBisnisPlan) {
+                                                handleOpenBisnisFeature('Member & Poin Pelanggan');
+                                                return;
+                                            }
+                                            setMemberPanelOpen((prev) => !prev);
+                                        }}
+                                        className="compact-control flex w-full items-center justify-between gap-2 text-left transition hover:text-[#8B5A2B]"
+                                    >
+                                        <span className="inline-flex items-center gap-2 text-[12.5px] font-bold text-[#3D271A]">
+                                            <Gift className="h-3.5 w-3.5 text-[#8B5A2B]" aria-hidden="true" />
+                                            <span>Member &amp; Poin Pelanggan</span>
                                         </span>
-                                    ) : (
-                                        <span className="text-[11.5px] font-semibold text-[#856D5B]">Pilih</span>
+                                        {!isBisnisPlan ? (
+                                            <span className="inline-flex items-center gap-1 rounded-full border border-[#E5D6C5] bg-white px-2.5 py-0.5 text-[10.5px] font-extrabold text-[#8B5A2B]">
+                                                <Lock className="h-2.5 w-2.5" aria-hidden="true" />
+                                                <span>Bisnis</span>
+                                            </span>
+                                        ) : selectedMember ? (
+                                            <span className="inline-flex items-center gap-1 rounded-full bg-[#DCFCE7] px-2.5 py-0.5 text-[11px] font-extrabold text-[#15803D]">
+                                                <span>{selectedMember.name}</span>
+                                                {memberPanelOpen ? (
+                                                    <ChevronUp className="h-3 w-3" aria-hidden="true" />
+                                                ) : (
+                                                    <ChevronDown className="h-3 w-3" aria-hidden="true" />
+                                                )}
+                                            </span>
+                                        ) : (
+                                            <span className="inline-flex items-center gap-1 text-[11.5px] font-bold text-[#8B5A2B]">
+                                                <span>{memberPanelOpen ? 'Tutup' : 'Cari / Daftar'}</span>
+                                                {memberPanelOpen ? (
+                                                    <ChevronUp className="h-3.5 w-3.5" aria-hidden="true" />
+                                                ) : (
+                                                    <ChevronDown className="h-3.5 w-3.5" aria-hidden="true" />
+                                                )}
+                                            </span>
+                                        )}
+                                    </button>
+
+                                    {isBisnisPlan && memberPanelOpen && (
+                                        <div className="animate-pos-item mt-2.5 space-y-2.5">
+                                            {!selectedMember ? (
+                                                <>
+                                                    <div className="flex items-center gap-1.5">
+                                                        <input
+                                                            type="tel"
+                                                            value={memberPhoneQuery}
+                                                            onChange={(e) => {
+                                                                setMemberPhoneQuery(
+                                                                    e.target.value.replace(/[^0-9+ -]/g, '').slice(0, 20),
+                                                                );
+                                                                setMemberNotFound(false);
+                                                            }}
+                                                            onKeyDown={(e) => {
+                                                                if (e.key === 'Enter') {
+                                                                    handleSearchMember(e);
+                                                                }
+                                                            }}
+                                                            placeholder="Nomor HP member (mis. 0812...)"
+                                                            className="h-[38px] flex-1 rounded-lg border border-[#D9C8B6] bg-white px-3 text-[12.5px] font-semibold tabular-nums text-[#1A110B] placeholder-[#9A8472] outline-none focus:border-[#8B5A2B]"
+                                                        />
+                                                        <button
+                                                            type="button"
+                                                            disabled={memberSearching}
+                                                            onClick={handleSearchMember}
+                                                            className="compact-control inline-flex h-[38px] items-center gap-1 rounded-lg bg-[#8B5A2B] px-3 text-[12px] font-bold text-white transition hover:bg-[#70461E] disabled:opacity-60"
+                                                        >
+                                                            <Search className="h-3.5 w-3.5" aria-hidden="true" />
+                                                            <span>{memberSearching ? 'Cari...' : 'Cari'}</span>
+                                                        </button>
+                                                    </div>
+
+                                                    {memberNotFound && (
+                                                        <div className="rounded-xl border border-[#E7D5C1] bg-white p-3">
+                                                            <p className="text-[11.5px] font-bold text-[#6F451E]">
+                                                                Nomor belum terdaftar. Daftarkan langsung:
+                                                            </p>
+                                                            <div className="mt-2 flex items-center gap-1.5">
+                                                                <input
+                                                                    type="text"
+                                                                    value={quickMemberName}
+                                                                    onChange={(e) => setQuickMemberName(e.target.value)}
+                                                                    onKeyDown={(e) => {
+                                                                        if (e.key === 'Enter') {
+                                                                            handleQuickRegisterMember(e);
+                                                                        }
+                                                                    }}
+                                                                    placeholder="Nama pelanggan baru"
+                                                                    className="h-[36px] flex-1 rounded-lg border border-[#D9C8B6] bg-[#FCF9F5] px-2.5 text-[12.5px] font-semibold text-[#1A110B] placeholder-[#9A8472] outline-none focus:border-[#8B5A2B] focus:bg-white"
+                                                                />
+                                                                <button
+                                                                    type="button"
+                                                                    disabled={registeringMember}
+                                                                    onClick={handleQuickRegisterMember}
+                                                                    className="compact-control inline-flex h-[36px] items-center gap-1 rounded-lg bg-[#15803D] px-3 text-[11.5px] font-extrabold text-white transition hover:bg-[#166534] disabled:opacity-60"
+                                                                >
+                                                                    <UserPlus className="h-3.5 w-3.5" aria-hidden="true" />
+                                                                    <span>{registeringMember ? 'Menyimpan...' : 'Daftar'}</span>
+                                                                </button>
+                                                            </div>
+                                                        </div>
+                                                    )}
+                                                </>
+                                            ) : (
+                                                <div className="rounded-xl border border-[#DFCBB5] bg-white p-3">
+                                                    <div className="flex items-start justify-between gap-2">
+                                                        <div className="min-w-0">
+                                                            <div className="truncate text-[13px] font-extrabold text-[#1A110B]">
+                                                                {selectedMember.name}
+                                                            </div>
+                                                            <div className="text-[11.5px] font-semibold text-[#7A6250] tabular-nums">
+                                                                {selectedMember.phone} · Saldo{' '}
+                                                                <span className="font-extrabold text-[#8B5A2B]">
+                                                                    {selectedMember.points_balance} poin
+                                                                </span>
+                                                            </div>
+                                                        </div>
+                                                        <button
+                                                            type="button"
+                                                            onClick={handleClearMember}
+                                                            className="compact-control flex h-7 w-7 items-center justify-center rounded-lg text-[#8D735F] hover:bg-[#F5ECE2] hover:text-[#1A110B]"
+                                                            aria-label="Lepas member"
+                                                        >
+                                                            <X className="h-3.5 w-3.5" aria-hidden="true" />
+                                                        </button>
+                                                    </div>
+
+                                                    {maxRedeemablePoints > 0 ? (
+                                                        <div className="mt-2.5 space-y-1.5 border-t border-[#F2E8DD] pt-2.5">
+                                                            <div className="flex items-center justify-between text-[11px] font-bold text-[#6E5644]">
+                                                                <span>Tukar Poin (1 poin = {formatRupiah(pointRedeemValue)})</span>
+                                                                <button
+                                                                    type="button"
+                                                                    onClick={() =>
+                                                                        setPointsToRedeemRaw(String(maxRedeemablePoints))
+                                                                    }
+                                                                    className="compact-control font-extrabold text-[#8B5A2B] hover:underline"
+                                                                >
+                                                                    Pakai Maks ({maxRedeemablePoints})
+                                                                </button>
+                                                            </div>
+                                                            <div className="flex items-center gap-2">
+                                                                <input
+                                                                    type="text"
+                                                                    inputMode="numeric"
+                                                                    value={pointsToRedeemRaw}
+                                                                    onChange={(e) => {
+                                                                        const digits = e.target.value.replace(/\D/g, '');
+                                                                        const clamped = Math.min(
+                                                                            maxRedeemablePoints,
+                                                                            Number(digits || 0),
+                                                                        );
+                                                                        setPointsToRedeemRaw(
+                                                                            digits === '' ? '' : String(clamped),
+                                                                        );
+                                                                    }}
+                                                                    placeholder="0 poin"
+                                                                    className="h-[34px] flex-1 rounded-lg border border-[#D9C8B6] bg-[#FCF9F5] px-2.5 text-[12.5px] font-bold tabular-nums text-[#1A110B] outline-none focus:border-[#8B5A2B] focus:bg-white"
+                                                                />
+                                                                <span className="shrink-0 text-[12px] font-extrabold tabular-nums text-[#15803D]">
+                                                                    -{formatRupiah(pointsDiscountAmount)}
+                                                                </span>
+                                                            </div>
+                                                        </div>
+                                                    ) : (
+                                                        <p className="mt-2 border-t border-[#F2E8DD] pt-2 text-[11px] text-[#7A6250]">
+                                                            Saldo poin saat ini 0. Poin otomatis bertambah setelah pembayaran.
+                                                        </p>
+                                                    )}
+                                                </div>
+                                            )}
+                                        </div>
                                     )}
-                                </button>
+                                </div>
 
                                 <button
                                     type="button"
@@ -604,12 +936,26 @@ export default function PosCheckout({ paymentAccounts = [] }) {
                                         <span>-{formatRupiah(discountAmount)}</span>
                                     </div>
                                 )}
+                                {pointsDiscountAmount > 0 && (
+                                    <div className="mt-1 flex justify-between font-bold text-[#15803D]">
+                                        <span>Tukar {pointsRedeemedNumber} Poin</span>
+                                        <span>-{formatRupiah(pointsDiscountAmount)}</span>
+                                    </div>
+                                )}
                                 <div className="mt-3 flex items-baseline justify-between border-t border-dashed border-[#DFD0BE] pt-3">
                                     <span className="text-[14px] font-extrabold text-[#1A110B]">Total Tagihan</span>
                                     <span className="text-[26px] font-extrabold tracking-tight text-[#8B5A2B]">
                                         {formatRupiah(totalAmount)}
                                     </span>
                                 </div>
+                                {selectedMember && estimatedEarnedPoints > 0 && (
+                                    <div className="mt-2 flex items-center justify-between rounded-lg bg-[#FAF1E6] px-2.5 py-1.5 text-[11.5px] font-bold text-[#6F451E]">
+                                        <span>Estimasi poin untuk {selectedMember.name}</span>
+                                        <span className="font-extrabold text-[#8B5A2B]">
+                                            +{estimatedEarnedPoints} poin
+                                        </span>
+                                    </div>
+                                )}
                             </div>
                         </div>
                     </section>

@@ -21,6 +21,8 @@ class Outlet extends Model
         'receipt_footer',
         'allow_discount',
         'max_discount_percent',
+        'points_earn_amount',
+        'point_redeem_value',
         'subscription_plan',
         'subscription_expires_at',
     ];
@@ -30,6 +32,8 @@ class Outlet extends Model
         return [
             'allow_discount' => 'boolean',
             'max_discount_percent' => 'integer',
+            'points_earn_amount' => 'integer',
+            'point_redeem_value' => 'integer',
             'subscription_expires_at' => 'datetime',
         ];
     }
@@ -72,6 +76,11 @@ class Outlet extends Model
     public function shifts(): HasMany
     {
         return $this->hasMany(CashierShift::class);
+    }
+
+    public function members(): HasMany
+    {
+        return $this->hasMany(Member::class);
     }
 
     public function hasPlanAtLeast(string $requiredPlan): bool
