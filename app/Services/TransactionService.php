@@ -138,6 +138,13 @@ class TransactionService
             $cashReceived = null;
             $changeAmount = null;
             $paymentAccountInfo = null;
+            $customerName = null;
+            $customerPhone = null;
+            $paidAmount = $totalAmount;
+            $dueAmount = 0;
+            $debtDueDate = null;
+            $debtNotes = null;
+            $status = Transaction::STATUS_COMPLETED;
 
             if ($paymentMethod === Transaction::PAYMENT_CASH) {
                 $cashReceived = (int) ($data['cash_received'] ?? 0);
@@ -165,6 +172,27 @@ class TransactionService
                 }
 
                 $paymentAccountInfo = $account->formattedSummary();
+            } elseif ($paymentMethod === Transaction::PAYMENT_DEBT) {
+                $customerName = trim((string) ($data['customer_name'] ?? ''));
+                if ($customerName === '') {
+                    throw ValidationException::withMessages([
+                        'customer_name' => 'Nama pelanggan wajib diisi untuk pencatatan kasbon.',
+                    ]);
+                }
+
+                $customerPhone = trim((string) ($data['customer_phone'] ?? '')) ?: null;
+                $debtNotes = trim((string) ($data['debt_notes'] ?? '')) ?: null;
+                $debtDueDate = ! empty($data['debt_due_date']) ? $data['debt_due_date'] : null;
+
+                $paidAmount = max(0, (int) ($data['paid_amount'] ?? 0));
+                if ($totalAmount > 0 && $paidAmount >= $totalAmount) {
+                    throw ValidationException::withMessages([
+                        'paid_amount' => 'Nominal DP sudah menutup seluruh tagihan. Gunakan metode Tunai, QRIS, atau Transfer.',
+                    ]);
+                }
+
+                $dueAmount = max(0, $totalAmount - $paidAmount);
+                $status = Transaction::STATUS_UNPAID;
             }
 
             $transactedAtUtc = now('UTC');
@@ -183,9 +211,15 @@ class TransactionService
                 'total_amount' => $totalAmount,
                 'payment_method' => $paymentMethod,
                 'payment_account_info' => $paymentAccountInfo,
+                'customer_name' => $customerName,
+                'customer_phone' => $customerPhone,
                 'cash_received' => $cashReceived,
                 'change_amount' => $changeAmount,
-                'status' => Transaction::STATUS_COMPLETED,
+                'paid_amount' => $paidAmount,
+                'due_amount' => $dueAmount,
+                'debt_due_date' => $debtDueDate,
+                'debt_notes' => $debtNotes,
+                'status' => $status,
             ]);
 
             foreach ($preparedItems as $itemData) {
@@ -343,7 +377,7 @@ class TransactionService
         $query = Transaction::query()
             ->where('outlet_id', $outlet->id)
             ->whereBetween('transacted_at', [$range['start_utc'], $range['end_utc']])
-            ->with(['items', 'cashier:id,name', 'voider:id,name', 'outlet'])
+            ->with(['items', 'cashier:id,name', 'voider:id,name', 'settler:id,name', 'outlet'])
             ->latest('transacted_at');
 
         if ($viewer->isKasir()) {
@@ -352,10 +386,76 @@ class TransactionService
 
         $trimmedSearch = trim((string) $search);
         if ($trimmedSearch !== '') {
-            $query->where('invoice_number', 'like', "%{$trimmedSearch}%");
+            $query->where(function ($sub) use ($trimmedSearch): void {
+                $sub->where('invoice_number', 'like', "%{$trimmedSearch}%")
+                    ->orWhere('customer_name', 'like', "%{$trimmedSearch}%");
+            });
         }
 
         return $query->get();
+    }
+
+    /**
+     * Melunasi transaksi kasbon/hutang pelanggan dengan metode pembayaran yang dipilih (Tunai / QRIS / Transfer).
+     */
+    public function settleDebtTransaction(
+        Outlet $outlet,
+        User $actor,
+        Transaction $transaction,
+        string $settlementMethod,
+        ?string $paymentAccountId = null,
+    ): Transaction {
+        if ($transaction->outlet_id !== $outlet->id) {
+            throw new AccessDeniedHttpException('Anda tidak memiliki izin mengelola transaksi ini.');
+        }
+
+        if (! $transaction->isUnpaid()) {
+            throw ValidationException::withMessages([
+                'settle' => 'Transaksi ini tidak dalam status kasbon belum lunas.',
+            ]);
+        }
+
+        if (! in_array($settlementMethod, [
+            Transaction::PAYMENT_CASH,
+            Transaction::PAYMENT_QRIS,
+            Transaction::PAYMENT_TRANSFER,
+        ], true)) {
+            throw ValidationException::withMessages([
+                'settlement_method' => 'Pilih metode pelunasan Tunai, QRIS, atau Transfer.',
+            ]);
+        }
+
+        $paymentAccountInfo = $transaction->payment_account_info;
+        if ($settlementMethod === Transaction::PAYMENT_QRIS) {
+            $paymentAccountInfo = 'QRIS Statis Outlet';
+        } elseif ($settlementMethod === Transaction::PAYMENT_TRANSFER) {
+            $account = $paymentAccountId
+                ? OutletPaymentAccount::query()
+                    ->where('outlet_id', $outlet->id)
+                    ->where('is_active', true)
+                    ->find($paymentAccountId)
+                : null;
+
+            if (! $account) {
+                throw ValidationException::withMessages([
+                    'payment_account_id' => 'Pilih rekening bank atau e-wallet tujuan pelunasan transfer.',
+                ]);
+            }
+
+            $paymentAccountInfo = $account->formattedSummary();
+        }
+
+        $transaction->forceFill([
+            'status' => Transaction::STATUS_COMPLETED,
+            'paid_amount' => $transaction->total_amount,
+            'due_amount' => 0,
+            'debt_settled_at' => now('UTC'),
+            'debt_settled_by' => $actor->id,
+            'debt_settled_method' => $settlementMethod,
+            'payment_account_info' => $paymentAccountInfo,
+        ])->save();
+
+        return $transaction->fresh(['items', 'cashier:id,name', 'voider:id,name', 'settler:id,name', 'outlet']);
     }
 
     /**
@@ -382,6 +482,7 @@ class TransactionService
         return DB::transaction(function () use ($owner, $transaction): Transaction {
             $transaction->forceFill([
                 'status' => Transaction::STATUS_VOID,
+                'due_amount' => 0,
                 'voided_at' => now('UTC'),
                 'voided_by' => $owner->id,
             ])->save();
@@ -398,7 +499,7 @@ class TransactionService
                 }
             }
 
-            return $transaction->fresh(['items', 'cashier:id,name', 'voider:id,name', 'outlet']);
+            return $transaction->fresh(['items', 'cashier:id,name', 'voider:id,name', 'settler:id,name', 'outlet']);
         });
     }
 
@@ -409,7 +510,7 @@ class TransactionService
      */
     public function formatReceipt(Transaction $transaction): array
     {
-        $transaction->loadMissing(['items', 'cashier:id,name', 'outlet', 'voider:id,name']);
+        $transaction->loadMissing(['items', 'cashier:id,name', 'outlet', 'voider:id,name', 'settler:id,name']);
         $outlet = $transaction->outlet;
         $tz = OutletTime::normalizeTimezone($outlet->timezone);
         $localTime = OutletTime::toOutlet($transaction->transacted_at, $tz);
@@ -417,6 +518,10 @@ class TransactionService
         $subtotalAmount = $transaction->subtotal_amount > 0
             ? $transaction->subtotal_amount
             : ($transaction->total_amount + $transaction->discount_amount);
+
+        $paidAmount = $transaction->status === Transaction::STATUS_COMPLETED && $transaction->paid_amount === 0
+            ? $transaction->total_amount
+            : (int) $transaction->paid_amount;
 
         return [
             'id' => $transaction->id,
@@ -426,6 +531,8 @@ class TransactionService
             'order_type' => $transaction->order_type,
             'payment_method' => $transaction->payment_method,
             'payment_account_info' => $transaction->payment_account_info,
+            'customer_name' => $transaction->customer_name,
+            'customer_phone' => $transaction->customer_phone,
             'subtotal_amount' => $subtotalAmount,
             'discount_type' => $transaction->discount_type ?? Transaction::DISCOUNT_NONE,
             'discount_value' => $transaction->discount_value ?? 0,
@@ -433,6 +540,16 @@ class TransactionService
             'total_amount' => $transaction->total_amount,
             'cash_received' => $transaction->cash_received,
             'change_amount' => $transaction->change_amount,
+            'paid_amount' => $paidAmount,
+            'due_amount' => (int) $transaction->due_amount,
+            'debt_due_date' => $transaction->debt_due_date?->format('Y-m-d'),
+            'debt_due_date_label' => $transaction->debt_due_date?->format('d/m/Y'),
+            'debt_notes' => $transaction->debt_notes,
+            'debt_settled_by_name' => $transaction->settler?->name,
+            'debt_settled_method' => $transaction->debt_settled_method,
+            'debt_settled_at_label' => $transaction->debt_settled_at
+                ? OutletTime::toOutlet($transaction->debt_settled_at, $tz)->format('d/m/Y H:i').' '.$outlet->timezoneShort()
+                : null,
             'status' => $transaction->status,
             'cashier_name' => $transaction->cashier?->name ?? '-',
             'voided_by_name' => $transaction->voider?->name,

@@ -21,8 +21,10 @@ class Transaction extends Model
     public const PAYMENT_CASH = 'cash';
     public const PAYMENT_QRIS = 'qris';
     public const PAYMENT_TRANSFER = 'transfer';
+    public const PAYMENT_DEBT = 'debt';
 
     public const STATUS_COMPLETED = 'completed';
+    public const STATUS_UNPAID = 'unpaid';
     public const STATUS_VOID = 'void';
 
     protected $fillable = [
@@ -38,8 +40,17 @@ class Transaction extends Model
         'total_amount',
         'payment_method',
         'payment_account_info',
+        'customer_name',
+        'customer_phone',
         'cash_received',
         'change_amount',
+        'paid_amount',
+        'due_amount',
+        'debt_due_date',
+        'debt_notes',
+        'debt_settled_at',
+        'debt_settled_by',
+        'debt_settled_method',
         'status',
         'voided_at',
         'voided_by',
@@ -50,12 +61,16 @@ class Transaction extends Model
         return [
             'transacted_at' => 'datetime',
             'voided_at' => 'datetime',
+            'debt_due_date' => 'date',
+            'debt_settled_at' => 'datetime',
             'subtotal_amount' => 'integer',
             'discount_value' => 'integer',
             'discount_amount' => 'integer',
             'total_amount' => 'integer',
             'cash_received' => 'integer',
             'change_amount' => 'integer',
+            'paid_amount' => 'integer',
+            'due_amount' => 'integer',
         ];
     }
 
@@ -74,6 +89,11 @@ class Transaction extends Model
         return $this->belongsTo(User::class, 'voided_by');
     }
 
+    public function settler(): BelongsTo
+    {
+        return $this->belongsTo(User::class, 'debt_settled_by');
+    }
+
     public function items(): HasMany
     {
         return $this->hasMany(TransactionItem::class);
@@ -82,5 +102,10 @@ class Transaction extends Model
     public function isVoid(): bool
     {
         return $this->status === self::STATUS_VOID;
+    }
+
+    public function isUnpaid(): bool
+    {
+        return $this->status === self::STATUS_UNPAID;
     }
 }

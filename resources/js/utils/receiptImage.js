@@ -154,6 +154,8 @@ export async function generateReceiptPngBlob(receipt) {
 
     const totalQty = (receipt.items || []).reduce((sum, item) => sum + item.qty, 0);
     const isVoid = receipt.status === 'void';
+    const isUnpaid = receipt.status === 'unpaid';
+    const isDebt = receipt.payment_method === 'debt';
 
     mCtx.font = `800 28px ${MONO_FONT}`;
     const outletNameLines = wrapText(mCtx, (receipt.outlet?.name || 'KASIRKOPI').toUpperCase(), contentWidth);
@@ -171,7 +173,8 @@ export async function generateReceiptPngBlob(receipt) {
 
     mCtx.font = `400 18px ${MONO_FONT}`;
     const transferInfoLines =
-        receipt.payment_method === 'transfer' && receipt.payment_account_info
+        (receipt.payment_method === 'transfer' || receipt.debt_settled_method === 'transfer') &&
+        receipt.payment_account_info
             ? wrapText(mCtx, `Tujuan: ${receipt.payment_account_info}`, contentWidth)
             : [];
 
@@ -191,7 +194,7 @@ export async function generateReceiptPngBlob(receipt) {
     if (addressLines.length > 0) {
         bodyHeight += 8 + addressLines.length * 25;
     }
-    if (isVoid) {
+    if (isVoid || isUnpaid) {
         bodyHeight += 48;
     }
 
@@ -216,6 +219,16 @@ export async function generateReceiptPngBlob(receipt) {
     bodyHeight += 30; // metode
     if (receipt.payment_method === 'cash') {
         bodyHeight += 28 * 2;
+    }
+    if (isDebt) {
+        if (receipt.customer_name) bodyHeight += 28;
+        if (receipt.paid_amount > 0) bodyHeight += 28;
+        if (isUnpaid) {
+            bodyHeight += 28; // sisa hutang
+            if (receipt.debt_due_date_label) bodyHeight += 28;
+        } else if (receipt.debt_settled_at_label) {
+            bodyHeight += 28; // status lunas
+        }
     }
     if (transferInfoLines.length > 0) {
         bodyHeight += 6 + transferInfoLines.length * 24;
@@ -290,10 +303,10 @@ export async function generateReceiptPngBlob(receipt) {
         }
     }
 
-    // Stempel VOID jika dibatalkan
-    if (isVoid) {
+    // Stempel VOID atau BELUM LUNAS (KASBON)
+    if (isVoid || isUnpaid) {
         y += 12;
-        const stampText = 'TRANSAKSI DIBATALKAN (VOID)';
+        const stampText = isVoid ? 'TRANSAKSI DIBATALKAN (VOID)' : 'BELUM LUNAS (KASBON)';
         ctx.font = `800 18px ${MONO_FONT}`;
         const stampW = ctx.measureText(stampText).width + 28;
         const stampH = 32;
@@ -439,6 +452,60 @@ export async function generateReceiptPngBlob(receipt) {
         ctx.textAlign = 'right';
         ctx.fillText(formatRupiah(receipt.change_amount), contentRight, y);
         y += 28;
+    }
+
+    if (isDebt) {
+        if (receipt.customer_name) {
+            ctx.fillStyle = '#222222';
+            ctx.font = `400 19px ${MONO_FONT}`;
+            ctx.textAlign = 'left';
+            ctx.fillText('Pelanggan', contentLeft, y);
+            ctx.fillStyle = '#000000';
+            ctx.font = `700 19px ${MONO_FONT}`;
+            ctx.textAlign = 'right';
+            ctx.fillText(receipt.customer_name, contentRight, y);
+            y += 28;
+        }
+        if (receipt.paid_amount > 0) {
+            ctx.fillStyle = '#222222';
+            ctx.font = `400 19px ${MONO_FONT}`;
+            ctx.textAlign = 'left';
+            ctx.fillText(isUnpaid ? 'DP Dibayar' : 'Dibayar', contentLeft, y);
+            ctx.textAlign = 'right';
+            ctx.fillText(formatRupiah(receipt.paid_amount), contentRight, y);
+            y += 28;
+        }
+        if (isUnpaid) {
+            ctx.fillStyle = '#000000';
+            ctx.font = `700 19px ${MONO_FONT}`;
+            ctx.textAlign = 'left';
+            ctx.fillText('Sisa Hutang', contentLeft, y);
+            ctx.textAlign = 'right';
+            ctx.fillText(formatRupiah(receipt.due_amount), contentRight, y);
+            y += 28;
+
+            if (receipt.debt_due_date_label) {
+                ctx.fillStyle = '#222222';
+                ctx.font = `400 19px ${MONO_FONT}`;
+                ctx.textAlign = 'left';
+                ctx.fillText('Jatuh Tempo', contentLeft, y);
+                ctx.textAlign = 'right';
+                ctx.fillText(receipt.debt_due_date_label, contentRight, y);
+                y += 28;
+            }
+        } else if (receipt.debt_settled_at_label) {
+            ctx.fillStyle = '#000000';
+            ctx.font = `700 19px ${MONO_FONT}`;
+            ctx.textAlign = 'left';
+            ctx.fillText('Pelunasan', contentLeft, y);
+            ctx.textAlign = 'right';
+            ctx.fillText(
+                receipt.debt_settled_method ? formatPaymentMethod(receipt.debt_settled_method) : 'Lunas',
+                contentRight,
+                y,
+            );
+            y += 28;
+        }
     }
 
     if (transferInfoLines.length > 0) {

@@ -2,6 +2,7 @@ import { useEffect, useMemo, useRef, useState } from 'react';
 import { Head, Link, router, usePage } from '@inertiajs/react';
 import {
     Ban,
+    BookOpen,
     Calendar,
     Check,
     CheckCircle2,
@@ -10,6 +11,7 @@ import {
     CreditCard,
     Eye,
     Landmark,
+    MessageCircle,
     Printer,
     QrCode,
     ReceiptText,
@@ -22,7 +24,7 @@ import {
 } from 'lucide-react';
 import AppLayout from '../../Layouts/AppLayout';
 import { formatOrderType, formatPaymentMethod, formatRupiah } from '../../utils/format';
-import { kasirSwal } from '../../utils/swal';
+import { kasirSwal, kasirToast } from '../../utils/swal';
 
 const PERIODS = [
     { key: 'today', label: 'Hari Ini', desc: 'Transaksi sepanjang hari ini' },
@@ -38,11 +40,13 @@ const METHOD_FILTERS = [
     { key: 'cash', label: 'Tunai' },
     { key: 'qris', label: 'QRIS' },
     { key: 'transfer', label: 'Transfer' },
+    { key: 'debt', label: 'Kasbon' },
 ];
 
 const STATUS_FILTERS = [
     { key: 'all', label: 'Semua' },
     { key: 'completed', label: 'Selesai' },
+    { key: 'unpaid', label: 'Belum Lunas' },
     { key: 'void', label: 'Batal' },
 ];
 
@@ -59,10 +63,27 @@ function getMethodBadgeStyle(method) {
             classes: 'bg-[#F5F3FF] text-[#6D28D9] border-[#EDE9FE]',
         };
     }
+    if (method === 'debt') {
+        return {
+            icon: BookOpen,
+            classes: 'bg-[#FFF8EB] text-[#B45309] border-[#F3D19C]',
+        };
+    }
     return {
         icon: Wallet,
         classes: 'bg-[#FAF1E6] text-[#7C4E23] border-[#EEDCC7]',
     };
+}
+
+function normalizeWaPhone(rawPhone) {
+    const digits = String(rawPhone || '').replace(/\D/g, '');
+    if (!digits) {
+        return '';
+    }
+    if (digits.startsWith('0')) {
+        return `62${digits.slice(1)}`;
+    }
+    return digits;
 }
 
 export default function TransactionsIndex({
@@ -72,6 +93,7 @@ export default function TransactionsIndex({
     periodRangeLabel = '',
     search = '',
     transactions = [],
+    paymentAccounts = [],
     periodSummary,
 }) {
     const { auth } = usePage().props;
@@ -82,11 +104,22 @@ export default function TransactionsIndex({
     const [statusFilter, setStatusFilter] = useState('all');
     const [activeDrawerTxId, setActiveDrawerTxId] = useState(null);
 
+    const [settlingMode, setSettlingMode] = useState(false);
+    const [settleMethod, setSettleMethod] = useState('cash');
+    const [settleAccountId, setSettleAccountId] = useState(paymentAccounts[0]?.id || '');
+    const [settlingSubmitting, setSettlingSubmitting] = useState(false);
+
     const periodPickerRef = useRef(null);
     const [periodMenuOpen, setPeriodMenuOpen] = useState(false);
     const [customExpanded, setCustomExpanded] = useState(period === 'custom');
     const [customFrom, setCustomFrom] = useState(dateFrom);
     const [customTo, setCustomTo] = useState(dateTo);
+
+    useEffect(() => {
+        setSettlingMode(false);
+        setSettleMethod('cash');
+        setSettleAccountId(paymentAccounts[0]?.id || '');
+    }, [activeDrawerTxId, paymentAccounts]);
 
     useEffect(() => {
         setSearchInput(search);
@@ -147,10 +180,11 @@ export default function TransactionsIndex({
         let cashTotal = 0;
         let nonCashTotal = 0;
         for (const tx of transactions) {
-            if (tx.status === 'void') {
+            if (tx.status !== 'completed') {
                 continue;
             }
-            if (tx.payment_method === 'cash') {
+            const effectiveMethod = tx.payment_method === 'debt' ? tx.debt_settled_method || 'cash' : tx.payment_method;
+            if (effectiveMethod === 'cash') {
                 cashTotal += tx.total_amount;
             } else {
                 nonCashTotal += tx.total_amount;
@@ -217,6 +251,56 @@ export default function TransactionsIndex({
         if (search) {
             applyFilter(period, '', dateFrom, dateTo);
         }
+    };
+
+    const handleSettleDebt = (tx) => {
+        if (settlingSubmitting || tx.status !== 'unpaid') {
+            return;
+        }
+        if (settleMethod === 'transfer' && !settleAccountId) {
+            kasirToast.fire({
+                icon: 'warning',
+                iconColor: '#D97706',
+                title: 'Pilih rekening tujuan transfer terlebih dahulu.',
+            });
+            return;
+        }
+
+        setSettlingSubmitting(true);
+        router.post(
+            `/riwayat/${tx.id}/lunasi`,
+            {
+                settlement_method: settleMethod,
+                payment_account_id: settleMethod === 'transfer' ? settleAccountId : null,
+            },
+            {
+                preserveScroll: true,
+                onSuccess: () => {
+                    setSettlingMode(false);
+                },
+                onError: (errors) => {
+                    const msg = Object.values(errors)[0] || 'Gagal melunasi kasbon.';
+                    kasirToast.fire({ icon: 'error', iconColor: '#DC2626', title: msg });
+                },
+                onFinish: () => setSettlingSubmitting(false),
+            },
+        );
+    };
+
+    const handleSendDebtReminder = (tx) => {
+        const waPhone = normalizeWaPhone(tx.customer_phone);
+        if (!waPhone) {
+            return;
+        }
+        const outletName = auth?.outlet?.name || 'KasirKopi';
+        const text = [
+            `Halo ${tx.customer_name || 'Pelanggan'},`,
+            `Mengingatkan tagihan kasbon di *${outletName}* (${tx.invoice_number}) sebesar *${formatRupiah(tx.due_amount)}*${
+                tx.debt_due_date_label ? ` dengan jatuh tempo ${tx.debt_due_date_label}` : ''
+            }.`,
+            'Terima kasih.',
+        ].join('\n');
+        window.open(`https://wa.me/${waPhone}?text=${encodeURIComponent(text)}`, '_blank', 'noopener,noreferrer');
     };
 
     const handleVoidTransaction = (tx) => {
@@ -469,27 +553,26 @@ export default function TransactionsIndex({
 
                     <div className="rounded-2xl border border-[#E5D9CA] bg-white p-4 shadow-2xs">
                         <div className="flex items-center justify-between gap-2">
-                            <span className="text-[11.5px] font-bold text-[#7A6250]">Dibatalkan (Void)</span>
+                            <span className="text-[11.5px] font-bold text-[#7A6250]">Piutang Kasbon</span>
                             <span
                                 className={`flex h-8 w-8 items-center justify-center rounded-xl ${
-                                    (periodSummary?.void_count || 0) > 0
-                                        ? 'bg-[#FEF2F2] text-[#DC2626]'
+                                    (periodSummary?.unpaid_count || 0) > 0
+                                        ? 'bg-[#FFF8EB] text-[#B45309]'
                                         : 'bg-[#F5EFE8] text-[#8D735F]'
                                 }`}
                             >
-                                <Ban className="h-4 w-4" aria-hidden="true" />
+                                <BookOpen className="h-4 w-4" aria-hidden="true" />
                             </span>
                         </div>
                         <div
                             className={`mt-2 text-[20px] font-extrabold tracking-tight tabular-nums sm:text-[22px] ${
-                                (periodSummary?.void_count || 0) > 0 ? 'text-[#B91C1C]' : 'text-[#1A110B]'
+                                (periodSummary?.unpaid_count || 0) > 0 ? 'text-[#B45309]' : 'text-[#1A110B]'
                             }`}
                         >
-                            {periodSummary?.void_count || 0}
-                            <span className="ml-1 text-[13px] font-bold text-[#7A6250]">transaksi</span>
+                            {formatRupiah(periodSummary?.unpaid_due_total || 0)}
                         </div>
-                        <div className="mt-0.5 text-[11.5px] font-medium text-[#856D5B]">
-                            Tidak dihitung ke omzet
+                        <div className="mt-0.5 text-[11.5px] font-medium text-[#856D5B] tabular-nums">
+                            {periodSummary?.unpaid_count || 0} belum lunas · {periodSummary?.void_count || 0} batal
                         </div>
                     </div>
                 </div>
@@ -507,7 +590,7 @@ export default function TransactionsIndex({
                                     type="text"
                                     value={searchInput}
                                     onChange={(e) => setSearchInput(e.target.value)}
-                                    placeholder="Cari nomor invoice..."
+                                    placeholder="Cari nomor invoice atau nama pelanggan..."
                                     className="h-[42px] w-full rounded-xl border border-[#E2D4C4] bg-[#FCF9F5] pr-9 pl-10 text-[13.5px] text-[#1A110B] placeholder-[#9A8472] transition outline-none focus:border-[#8B5A2B] focus:bg-white focus:ring-2 focus:ring-[#8B5A2B]/12"
                                 />
                                 {searchInput && (
@@ -615,6 +698,7 @@ export default function TransactionsIndex({
                             <div className="space-y-2.5 p-3.5 md:hidden">
                                 {filteredTransactions.map((tx) => {
                                     const isVoid = tx.status === 'void';
+                                    const isUnpaid = tx.status === 'unpaid';
                                     const methodStyle = getMethodBadgeStyle(tx.payment_method);
                                     const MethodIcon = methodStyle.icon;
                                     const totalQty = tx.items.reduce((sum, i) => sum + i.qty, 0);
@@ -643,6 +727,11 @@ export default function TransactionsIndex({
                                                     >
                                                         {tx.invoice_number}
                                                     </div>
+                                                    {tx.customer_name && (
+                                                        <div className="mt-0.5 text-[12px] font-bold text-[#92400E]">
+                                                            Pelanggan: {tx.customer_name}
+                                                        </div>
+                                                    )}
                                                     <div className="mt-0.5 text-[11.5px] text-[#7A6250] tabular-nums">
                                                         {tx.date_time_label} · {tx.cashier_name} · {totalQty} item
                                                     </div>
@@ -651,10 +740,12 @@ export default function TransactionsIndex({
                                                     className={`shrink-0 rounded-full px-2 py-0.5 text-[10.5px] font-extrabold ${
                                                         isVoid
                                                             ? 'bg-[#FEE2E2] text-[#B91C1C]'
-                                                            : 'bg-[#DCFCE7] text-[#15803D]'
+                                                            : isUnpaid
+                                                              ? 'bg-[#FEF3C7] text-[#B45309]'
+                                                              : 'bg-[#DCFCE7] text-[#15803D]'
                                                     }`}
                                                 >
-                                                    {isVoid ? 'Batal' : 'Selesai'}
+                                                    {isVoid ? 'Batal' : isUnpaid ? 'Belum Lunas' : 'Selesai'}
                                                 </span>
                                             </div>
                                             <div className="mt-2.5 flex items-center justify-between gap-2">
@@ -665,7 +756,7 @@ export default function TransactionsIndex({
                                                     <span>{formatPaymentMethod(tx.payment_method)}</span>
                                                 </span>
                                                 <span className="text-[15px] font-extrabold tabular-nums text-[#8B5A2B]">
-                                                    {formatRupiah(tx.total_amount)}
+                                                    {formatRupiah(isUnpaid ? tx.due_amount : tx.total_amount)}
                                                 </span>
                                             </div>
                                         </div>
@@ -680,11 +771,11 @@ export default function TransactionsIndex({
                                 tabIndex={0}
                                 className="hidden overflow-x-auto md:block"
                             >
-                                <table className="w-full min-w-[760px] border-collapse text-left text-[13px]">
+                                <table className="w-full min-w-[780px] border-collapse text-left text-[13px]">
                                     <thead>
                                         <tr className="border-b border-[#EFE6DC] bg-white text-[11px] font-extrabold tracking-wider text-[#856D5B] uppercase">
-                                            <th className="py-3 pr-3 pl-5">Invoice & Waktu</th>
-                                            <th className="py-3 pr-3">Kasir & Tipe</th>
+                                            <th className="py-3 pr-3 pl-5">Invoice &amp; Waktu</th>
+                                            <th className="py-3 pr-3">Kasir &amp; Pelanggan</th>
                                             <th className="py-3 pr-3">Ringkasan Pesanan</th>
                                             <th className="py-3 pr-3">Metode</th>
                                             <th className="py-3 pr-3 text-right">Total</th>
@@ -695,6 +786,7 @@ export default function TransactionsIndex({
                                     <tbody className="divide-y divide-[#F3EAE0]">
                                         {filteredTransactions.map((tx) => {
                                             const isVoid = tx.status === 'void';
+                                            const isUnpaid = tx.status === 'unpaid';
                                             const isActive = activeDrawerTxId === tx.id;
                                             const methodStyle = getMethodBadgeStyle(tx.payment_method);
                                             const MethodIcon = methodStyle.icon;
@@ -730,18 +822,22 @@ export default function TransactionsIndex({
                                                     </td>
 
                                                     <td className="py-3.5 pr-3">
-                                                        <div className="font-bold text-[#2B1C14]">{tx.cashier_name}</div>
+                                                        <div className="font-bold text-[#2B1C14]">
+                                                            {tx.customer_name || tx.cashier_name}
+                                                        </div>
                                                         <div className="mt-0.5 text-[11.5px] text-[#7A6250]">
-                                                            {formatOrderType(tx.order_type)}
+                                                            {tx.customer_name
+                                                                ? `Kasir: ${tx.cashier_name}`
+                                                                : formatOrderType(tx.order_type)}
                                                         </div>
                                                     </td>
 
-                                                    <td className="max-w-[290px] py-3.5 pr-3">
+                                                    <td className="max-w-[270px] py-3.5 pr-3">
                                                         <div className="truncate font-medium text-[#3D271A]">
                                                             {itemPreview}
                                                         </div>
                                                         <div className="mt-0.5 text-[11.5px] font-semibold text-[#856D5B] tabular-nums">
-                                                            {totalQty} item pesanan
+                                                            {totalQty} item · {formatOrderType(tx.order_type)}
                                                         </div>
                                                     </td>
 
@@ -754,8 +850,15 @@ export default function TransactionsIndex({
                                                         </span>
                                                     </td>
 
-                                                    <td className="py-3.5 pr-3 text-right font-extrabold tabular-nums text-[#1A110B]">
-                                                        {formatRupiah(tx.total_amount)}
+                                                    <td className="py-3.5 pr-3 text-right tabular-nums">
+                                                        <div className="font-extrabold text-[#1A110B]">
+                                                            {formatRupiah(tx.total_amount)}
+                                                        </div>
+                                                        {isUnpaid && (
+                                                            <div className="text-[11px] font-bold text-[#B45309]">
+                                                                Sisa {formatRupiah(tx.due_amount)}
+                                                            </div>
+                                                        )}
                                                     </td>
 
                                                     <td className="py-3.5 pr-3 text-center">
@@ -763,10 +866,12 @@ export default function TransactionsIndex({
                                                             className={`inline-block rounded-full px-2.5 py-0.5 text-[11px] font-extrabold ${
                                                                 isVoid
                                                                     ? 'bg-[#FEE2E2] text-[#B91C1C]'
-                                                                    : 'bg-[#DCFCE7] text-[#15803D]'
+                                                                    : isUnpaid
+                                                                      ? 'bg-[#FEF3C7] text-[#B45309]'
+                                                                      : 'bg-[#DCFCE7] text-[#15803D]'
                                                             }`}
                                                         >
-                                                            {isVoid ? 'Batal' : 'Selesai'}
+                                                            {isVoid ? 'Batal' : isUnpaid ? 'Belum Lunas' : 'Selesai'}
                                                         </span>
                                                     </td>
 
@@ -781,7 +886,7 @@ export default function TransactionsIndex({
                                                                 className="compact-control inline-flex h-8 items-center gap-1 rounded-lg border border-[#E2D4C4] bg-[#FCF9F5] px-2.5 text-[12px] font-bold text-[#4A3425] transition hover:border-[#8B5A2B] hover:bg-[#FAF1E6] hover:text-[#6F451E]"
                                                             >
                                                                 <Eye className="h-3.5 w-3.5" aria-hidden="true" />
-                                                                <span>Detail</span>
+                                                                <span>{isUnpaid ? 'Lunasi' : 'Detail'}</span>
                                                             </button>
 
                                                             <Link
@@ -817,6 +922,8 @@ export default function TransactionsIndex({
                     {(() => {
                         const tx = activeDrawerTx;
                         const isVoid = tx.status === 'void';
+                        const isUnpaid = tx.status === 'unpaid';
+                        const isDebt = tx.payment_method === 'debt';
                         const totalQty = tx.items.reduce((sum, item) => sum + item.qty, 0);
                         const methodStyle = getMethodBadgeStyle(tx.payment_method);
                         const MethodIcon = methodStyle.icon;
@@ -847,10 +954,12 @@ export default function TransactionsIndex({
                                                     className={`rounded-full px-2.5 py-0.5 text-[11px] font-extrabold ${
                                                         isVoid
                                                             ? 'bg-[#FEE2E2] text-[#B91C1C]'
-                                                            : 'bg-[#DCFCE7] text-[#15803D]'
+                                                            : isUnpaid
+                                                              ? 'bg-[#FEF3C7] text-[#B45309]'
+                                                              : 'bg-[#DCFCE7] text-[#15803D]'
                                                     }`}
                                                 >
-                                                    {isVoid ? 'Batal (Void)' : 'Selesai'}
+                                                    {isVoid ? 'Batal (Void)' : isUnpaid ? 'Belum Lunas' : 'Selesai'}
                                                 </span>
                                             </div>
                                             <div className="mt-1.5 flex flex-wrap items-center gap-x-3 gap-y-1 text-[12px] font-medium text-[#7A6250]">
@@ -884,44 +993,94 @@ export default function TransactionsIndex({
                                     </div>
                                 </div>
 
-                                {/* Daftar Item Pesanan (Scroll Halus di Tengah) */}
-                                <div className="sidebar-scroll flex-1 overflow-y-auto px-5 py-4">
-                                    <div className="mb-3 flex items-center justify-between">
-                                        <span className="text-[11px] font-extrabold tracking-wider text-[#856D5B] uppercase">
-                                            Rincian Pesanan
-                                        </span>
-                                        <span className="rounded-full bg-[#F5ECE1] px-2.5 py-0.5 text-[11.5px] font-extrabold tabular-nums text-[#6F451E]">
-                                            {totalQty} item
-                                        </span>
-                                    </div>
-
-                                    <div className="divide-y divide-[#F3EAE0]">
-                                        {tx.items.map((item) => (
-                                            <div
-                                                key={item.id}
-                                                className="flex items-start justify-between gap-3 py-3 first:pt-0 last:pb-0"
-                                            >
-                                                <div className="min-w-0">
-                                                    <div className="text-[13.5px] font-bold text-[#1A110B]">
-                                                        <span className="mr-1.5 inline-block rounded-md bg-[#FAF1E6] px-1.5 py-0.5 text-[11px] font-extrabold tabular-nums text-[#8B5A2B]">
-                                                            {item.qty}x
-                                                        </span>
-                                                        <span>{item.name}</span>
-                                                    </div>
-                                                    <div className="mt-0.5 text-[11.5px] text-[#856D5B] tabular-nums">
-                                                        {formatRupiah(item.price)} / item
-                                                    </div>
-                                                    {item.notes && (
-                                                        <div className="mt-1 inline-block rounded-md bg-[#FAF4EC] px-2 py-0.5 text-[11.5px] font-medium text-[#7C4E23]">
-                                                            Catatan: {item.notes}
-                                                        </div>
-                                                    )}
-                                                </div>
-                                                <div className="shrink-0 text-[13.5px] font-extrabold tabular-nums text-[#1A110B]">
-                                                    {formatRupiah(item.subtotal)}
-                                                </div>
+                                {/* Daftar Item Pesanan + Info Kasbon (Scroll Halus di Tengah) */}
+                                <div className="sidebar-scroll flex-1 space-y-4 overflow-y-auto px-5 py-4">
+                                    {isDebt && (
+                                        <div
+                                            className={`rounded-xl border p-3.5 text-[12.5px] ${
+                                                isUnpaid
+                                                    ? 'border-[#F3D19C] bg-[#FFF8EB] text-[#92400E]'
+                                                    : 'border-[#BBF7D0] bg-[#F0FDF4] text-[#15803D]'
+                                            }`}
+                                        >
+                                            <div className="flex items-center justify-between gap-2">
+                                                <span className="font-extrabold">
+                                                    {tx.customer_name || 'Pelanggan Kasbon'}
+                                                </span>
+                                                {tx.customer_phone && (
+                                                    <span className="text-[11.5px] font-semibold tabular-nums opacity-85">
+                                                        {tx.customer_phone}
+                                                    </span>
+                                                )}
                                             </div>
-                                        ))}
+                                            <div className="mt-1.5 space-y-0.5 text-[12px] tabular-nums">
+                                                {tx.paid_amount > 0 && (
+                                                    <div>
+                                                        {isUnpaid ? 'DP Dibayar:' : 'Total Dibayar:'}{' '}
+                                                        <strong>{formatRupiah(tx.paid_amount)}</strong>
+                                                    </div>
+                                                )}
+                                                {isUnpaid && (
+                                                    <div>
+                                                        Sisa Hutang: <strong>{formatRupiah(tx.due_amount)}</strong>
+                                                        {tx.debt_due_date_label
+                                                            ? ` · Tempo ${tx.debt_due_date_label}`
+                                                            : ''}
+                                                    </div>
+                                                )}
+                                                {tx.debt_notes && <div>Catatan: {tx.debt_notes}</div>}
+                                                {!isUnpaid && tx.debt_settled_at_label && (
+                                                    <div>
+                                                        Dilunasi via{' '}
+                                                        <strong>
+                                                            {formatPaymentMethod(tx.debt_settled_method || 'cash')}
+                                                        </strong>{' '}
+                                                        oleh <strong>{tx.debt_settled_by_name || 'Kasir'}</strong> pada{' '}
+                                                        {tx.debt_settled_at_label}
+                                                    </div>
+                                                )}
+                                            </div>
+                                        </div>
+                                    )}
+
+                                    <div>
+                                        <div className="mb-3 flex items-center justify-between">
+                                            <span className="text-[11px] font-extrabold tracking-wider text-[#856D5B] uppercase">
+                                                Rincian Pesanan
+                                            </span>
+                                            <span className="rounded-full bg-[#F5ECE1] px-2.5 py-0.5 text-[11.5px] font-extrabold tabular-nums text-[#6F451E]">
+                                                {totalQty} item
+                                            </span>
+                                        </div>
+
+                                        <div className="divide-y divide-[#F3EAE0]">
+                                            {tx.items.map((item) => (
+                                                <div
+                                                    key={item.id}
+                                                    className="flex items-start justify-between gap-3 py-3 first:pt-0 last:pb-0"
+                                                >
+                                                    <div className="min-w-0">
+                                                        <div className="text-[13.5px] font-bold text-[#1A110B]">
+                                                            <span className="mr-1.5 inline-block rounded-md bg-[#FAF1E6] px-1.5 py-0.5 text-[11px] font-extrabold tabular-nums text-[#8B5A2B]">
+                                                                {item.qty}x
+                                                            </span>
+                                                            <span>{item.name}</span>
+                                                        </div>
+                                                        <div className="mt-0.5 text-[11.5px] text-[#856D5B] tabular-nums">
+                                                            {formatRupiah(item.price)} / item
+                                                        </div>
+                                                        {item.notes && (
+                                                            <div className="mt-1 inline-block rounded-md bg-[#FAF4EC] px-2 py-0.5 text-[11.5px] font-medium text-[#7C4E23]">
+                                                                Catatan: {item.notes}
+                                                            </div>
+                                                        )}
+                                                    </div>
+                                                    <div className="shrink-0 text-[13.5px] font-extrabold tabular-nums text-[#1A110B]">
+                                                        {formatRupiah(item.subtotal)}
+                                                    </div>
+                                                </div>
+                                            ))}
+                                        </div>
                                     </div>
                                 </div>
 
@@ -947,10 +1106,14 @@ export default function TransactionsIndex({
 
                                         <div className="flex items-baseline justify-between pt-0.5">
                                             <span className="text-[14px] font-extrabold text-[#1A110B]">
-                                                Total Tagihan
+                                                {isUnpaid ? 'Sisa Hutang' : 'Total Tagihan'}
                                             </span>
-                                            <span className="text-[20px] font-extrabold text-[#8B5A2B]">
-                                                {formatRupiah(tx.total_amount)}
+                                            <span
+                                                className={`text-[20px] font-extrabold ${
+                                                    isUnpaid ? 'text-[#B45309]' : 'text-[#8B5A2B]'
+                                                }`}
+                                            >
+                                                {formatRupiah(isUnpaid ? tx.due_amount : tx.total_amount)}
                                             </span>
                                         </div>
 
@@ -973,14 +1136,15 @@ export default function TransactionsIndex({
                                             </div>
                                         )}
 
-                                        {tx.payment_method === 'transfer' && tx.payment_account_info && (
-                                            <div className="rounded-lg border border-[#E8DDD0] bg-white px-3 py-2 text-[12px] text-[#5C4433]">
-                                                Tujuan:{' '}
-                                                <strong className="font-bold text-[#1A110B]">
-                                                    {tx.payment_account_info}
-                                                </strong>
-                                            </div>
-                                        )}
+                                        {(tx.payment_method === 'transfer' || tx.debt_settled_method === 'transfer') &&
+                                            tx.payment_account_info && (
+                                                <div className="rounded-lg border border-[#E8DDD0] bg-white px-3 py-2 text-[12px] text-[#5C4433]">
+                                                    Tujuan:{' '}
+                                                    <strong className="font-bold text-[#1A110B]">
+                                                        {tx.payment_account_info}
+                                                    </strong>
+                                                </div>
+                                            )}
                                     </div>
 
                                     {isVoid && (
@@ -993,10 +1157,100 @@ export default function TransactionsIndex({
                                         </div>
                                     )}
 
+                                    {/* Form Pelunasan Kasbon Inline */}
+                                    {isUnpaid && settlingMode && (
+                                        <div className="animate-pos-item mt-3.5 space-y-2.5 rounded-xl border border-[#D8BFA6] bg-white p-3.5">
+                                            <div className="text-[12px] font-extrabold text-[#1A110B]">
+                                                Pilih Metode Pelunasan ({formatRupiah(tx.due_amount)})
+                                            </div>
+                                            <div className="grid grid-cols-3 gap-1.5">
+                                                {[
+                                                    { key: 'cash', label: 'Tunai' },
+                                                    { key: 'qris', label: 'QRIS' },
+                                                    { key: 'transfer', label: 'Transfer' },
+                                                ].map((opt) => (
+                                                    <button
+                                                        key={opt.key}
+                                                        type="button"
+                                                        onClick={() => setSettleMethod(opt.key)}
+                                                        className={`compact-control h-[34px] rounded-lg border text-[12px] font-bold transition ${
+                                                            settleMethod === opt.key
+                                                                ? 'border-[#8B5A2B] bg-[#8B5A2B] text-white'
+                                                                : 'border-[#E5D9CA] bg-[#FCF9F5] text-[#4A3425] hover:bg-[#FAF1E6]'
+                                                        }`}
+                                                    >
+                                                        {opt.label}
+                                                    </button>
+                                                ))}
+                                            </div>
+
+                                            {settleMethod === 'transfer' && (
+                                                <select
+                                                    value={settleAccountId}
+                                                    onChange={(e) => setSettleAccountId(e.target.value)}
+                                                    className="h-[38px] w-full rounded-lg border border-[#D9C8B6] bg-[#FCF9F5] px-2.5 text-[12.5px] font-semibold text-[#1A110B] outline-none focus:border-[#8B5A2B]"
+                                                >
+                                                    {paymentAccounts.length === 0 ? (
+                                                        <option value="">Belum ada rekening transfer aktif</option>
+                                                    ) : (
+                                                        paymentAccounts.map((acc) => (
+                                                            <option key={acc.id} value={acc.id}>
+                                                                {acc.provider_name} · {acc.account_number}
+                                                            </option>
+                                                        ))
+                                                    )}
+                                                </select>
+                                            )}
+
+                                            <div className="flex gap-2">
+                                                <button
+                                                    type="button"
+                                                    onClick={() => setSettlingMode(false)}
+                                                    className="compact-control h-[38px] rounded-lg border border-[#DFD1C2] bg-white px-3 text-[12px] font-bold text-[#5C4433]"
+                                                >
+                                                    Batal
+                                                </button>
+                                                <button
+                                                    type="button"
+                                                    disabled={settlingSubmitting}
+                                                    onClick={() => handleSettleDebt(tx)}
+                                                    className="compact-control flex h-[38px] flex-1 items-center justify-center gap-1.5 rounded-lg bg-[#16A34A] text-[12.5px] font-extrabold text-white hover:bg-[#15803D] disabled:opacity-50"
+                                                >
+                                                    <Check className="h-4 w-4" aria-hidden="true" />
+                                                    <span>
+                                                        {settlingSubmitting ? 'Memproses...' : 'Konfirmasi Lunas'}
+                                                    </span>
+                                                </button>
+                                            </div>
+                                        </div>
+                                    )}
+
                                     <div className="mt-4 flex flex-col gap-2">
+                                        {isUnpaid && !settlingMode && (
+                                            <button
+                                                type="button"
+                                                onClick={() => setSettlingMode(true)}
+                                                className="flex h-[44px] w-full items-center justify-center gap-2 rounded-xl bg-[#16A34A] text-[13.5px] font-extrabold text-white shadow-sm transition hover:bg-[#15803D]"
+                                            >
+                                                <CheckCircle2 className="h-4 w-4" aria-hidden="true" />
+                                                <span>Tandai Kasbon Lunas</span>
+                                            </button>
+                                        )}
+
+                                        {isUnpaid && tx.customer_phone && (
+                                            <button
+                                                type="button"
+                                                onClick={() => handleSendDebtReminder(tx)}
+                                                className="flex h-[42px] w-full items-center justify-center gap-2 rounded-xl border border-[#BBF7D0] bg-[#F0FDF4] text-[13px] font-bold text-[#15803D] transition hover:bg-[#DCFCE7]"
+                                            >
+                                                <MessageCircle className="h-4 w-4" aria-hidden="true" />
+                                                <span>Kirim Pengingat WhatsApp</span>
+                                            </button>
+                                        )}
+
                                         <Link
                                             href={`/struk/${tx.id}`}
-                                            className="touch-target flex h-[46px] w-full items-center justify-center gap-2 rounded-xl bg-gradient-to-b from-[#9A6535] to-[#7D4F25] text-[13.5px] font-extrabold text-white shadow-sm transition-all duration-200 hover:from-[#8B5A2B] hover:to-[#6F451E] active:scale-[0.99]"
+                                            className="touch-target flex h-[44px] w-full items-center justify-center gap-2 rounded-xl bg-gradient-to-b from-[#9A6535] to-[#7D4F25] text-[13.5px] font-extrabold text-white shadow-sm transition-all duration-200 hover:from-[#8B5A2B] hover:to-[#6F451E] active:scale-[0.99]"
                                         >
                                             <Printer className="h-4 w-4" aria-hidden="true" />
                                             <span>Lihat / Cetak Struk 58 mm</span>
@@ -1006,7 +1260,7 @@ export default function TransactionsIndex({
                                             <button
                                                 type="button"
                                                 onClick={() => handleVoidTransaction(tx)}
-                                                className="flex h-[42px] w-full items-center justify-center gap-1.5 rounded-xl border border-[#FECACA] bg-white text-[13px] font-bold text-[#B91C1C] transition hover:bg-[#FEF2F2]"
+                                                className="flex h-[40px] w-full items-center justify-center gap-1.5 rounded-xl border border-[#FECACA] bg-white text-[12.5px] font-bold text-[#B91C1C] transition hover:bg-[#FEF2F2]"
                                             >
                                                 <Ban className="h-3.5 w-3.5" aria-hidden="true" />
                                                 <span>Batalkan Transaksi (Void)</span>

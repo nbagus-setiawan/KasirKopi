@@ -55,7 +55,12 @@ class PosController extends Controller
             'order_type' => ['required', Rule::in([Transaction::ORDER_DINE_IN, Transaction::ORDER_TAKE_AWAY])],
             'payment_method' => [
                 'required',
-                Rule::in([Transaction::PAYMENT_CASH, Transaction::PAYMENT_QRIS, Transaction::PAYMENT_TRANSFER]),
+                Rule::in([
+                    Transaction::PAYMENT_CASH,
+                    Transaction::PAYMENT_QRIS,
+                    Transaction::PAYMENT_TRANSFER,
+                    Transaction::PAYMENT_DEBT,
+                ]),
             ],
             'discount_type' => [
                 'nullable',
@@ -64,6 +69,11 @@ class PosController extends Controller
             'discount_value' => ['nullable', 'integer', 'min:0'],
             'cash_received' => ['nullable', 'integer', 'min:0'],
             'payment_account_id' => ['nullable', 'uuid'],
+            'customer_name' => ['nullable', 'string', 'max:120'],
+            'customer_phone' => ['nullable', 'string', 'max:30'],
+            'paid_amount' => ['nullable', 'integer', 'min:0'],
+            'debt_due_date' => ['nullable', 'date_format:Y-m-d'],
+            'debt_notes' => ['nullable', 'string', 'max:255'],
             'items' => ['required', 'array', 'min:1'],
             'items.*.menu_id' => ['required', 'uuid'],
             'items.*.qty' => ['required', 'integer', 'min:1', 'max:999'],
@@ -73,6 +83,7 @@ class PosController extends Controller
             'payment_method.required' => 'Pilih metode pembayaran terlebih dahulu.',
             'items.required' => 'Tambahkan minimal satu menu ke keranjang.',
             'items.min' => 'Tambahkan minimal satu menu ke keranjang.',
+            'debt_due_date.date_format' => 'Format tanggal jatuh tempo tidak valid.',
         ]);
 
         $transaction = $this->transactionService->createTransaction(
@@ -81,9 +92,13 @@ class PosController extends Controller
             $validated,
         );
 
+        $flashMessage = $transaction->isUnpaid()
+            ? 'Kasbon pelanggan berhasil dicatat.'
+            : 'Pembayaran berhasil dicatat.';
+
         return redirect()
             ->route('receipt.show', $transaction->id)
-            ->with('success', 'Pembayaran berhasil dicatat.');
+            ->with('success', $flashMessage);
     }
 
     public function receipt(Request $request, Transaction $transaction): Response

@@ -24,6 +24,7 @@ export function formatPaymentMethod(method) {
         cash: 'Tunai',
         qris: 'QRIS',
         transfer: 'Transfer',
+        debt: 'Kasbon',
     };
 
     return map[method] || method;

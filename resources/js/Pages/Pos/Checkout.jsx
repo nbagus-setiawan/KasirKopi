@@ -3,8 +3,10 @@ import { Head, Link, router, usePage } from '@inertiajs/react';
 import {
     AlertCircle,
     ArrowLeft,
+    BookOpen,
     Check,
     Copy,
+    Delete,
     Gift,
     Landmark,
     Lock,
@@ -39,12 +41,7 @@ function buildQuickCashOptions(total) {
     }
 
     const candidates = [total];
-    const nextFiveThousand = Math.ceil(total / 5000) * 5000;
     const nextTenThousand = Math.ceil(total / 10000) * 10000;
-
-    if (nextFiveThousand > total) {
-        candidates.push(nextFiveThousand);
-    }
     if (nextTenThousand > total) {
         candidates.push(nextTenThousand);
     }
@@ -59,7 +56,12 @@ function buildQuickCashOptions(total) {
     return [...new Set(candidates)].sort((a, b) => a - b).slice(0, 4);
 }
 
-const QUICK_ADD_NOMINALS = [5000, 10000, 20000, 50000, 100000];
+const PAYMENT_TABS = [
+    { key: 'cash', label: 'Tunai', icon: Wallet },
+    { key: 'qris', label: 'QRIS', icon: QrCode },
+    { key: 'transfer', label: 'Transfer', icon: Landmark },
+    { key: 'debt', label: 'Kasbon', icon: BookOpen },
+];
 
 export default function PosCheckout({ paymentAccounts = [] }) {
     const { auth } = usePage().props;
@@ -96,12 +98,20 @@ export default function PosCheckout({ paymentAccounts = [] }) {
 
     const [paymentMethod, setPaymentMethod] = useState('cash');
     const [cashReceivedRaw, setCashReceivedRaw] = useState(String(totalAmount));
+    const [cashTouchedByNumpad, setCashTouchedByNumpad] = useState(false);
     const [selectedAccountId, setSelectedAccountId] = useState(paymentAccounts[0]?.id || '');
     const [copiedAccountId, setCopiedAccountId] = useState(null);
+
+    // State khusus metode Kasbon / Hutang Pelanggan
+    const [customerName, setCustomerName] = useState('');
+    const [customerPhone, setCustomerPhone] = useState('');
+    const [debtPaidRaw, setDebtPaidRaw] = useState('');
+    const [debtDueDate, setDebtDueDate] = useState('');
+    const [debtNotes, setDebtNotes] = useState('');
+
     const [submitting, setSubmitting] = useState(false);
     const [checkoutError, setCheckoutError] = useState('');
 
-    // Sinkronkan perubahan tipe pesanan atau diskon kembali ke draf sesi
     useEffect(() => {
         if (cart.length > 0) {
             savePosDraft(outlet?.id, {
@@ -113,7 +123,6 @@ export default function PosCheckout({ paymentAccounts = [] }) {
         }
     }, [outlet?.id, cart, orderType, discountType, discountValueRaw]);
 
-    // Jika total berubah karena diskon dan sebelumnya uang pas, ikut sesuaikan otomatis
     useEffect(() => {
         setCashReceivedRaw((prev) => {
             if (!prev || Number(prev) === subtotalAmount) {
@@ -126,6 +135,10 @@ export default function PosCheckout({ paymentAccounts = [] }) {
     const cashReceivedNumber = Number(cashReceivedRaw) || 0;
     const changeAmount = Math.max(0, cashReceivedNumber - totalAmount);
     const quickCashOptions = useMemo(() => buildQuickCashOptions(totalAmount), [totalAmount]);
+
+    const debtPaidNumber = Number(debtPaidRaw) || 0;
+    const debtDueAmount = Math.max(0, totalAmount - debtPaidNumber);
+    const debtPaidExceedsTotal = totalAmount > 0 && debtPaidNumber >= totalAmount;
 
     const handleChangeDiscountType = (nextType) => {
         setDiscountType(nextType);
@@ -143,9 +156,30 @@ export default function PosCheckout({ paymentAccounts = [] }) {
         }
     };
 
-    const handleAddQuickCash = (delta) => {
-        const next = Math.min(999999999, cashReceivedNumber + delta);
-        setCashReceivedRaw(String(next));
+    const handleNumpadTap = (key) => {
+        if (key === 'clear') {
+            setCashReceivedRaw('');
+            setCashTouchedByNumpad(true);
+            return;
+        }
+        if (key === 'exact') {
+            setCashReceivedRaw(String(totalAmount));
+            setCashTouchedByNumpad(false);
+            return;
+        }
+        if (key === 'backspace') {
+            setCashReceivedRaw((prev) => prev.slice(0, -1));
+            setCashTouchedByNumpad(true);
+            return;
+        }
+
+        // Jika masih nilai default "Uang Pas" dan kasir mulai mengetik angka, ganti dari awal
+        setCashReceivedRaw((prev) => {
+            const base = !cashTouchedByNumpad ? '' : prev;
+            const next = (base + key).replace(/^0+(?=\d)/, '').slice(0, 10);
+            return next;
+        });
+        setCashTouchedByNumpad(true);
     };
 
     const handleCopyAccount = (acc) => {
@@ -186,8 +220,20 @@ export default function PosCheckout({ paymentAccounts = [] }) {
         if (paymentMethod === 'transfer') {
             return Boolean(selectedAccountId);
         }
+        if (paymentMethod === 'debt') {
+            return customerName.trim().length > 0 && !debtPaidExceedsTotal;
+        }
         return true;
-    }, [submitting, cart.length, paymentMethod, cashReceivedNumber, totalAmount, selectedAccountId]);
+    }, [
+        submitting,
+        cart.length,
+        paymentMethod,
+        cashReceivedNumber,
+        totalAmount,
+        selectedAccountId,
+        customerName,
+        debtPaidExceedsTotal,
+    ]);
 
     const handleCompletePayment = () => {
         if (!canSubmitPayment) {
@@ -206,6 +252,11 @@ export default function PosCheckout({ paymentAccounts = [] }) {
                 discount_value: allowDiscount && discountAmount > 0 ? discountValueNumber : 0,
                 cash_received: paymentMethod === 'cash' ? cashReceivedNumber : null,
                 payment_account_id: paymentMethod === 'transfer' ? selectedAccountId : null,
+                customer_name: paymentMethod === 'debt' ? customerName.trim() : null,
+                customer_phone: paymentMethod === 'debt' ? customerPhone.trim() || null : null,
+                paid_amount: paymentMethod === 'debt' ? debtPaidNumber : null,
+                debt_due_date: paymentMethod === 'debt' ? debtDueDate || null : null,
+                debt_notes: paymentMethod === 'debt' ? debtNotes.trim() || null : null,
                 items: cart.map((item) => ({
                     menu_id: item.menu_id,
                     qty: item.qty,
@@ -228,16 +279,16 @@ export default function PosCheckout({ paymentAccounts = [] }) {
 
     if (cart.length === 0) {
         return (
-            <AppLayout title="Pembayaran Pesanan" breadcrumbLabel="Pembayaran">
-                <Head title="Pembayaran Pesanan" />
+            <AppLayout title="Pembayaran" breadcrumbLabel="Pembayaran">
+                <Head title="Pembayaran" />
 
-                <div className="mx-auto flex max-w-[460px] flex-col items-center justify-center rounded-2xl border border-dashed border-[#DFD0BE] bg-white px-6 py-14 text-center shadow-2xs">
+                <div className="mx-auto flex max-w-[440px] flex-col items-center justify-center rounded-2xl border border-dashed border-[#DFD0BE] bg-white px-6 py-14 text-center shadow-2xs">
                     <div className="flex h-14 w-14 items-center justify-center rounded-2xl bg-[#FAF4EB] text-[#B58253]">
                         <ShoppingBag className="h-7 w-7" aria-hidden="true" />
                     </div>
                     <h1 className="mt-4 text-[18px] font-extrabold text-[#1A110B]">Belum ada pesanan untuk dibayar</h1>
                     <p className="mt-1.5 text-[13px] leading-relaxed text-[#7A6250]">
-                        Pilih menu terlebih dahulu di Layar Kasir sebelum melanjutkan ke halaman pembayaran.
+                        Pilih menu terlebih dahulu di Layar Kasir sebelum melanjutkan ke pembayaran.
                     </p>
                     <Link
                         href="/kasir"
@@ -253,9 +304,9 @@ export default function PosCheckout({ paymentAccounts = [] }) {
 
     return (
         <AppLayout
-            title="Pembayaran Pesanan"
+            title="Pembayaran"
             breadcrumbLabel="Pembayaran"
-            subtitle={`${orderType === 'dine_in' ? 'Dine In' : 'Take Away'} · ${totalItems} item siap diselesaikan`}
+            subtitle={`${orderType === 'dine_in' ? 'Dine In' : 'Take Away'} · ${totalItems} item pesanan`}
             headerActions={
                 <Link
                     href="/kasir"
@@ -266,265 +317,209 @@ export default function PosCheckout({ paymentAccounts = [] }) {
                 </Link>
             }
         >
-            <Head title="Pembayaran Pesanan" />
+            <Head title="Pembayaran" />
 
-            <div className="grid grid-cols-1 gap-6 lg:grid-cols-12 lg:items-start">
-                {/* KOLOM KIRI (5 col): Ringkasan Pesanan + Member/Poin & Voucher */}
-                <div className="space-y-4 lg:col-span-5">
-                    <section className="overflow-hidden rounded-2xl border border-[#E5D9CA] bg-white shadow-2xs">
-                        <div className="flex items-center justify-between gap-2 border-b border-[#EFE6DC] bg-[#FCF9F5] px-5 py-4">
-                            <div>
-                                <h2 className="text-[15.5px] font-extrabold text-[#1A110B]">Ringkasan Pesanan</h2>
-                                <p className="text-[12px] font-medium text-[#7A6250] tabular-nums">
-                                    {totalItems} item dipilih
-                                </p>
-                            </div>
-
-                            <div className="inline-flex rounded-lg bg-[#EFE6DC] p-0.5">
-                                <button
-                                    type="button"
-                                    onClick={() => setOrderType('dine_in')}
-                                    className={`compact-control inline-flex h-[32px] items-center gap-1 rounded-md px-2.5 text-[11.5px] font-bold transition ${
-                                        orderType === 'dine_in'
-                                            ? 'bg-[#8B5A2B] text-white shadow-2xs'
-                                            : 'text-[#5C4332] hover:text-[#1A110B]'
-                                    }`}
-                                >
-                                    <UtensilsCrossed className="h-3 w-3" aria-hidden="true" />
-                                    <span>Dine In</span>
-                                </button>
-                                <button
-                                    type="button"
-                                    onClick={() => setOrderType('take_away')}
-                                    className={`compact-control inline-flex h-[32px] items-center gap-1 rounded-md px-2.5 text-[11.5px] font-bold transition ${
-                                        orderType === 'take_away'
-                                            ? 'bg-[#8B5A2B] text-white shadow-2xs'
-                                            : 'text-[#5C4332] hover:text-[#1A110B]'
-                                    }`}
-                                >
-                                    <ShoppingBag className="h-3 w-3" aria-hidden="true" />
-                                    <span>Take Away</span>
-                                </button>
-                            </div>
-                        </div>
-
-                        {/* Daftar Item */}
-                        <div className="sidebar-scroll max-h-[290px] divide-y divide-[#F3EAE0] overflow-y-auto px-5 py-2">
-                            {cart.map((item) => (
-                                <div key={item.menu_id} className="flex items-start justify-between gap-3 py-3">
-                                    <div className="min-w-0">
-                                        <div className="text-[13.5px] font-bold text-[#1A110B]">
-                                            <span className="mr-1.5 inline-block rounded-md bg-[#FAF1E6] px-1.5 py-0.5 text-[11px] font-extrabold tabular-nums text-[#8B5A2B]">
-                                                {item.qty}x
-                                            </span>
-                                            <span>{item.name}</span>
-                                        </div>
-                                        <div className="mt-0.5 text-[11.5px] text-[#856D5B] tabular-nums">
-                                            {formatRupiah(item.price)} / item
-                                        </div>
-                                        {item.notes && (
-                                            <div className="mt-1 inline-block rounded-md bg-[#FAF4EC] px-2 py-0.5 text-[11px] font-medium text-[#7C4E23]">
-                                                Catatan: {item.notes}
-                                            </div>
-                                        )}
-                                    </div>
-                                    <div className="shrink-0 text-[13.5px] font-extrabold tabular-nums text-[#1A110B]">
-                                        {formatRupiah(item.price * item.qty)}
-                                    </div>
-                                </div>
-                            ))}
-                        </div>
-
-                        {/* Diskon & Total */}
-                        <div className="space-y-3 border-t border-[#EFE6DC] bg-[#FCF9F5] px-5 py-4">
-                            {allowDiscount && (
-                                <div className="rounded-xl border border-[#EAE0D5] bg-white p-3">
-                                    <div className="flex items-center justify-between gap-2">
-                                        <span className="inline-flex items-center gap-1.5 text-[12px] font-bold text-[#5C4433]">
-                                            <Tag className="h-3.5 w-3.5 text-[#8B5A2B]" aria-hidden="true" />
-                                            <span>Diskon Transaksi</span>
-                                        </span>
-                                        <div className="inline-flex rounded-lg bg-[#EFE6DC] p-0.5">
-                                            {[
-                                                { key: 'none', label: 'Tanpa' },
-                                                { key: 'nominal', label: 'Rp' },
-                                                { key: 'percent', label: '%' },
-                                            ].map((opt) => (
-                                                <button
-                                                    key={opt.key}
-                                                    type="button"
-                                                    onClick={() => handleChangeDiscountType(opt.key)}
-                                                    className={`compact-control rounded-md px-2.5 py-1 text-[11px] font-bold transition ${
-                                                        discountType === opt.key
-                                                            ? 'bg-[#8B5A2B] text-white'
-                                                            : 'text-[#5C4332] hover:text-[#1A110B]'
-                                                    }`}
-                                                >
-                                                    {opt.label}
-                                                </button>
-                                            ))}
-                                        </div>
-                                    </div>
-
-                                    {discountType !== 'none' && (
-                                        <div className="animate-pos-item mt-2.5 flex items-center gap-2">
-                                            <div className="relative flex-1">
-                                                {discountType === 'nominal' && (
-                                                    <span className="pointer-events-none absolute top-1/2 left-3 -translate-y-1/2 text-[12px] font-bold text-[#856D5B]">
-                                                        Rp
-                                                    </span>
-                                                )}
-                                                <input
-                                                    type="text"
-                                                    inputMode="numeric"
-                                                    value={
-                                                        discountType === 'nominal'
-                                                            ? formatThousands(discountValueRaw)
-                                                            : discountValueRaw
-                                                    }
-                                                    onChange={(e) => handleChangeDiscountValue(e.target.value)}
-                                                    placeholder={
-                                                        discountType === 'percent'
-                                                            ? `Maks. ${maxDiscountPercent}%`
-                                                            : 'Masukkan nominal diskon'
-                                                    }
-                                                    className={`h-[38px] w-full rounded-lg border border-[#D9C8B6] bg-[#FCF9F5] pr-3 text-[13px] font-bold tabular-nums text-[#1A110B] outline-none focus:border-[#8B5A2B] focus:bg-white ${
-                                                        discountType === 'nominal' ? 'pl-9' : 'pl-3'
-                                                    }`}
-                                                />
-                                            </div>
-                                            <span className="shrink-0 text-[12.5px] font-extrabold tabular-nums text-[#15803D]">
-                                                -{formatRupiah(discountAmount)}
-                                            </span>
-                                        </div>
-                                    )}
-                                </div>
-                            )}
-
-                            <div className="space-y-1.5 text-[13px] tabular-nums">
-                                <div className="flex justify-between text-[#6E5644]">
-                                    <span>Subtotal ({totalItems} item)</span>
-                                    <span className="font-semibold text-[#2B1C14]">{formatRupiah(subtotalAmount)}</span>
-                                </div>
-                                {discountAmount > 0 && (
-                                    <div className="flex justify-between font-bold text-[#15803D]">
-                                        <span>
-                                            {discountType === 'percent'
-                                                ? `Diskon (${discountValueNumber}%)`
-                                                : 'Diskon Nominal'}
-                                        </span>
-                                        <span>-{formatRupiah(discountAmount)}</span>
-                                    </div>
-                                )}
-                                <div className="flex items-baseline justify-between border-t border-dashed border-[#DFD0BE] pt-2.5">
-                                    <span className="text-[14.5px] font-extrabold text-[#1A110B]">Total Tagihan</span>
-                                    <span className="text-[24px] font-extrabold tracking-tight text-[#8B5A2B]">
-                                        {formatRupiah(totalAmount)}
-                                    </span>
-                                </div>
-                            </div>
-                        </div>
-                    </section>
-
-                    {/* Pelanggan, Poin & Voucher (Sesuai Bagian 8 PRD — Paket Bisnis) */}
-                    <section className="rounded-2xl border border-[#E5D9CA] bg-white p-4 shadow-2xs">
-                        <div className="mb-3 flex items-center justify-between">
-                            <span className="text-[12px] font-extrabold tracking-wide text-[#5C4433] uppercase">
-                                Pelanggan &amp; Promo
-                            </span>
-                            <span className="rounded-full bg-[#FAF1E6] px-2.5 py-0.5 text-[10.5px] font-extrabold text-[#8B5A2B]">
-                                Paket Bisnis
+            <div className="mx-auto grid max-w-[1160px] grid-cols-1 gap-6 lg:grid-cols-12 lg:items-start">
+                {/* KOLOM KIRI (5 col): 1 Kartu Nota Pesanan Bersih Tanpa Kotak Bertumpuk */}
+                <section className="overflow-hidden rounded-2xl border border-[#E5D9CA] bg-white shadow-2xs lg:col-span-5">
+                    {/* Header Nota */}
+                    <div className="flex items-center justify-between gap-2 border-b border-[#F0E7DD] px-5 py-4">
+                        <div className="flex items-center gap-2">
+                            <h2 className="text-[15.5px] font-extrabold text-[#1A110B]">Rincian Pesanan</h2>
+                            <span className="rounded-full bg-[#FAF1E6] px-2.5 py-0.5 text-[11px] font-extrabold tabular-nums text-[#8B5A2B]">
+                                {totalItems} item
                             </span>
                         </div>
 
-                        <div className="space-y-2">
+                        <div className="inline-flex rounded-lg bg-[#F4ECE2] p-0.5">
                             <button
                                 type="button"
-                                onClick={() => handleOpenBisnisFeature('Member & Poin Pelanggan')}
-                                className="flex w-full items-center justify-between gap-3 rounded-xl border border-[#EFE6DC] bg-[#FCF9F5] px-3.5 py-3 text-left transition hover:border-[#D4B494] hover:bg-[#FAF4EC]"
+                                onClick={() => setOrderType('dine_in')}
+                                className={`compact-control inline-flex h-[30px] items-center gap-1 rounded-md px-2.5 text-[11.5px] font-bold transition ${
+                                    orderType === 'dine_in'
+                                        ? 'bg-[#8B5A2B] text-white shadow-2xs'
+                                        : 'text-[#5C4332] hover:text-[#1A110B]'
+                                }`}
                             >
-                                <div className="flex min-w-0 items-center gap-3">
-                                    <span className="flex h-9 w-9 shrink-0 items-center justify-center rounded-xl bg-[#FAF1E6] text-[#8B5A2B]">
-                                        <Gift className="h-4 w-4" aria-hidden="true" />
-                                    </span>
-                                    <div className="min-w-0">
-                                        <div className="text-[13px] font-extrabold text-[#1A110B]">
-                                            Member &amp; Poin Pelanggan
-                                        </div>
-                                        <div className="truncate text-[11.5px] text-[#7A6250]">
-                                            Catat nomor HP member untuk kumpul &amp; tukar poin
-                                        </div>
-                                    </div>
-                                </div>
-                                {!isBisnisPlan && (
-                                    <span className="inline-flex shrink-0 items-center gap-1 rounded-lg border border-[#E5D6C5] bg-white px-2 py-1 text-[10.5px] font-extrabold text-[#7A6250]">
-                                        <Lock className="h-3 w-3 text-[#8B5A2B]" aria-hidden="true" />
-                                        <span>Bisnis</span>
-                                    </span>
-                                )}
+                                <UtensilsCrossed className="h-3 w-3" aria-hidden="true" />
+                                <span>Dine In</span>
                             </button>
-
                             <button
                                 type="button"
-                                onClick={() => handleOpenBisnisFeature('Voucher & Promo')}
-                                className="flex w-full items-center justify-between gap-3 rounded-xl border border-[#EFE6DC] bg-[#FCF9F5] px-3.5 py-3 text-left transition hover:border-[#D4B494] hover:bg-[#FAF4EC]"
+                                onClick={() => setOrderType('take_away')}
+                                className={`compact-control inline-flex h-[30px] items-center gap-1 rounded-md px-2.5 text-[11.5px] font-bold transition ${
+                                    orderType === 'take_away'
+                                        ? 'bg-[#8B5A2B] text-white shadow-2xs'
+                                        : 'text-[#5C4332] hover:text-[#1A110B]'
+                                }`}
                             >
-                                <div className="flex min-w-0 items-center gap-3">
-                                    <span className="flex h-9 w-9 shrink-0 items-center justify-center rounded-xl bg-[#FAF1E6] text-[#8B5A2B]">
-                                        <Ticket className="h-4 w-4" aria-hidden="true" />
-                                    </span>
-                                    <div className="min-w-0">
-                                        <div className="text-[13px] font-extrabold text-[#1A110B]">
-                                            Voucher &amp; Promo
-                                        </div>
-                                        <div className="truncate text-[11.5px] text-[#7A6250]">
-                                            Terapkan kode promo atau potongan khusus pelanggan
-                                        </div>
-                                    </div>
-                                </div>
-                                {!isBisnisPlan && (
-                                    <span className="inline-flex shrink-0 items-center gap-1 rounded-lg border border-[#E5D6C5] bg-white px-2 py-1 text-[10.5px] font-extrabold text-[#7A6250]">
-                                        <Lock className="h-3 w-3 text-[#8B5A2B]" aria-hidden="true" />
-                                        <span>Bisnis</span>
-                                    </span>
-                                )}
+                                <ShoppingBag className="h-3 w-3" aria-hidden="true" />
+                                <span>Take Away</span>
                             </button>
                         </div>
-                    </section>
-                </div>
-
-                {/* KOLOM KANAN (7 col): Metode & Proses Pembayaran Lega */}
-                <section className="overflow-hidden rounded-2xl border border-[#E5D9CA] bg-white shadow-2xs lg:col-span-7">
-                    <div className="border-b border-[#EFE6DC] bg-[#FCF9F5] px-5 py-4 sm:px-6">
-                        <h2 className="text-[16px] font-extrabold text-[#1A110B]">Pilih Metode Pembayaran</h2>
-                        <p className="text-[12.5px] text-[#7A6250]">
-                            Pilih metode yang digunakan pelanggan lalu konfirmasi setelah pembayaran diterima
-                        </p>
                     </div>
 
-                    <div className="space-y-5 p-5 sm:p-6">
-                        {/* 3 Kartu Metode Pembayaran */}
-                        <div className="grid grid-cols-1 gap-2.5 sm:grid-cols-3">
-                            {[
-                                {
-                                    key: 'cash',
-                                    label: 'Tunai',
-                                    desc: 'Kembalian otomatis',
-                                    icon: Wallet,
-                                },
-                                {
-                                    key: 'qris',
-                                    label: 'QRIS Statis',
-                                    desc: 'Pindai QR outlet',
-                                    icon: QrCode,
-                                },
-                                {
-                                    key: 'transfer',
-                                    label: 'Transfer',
-                                    desc: 'Bank & E-Wallet',
-                                    icon: Landmark,
-                                },
-                            ].map((tab) => {
+                    {/* Daftar Item Pesanan */}
+                    <div className="sidebar-scroll max-h-[260px] divide-y divide-[#F5EEE6] overflow-y-auto px-5 py-1">
+                        {cart.map((item) => (
+                            <div key={item.menu_id} className="flex items-start justify-between gap-3 py-3">
+                                <div className="min-w-0">
+                                    <div className="text-[13.5px] font-bold text-[#1A110B]">
+                                        <span className="mr-1.5 font-extrabold tabular-nums text-[#8B5A2B]">
+                                            {item.qty}x
+                                        </span>
+                                        <span>{item.name}</span>
+                                    </div>
+                                    <div className="text-[11.5px] text-[#856D5B] tabular-nums">
+                                        {formatRupiah(item.price)}
+                                        {item.notes ? ` · ${item.notes}` : ''}
+                                    </div>
+                                </div>
+                                <div className="shrink-0 text-[13.5px] font-extrabold tabular-nums text-[#1A110B]">
+                                    {formatRupiah(item.price * item.qty)}
+                                </div>
+                            </div>
+                        ))}
+                    </div>
+
+                    {/* Baris Tipis Penyesuaian: Diskon, Member & Poin, Voucher */}
+                    <div className="divide-y divide-[#F2E9DF] border-t border-[#EFE6DC] px-5">
+                        {allowDiscount && (
+                            <div className="py-3">
+                                <div className="flex items-center justify-between gap-2">
+                                    <span className="inline-flex items-center gap-2 text-[12.5px] font-bold text-[#3D271A]">
+                                        <Tag className="h-3.5 w-3.5 text-[#8B5A2B]" aria-hidden="true" />
+                                        <span>Diskon</span>
+                                    </span>
+                                    <div className="inline-flex rounded-lg bg-[#F4ECE2] p-0.5">
+                                        {[
+                                            { key: 'none', label: 'Tanpa' },
+                                            { key: 'nominal', label: 'Rp' },
+                                            { key: 'percent', label: '%' },
+                                        ].map((opt) => (
+                                            <button
+                                                key={opt.key}
+                                                type="button"
+                                                onClick={() => handleChangeDiscountType(opt.key)}
+                                                className={`compact-control rounded-md px-2.5 py-1 text-[11px] font-bold transition ${
+                                                    discountType === opt.key
+                                                        ? 'bg-[#8B5A2B] text-white'
+                                                        : 'text-[#5C4332] hover:text-[#1A110B]'
+                                                }`}
+                                            >
+                                                {opt.label}
+                                            </button>
+                                        ))}
+                                    </div>
+                                </div>
+
+                                {discountType !== 'none' && (
+                                    <div className="animate-pos-item mt-2.5 flex items-center gap-2">
+                                        <div className="relative flex-1">
+                                            {discountType === 'nominal' && (
+                                                <span className="pointer-events-none absolute top-1/2 left-3 -translate-y-1/2 text-[12px] font-bold text-[#856D5B]">
+                                                    Rp
+                                                </span>
+                                            )}
+                                            <input
+                                                type="text"
+                                                inputMode="numeric"
+                                                value={
+                                                    discountType === 'nominal'
+                                                        ? formatThousands(discountValueRaw)
+                                                        : discountValueRaw
+                                                }
+                                                onChange={(e) => handleChangeDiscountValue(e.target.value)}
+                                                placeholder={
+                                                    discountType === 'percent'
+                                                        ? `Maks. ${maxDiscountPercent}%`
+                                                        : 'Nominal diskon'
+                                                }
+                                                className={`h-[36px] w-full rounded-lg border border-[#D9C8B6] bg-[#FCF9F5] pr-3 text-[13px] font-bold tabular-nums text-[#1A110B] outline-none focus:border-[#8B5A2B] focus:bg-white ${
+                                                    discountType === 'nominal' ? 'pl-9' : 'pl-3'
+                                                }`}
+                                            />
+                                        </div>
+                                        <span className="shrink-0 text-[12.5px] font-extrabold tabular-nums text-[#15803D]">
+                                            -{formatRupiah(discountAmount)}
+                                        </span>
+                                    </div>
+                                )}
+                            </div>
+                        )}
+
+                        <button
+                            type="button"
+                            onClick={() => handleOpenBisnisFeature('Member & Poin Pelanggan')}
+                            className="compact-control flex w-full items-center justify-between gap-2 py-3 text-left transition hover:text-[#8B5A2B]"
+                        >
+                            <span className="inline-flex items-center gap-2 text-[12.5px] font-bold text-[#3D271A]">
+                                <Gift className="h-3.5 w-3.5 text-[#8B5A2B]" aria-hidden="true" />
+                                <span>Member &amp; Poin Pelanggan</span>
+                            </span>
+                            {!isBisnisPlan ? (
+                                <span className="inline-flex items-center gap-1 rounded-full bg-[#FAF1E6] px-2.5 py-0.5 text-[10.5px] font-extrabold text-[#8B5A2B]">
+                                    <Lock className="h-2.5 w-2.5" aria-hidden="true" />
+                                    <span>Bisnis</span>
+                                </span>
+                            ) : (
+                                <span className="text-[11.5px] font-semibold text-[#856D5B]">Pilih</span>
+                            )}
+                        </button>
+
+                        <button
+                            type="button"
+                            onClick={() => handleOpenBisnisFeature('Voucher & Promo')}
+                            className="compact-control flex w-full items-center justify-between gap-2 py-3 text-left transition hover:text-[#8B5A2B]"
+                        >
+                            <span className="inline-flex items-center gap-2 text-[12.5px] font-bold text-[#3D271A]">
+                                <Ticket className="h-3.5 w-3.5 text-[#8B5A2B]" aria-hidden="true" />
+                                <span>Voucher &amp; Promo</span>
+                            </span>
+                            {!isBisnisPlan ? (
+                                <span className="inline-flex items-center gap-1 rounded-full bg-[#FAF1E6] px-2.5 py-0.5 text-[10.5px] font-extrabold text-[#8B5A2B]">
+                                    <Lock className="h-2.5 w-2.5" aria-hidden="true" />
+                                    <span>Bisnis</span>
+                                </span>
+                            ) : (
+                                <span className="text-[11.5px] font-semibold text-[#856D5B]">Pilih</span>
+                            )}
+                        </button>
+                    </div>
+
+                    {/* Total Tagihan */}
+                    <div className="border-t border-[#EFE6DC] bg-[#FCF9F5] px-5 py-4 tabular-nums">
+                        {discountAmount > 0 && (
+                            <div className="mb-2 space-y-1 text-[12.5px]">
+                                <div className="flex justify-between text-[#7A6250]">
+                                    <span>Subtotal</span>
+                                    <span>{formatRupiah(subtotalAmount)}</span>
+                                </div>
+                                <div className="flex justify-between font-bold text-[#15803D]">
+                                    <span>
+                                        {discountType === 'percent'
+                                            ? `Diskon (${discountValueNumber}%)`
+                                            : 'Diskon Nominal'}
+                                    </span>
+                                    <span>-{formatRupiah(discountAmount)}</span>
+                                </div>
+                            </div>
+                        )}
+                        <div className="flex items-baseline justify-between">
+                            <span className="text-[14px] font-extrabold text-[#3D271A]">Total Tagihan</span>
+                            <span className="text-[26px] font-extrabold tracking-tight text-[#8B5A2B]">
+                                {formatRupiah(totalAmount)}
+                            </span>
+                        </div>
+                    </div>
+                </section>
+
+                {/* KOLOM KANAN (7 col): Panel Pembayaran Terpadu (Tunai / QRIS / Transfer / Kasbon) */}
+                <section className="overflow-hidden rounded-2xl border border-[#E5D9CA] bg-white shadow-2xs lg:col-span-7">
+                    {/* 4 Tab Metode Pembayaran Ringkas */}
+                    <div className="border-b border-[#EFE6DC] bg-[#FCF9F5] p-3.5 sm:px-6 sm:py-4">
+                        <div className="grid grid-cols-2 gap-1.5 rounded-xl bg-[#EFE6DC] p-1 sm:grid-cols-4">
+                            {PAYMENT_TABS.map((tab) => {
                                 const Icon = tab.icon;
                                 const active = paymentMethod === tab.key;
                                 return (
@@ -535,34 +530,21 @@ export default function PosCheckout({ paymentAccounts = [] }) {
                                             setPaymentMethod(tab.key);
                                             setCheckoutError('');
                                         }}
-                                        className={`flex items-center gap-3 rounded-xl border p-3.5 text-left transition-all duration-200 active:scale-[0.985] sm:flex-col sm:items-start sm:gap-2 ${
+                                        className={`flex h-[42px] items-center justify-center gap-1.5 rounded-lg text-[13px] font-extrabold transition-all duration-200 ${
                                             active
-                                                ? 'border-[#8B5A2B] bg-[#8B5A2B] text-white shadow-sm'
-                                                : 'border-[#E5D9CA] bg-[#FCF9F5] text-[#2B1C14] hover:border-[#C7A27E] hover:bg-[#FAF1E6]'
+                                                ? 'bg-[#8B5A2B] text-white shadow-xs'
+                                                : 'text-[#4A3222] hover:bg-white/75'
                                         }`}
                                     >
-                                        <span
-                                            className={`flex h-9 w-9 shrink-0 items-center justify-center rounded-xl ${
-                                                active ? 'bg-white/15 text-white' : 'bg-white text-[#8B5A2B] shadow-2xs'
-                                            }`}
-                                        >
-                                            <Icon className="h-[18px] w-[18px]" aria-hidden="true" />
-                                        </span>
-                                        <div>
-                                            <div className="text-[14px] font-extrabold">{tab.label}</div>
-                                            <div
-                                                className={`text-[11.5px] font-medium ${
-                                                    active ? 'text-white/80' : 'text-[#7A6250]'
-                                                }`}
-                                            >
-                                                {tab.desc}
-                                            </div>
-                                        </div>
+                                        <Icon className="h-4 w-4 shrink-0" aria-hidden="true" />
+                                        <span>{tab.label}</span>
                                     </button>
                                 );
                             })}
                         </div>
+                    </div>
 
+                    <div className="space-y-4 p-5 sm:p-6">
                         {checkoutError && (
                             <div className="animate-pos-item flex items-center gap-2 rounded-xl border border-[#FECACA] bg-[#FEF2F2] px-4 py-3 text-[13px] font-semibold text-[#B91C1C]">
                                 <AlertCircle className="h-4 w-4 shrink-0" aria-hidden="true" />
@@ -570,16 +552,21 @@ export default function PosCheckout({ paymentAccounts = [] }) {
                             </div>
                         )}
 
-                        {/* KONTEN TUNAI */}
+                        {/* TAB 1: TUNAI (Input Rp + 4 Pilihan Cepat + Keypad Angka Kasir) */}
                         {paymentMethod === 'cash' && (
                             <div className="animate-pos-item space-y-4">
                                 <div>
-                                    <label
-                                        htmlFor="cash_received"
-                                        className="mb-1.5 block text-[13px] font-bold text-[#2B1C14]"
-                                    >
-                                        Uang Tunai Diterima
-                                    </label>
+                                    <div className="mb-1.5 flex items-center justify-between">
+                                        <label
+                                            htmlFor="cash_received"
+                                            className="text-[12.5px] font-bold text-[#3D271A]"
+                                        >
+                                            Uang Tunai Diterima
+                                        </label>
+                                        <span className="text-[11.5px] font-semibold text-[#856D5B] tabular-nums">
+                                            Tagihan {formatRupiah(totalAmount)}
+                                        </span>
+                                    </div>
                                     <div className="relative">
                                         <span className="pointer-events-none absolute top-1/2 left-4 -translate-y-1/2 text-[18px] font-extrabold text-[#856D5B]">
                                             Rp
@@ -589,16 +576,17 @@ export default function PosCheckout({ paymentAccounts = [] }) {
                                             type="text"
                                             inputMode="numeric"
                                             value={formatThousands(cashReceivedRaw)}
-                                            onChange={(e) =>
-                                                setCashReceivedRaw(e.target.value.replace(/\D/g, '').slice(0, 10))
-                                            }
+                                            onChange={(e) => {
+                                                setCashReceivedRaw(e.target.value.replace(/\D/g, '').slice(0, 10));
+                                                setCashTouchedByNumpad(true);
+                                            }}
                                             placeholder="0"
-                                            className="h-[58px] w-full rounded-xl border-2 border-[#8B5A2B] bg-white pr-11 pl-12 text-[24px] font-extrabold tabular-nums text-[#1A110B] transition outline-none focus:ring-4 focus:ring-[#8B5A2B]/12"
+                                            className="h-[56px] w-full rounded-xl border-2 border-[#8B5A2B] bg-white pr-11 pl-12 text-[24px] font-extrabold tabular-nums text-[#1A110B] transition outline-none focus:ring-4 focus:ring-[#8B5A2B]/12"
                                         />
                                         {cashReceivedRaw && (
                                             <button
                                                 type="button"
-                                                onClick={() => setCashReceivedRaw('')}
+                                                onClick={() => handleNumpadTap('clear')}
                                                 aria-label="Hapus nominal"
                                                 className="compact-control absolute top-1/2 right-3 flex h-8 w-8 -translate-y-1/2 items-center justify-center rounded-full text-[#8D735F] hover:bg-[#F4ECE2] hover:text-[#1A110B]"
                                             >
@@ -608,71 +596,104 @@ export default function PosCheckout({ paymentAccounts = [] }) {
                                     </div>
                                 </div>
 
-                                {/* Pecahan Pas & Bulat Terdekat */}
-                                <div>
-                                    <div className="mb-2 text-[11.5px] font-bold text-[#7A6250]">Pilihan Cepat</div>
-                                    <div className="grid grid-cols-2 gap-2 sm:grid-cols-4">
-                                        {quickCashOptions.map((nom, idx) => {
-                                            const active = cashReceivedNumber === nom;
-                                            return (
-                                                <button
-                                                    key={nom}
-                                                    type="button"
-                                                    onClick={() => setCashReceivedRaw(String(nom))}
-                                                    className={`min-h-[44px] rounded-xl border px-3 py-2 text-center text-[13px] font-bold tabular-nums transition-all active:scale-[0.97] ${
-                                                        active
-                                                            ? 'border-[#8B5A2B] bg-[#FAF1E6] text-[#6F451E] ring-1 ring-[#8B5A2B]/30'
-                                                            : 'border-[#E2D4C4] bg-[#FCF9F5] text-[#4A3222] hover:border-[#C7A27E] hover:bg-[#F5ECE1]'
-                                                    }`}
-                                                >
-                                                    {idx === 0 ? 'Uang Pas' : formatRupiah(nom)}
-                                                </button>
-                                            );
-                                        })}
-                                    </div>
-                                </div>
-
-                                {/* Tombol Tambah Nominal (Nyaman di Tablet Layar Sentuh) */}
-                                <div>
-                                    <div className="mb-2 text-[11.5px] font-bold text-[#7A6250]">
-                                        Tambah Uang Pecahan
-                                    </div>
-                                    <div className="flex flex-wrap gap-2">
-                                        {QUICK_ADD_NOMINALS.map((nom) => (
+                                {/* 4 Pilihan Cepat (Tanpa Duplikasi) */}
+                                <div className="grid grid-cols-2 gap-2 sm:grid-cols-4">
+                                    {quickCashOptions.map((nom, idx) => {
+                                        const active = cashReceivedNumber === nom;
+                                        return (
                                             <button
                                                 key={nom}
                                                 type="button"
-                                                onClick={() => handleAddQuickCash(nom)}
-                                                className="compact-control h-[36px] rounded-lg border border-[#E5D9CA] bg-white px-3 text-[12px] font-bold tabular-nums text-[#5C4433] transition hover:border-[#8B5A2B] hover:bg-[#FAF1E6] hover:text-[#6F451E] active:scale-95"
+                                                onClick={() => {
+                                                    setCashReceivedRaw(String(nom));
+                                                    setCashTouchedByNumpad(false);
+                                                }}
+                                                className={`h-[42px] rounded-xl border px-2 text-center text-[13px] font-bold tabular-nums transition-all active:scale-[0.97] ${
+                                                    active
+                                                        ? 'border-[#8B5A2B] bg-[#FAF1E6] text-[#6F451E] ring-1 ring-[#8B5A2B]/30'
+                                                        : 'border-[#E5D9CA] bg-[#FCF9F5] text-[#4A3222] hover:border-[#C7A27E] hover:bg-[#F5ECE1]'
+                                                }`}
                                             >
-                                                +{formatRupiah(nom)}
+                                                {idx === 0 ? 'Uang Pas' : formatRupiah(nom)}
                                             </button>
-                                        ))}
-                                    </div>
+                                        );
+                                    })}
                                 </div>
 
-                                {/* Kartu Status Kembalian */}
+                                {/* Keypad Angka Kasir Rapi */}
+                                <div className="grid grid-cols-4 gap-2">
+                                    {[
+                                        { key: '7', label: '7' },
+                                        { key: '8', label: '8' },
+                                        { key: '9', label: '9' },
+                                        { key: 'backspace', label: 'Hapus', kind: 'action' },
+                                        { key: '4', label: '4' },
+                                        { key: '5', label: '5' },
+                                        { key: '6', label: '6' },
+                                        { key: 'clear', label: 'C', kind: 'muted' },
+                                        { key: '1', label: '1' },
+                                        { key: '2', label: '2' },
+                                        { key: '3', label: '3' },
+                                        { key: '000', label: '000', kind: 'accent' },
+                                    ].map((btn) => (
+                                        <button
+                                            key={btn.key}
+                                            type="button"
+                                            onClick={() => handleNumpadTap(btn.key)}
+                                            className={`flex h-[46px] items-center justify-center rounded-xl border text-[15px] font-extrabold tabular-nums transition-all active:scale-95 ${
+                                                btn.kind === 'action'
+                                                    ? 'border-[#E5D9CA] bg-[#FAF4EC] text-[#6F451E] hover:bg-[#F0E2D2]'
+                                                    : btn.kind === 'muted'
+                                                      ? 'border-[#FECACA] bg-[#FEF2F2] text-[#B91C1C] hover:bg-[#FEE2E2]'
+                                                      : btn.kind === 'accent'
+                                                        ? 'border-[#E2D0BC] bg-[#FAF1E6] text-[#8B5A2B] hover:bg-[#F1E2D0]'
+                                                        : 'border-[#EAE0D5] bg-white text-[#1A110B] hover:border-[#C7A27E] hover:bg-[#FCF9F5]'
+                                            }`}
+                                        >
+                                            {btn.key === 'backspace' ? (
+                                                <Delete className="h-4 w-4" aria-hidden="true" />
+                                            ) : (
+                                                btn.label
+                                            )}
+                                        </button>
+                                    ))}
+                                    <button
+                                        type="button"
+                                        onClick={() => handleNumpadTap('0')}
+                                        className="col-span-2 flex h-[46px] items-center justify-center rounded-xl border border-[#EAE0D5] bg-white text-[15px] font-extrabold tabular-nums text-[#1A110B] transition-all hover:border-[#C7A27E] hover:bg-[#FCF9F5] active:scale-95"
+                                    >
+                                        0
+                                    </button>
+                                    <button
+                                        type="button"
+                                        onClick={() => handleNumpadTap('exact')}
+                                        className="col-span-2 flex h-[46px] items-center justify-center rounded-xl border border-[#D8BFA6] bg-[#FAF1E6] text-[13.5px] font-extrabold text-[#6F451E] transition-all hover:bg-[#F1E2D0] active:scale-95"
+                                    >
+                                        Nominal Pas
+                                    </button>
+                                </div>
+
+                                {/* Status Kembalian */}
                                 <div
-                                    className={`flex items-center justify-between rounded-2xl border px-5 py-4 transition-colors duration-200 ${
+                                    className={`flex items-center justify-between rounded-xl border px-4 py-3.5 transition-colors ${
                                         cashReceivedNumber < totalAmount
                                             ? 'border-[#FECACA] bg-[#FEF2F2] text-[#B91C1C]'
-                                            : 'border-[#86EFAC] bg-[#ECFDF5] text-[#15803D]'
+                                            : 'border-[#BBF7D0] bg-[#F0FDF4] text-[#15803D]'
                                     }`}
                                 >
                                     <div>
-                                        <div className="text-[12px] font-extrabold tracking-wide uppercase">
+                                        <div className="text-[11.5px] font-extrabold tracking-wide uppercase">
                                             {cashReceivedNumber < totalAmount
                                                 ? 'Uang Masih Kurang'
                                                 : cashReceivedNumber === totalAmount
                                                   ? 'Uang Pas'
                                                   : 'Kembalian Pelanggan'}
                                         </div>
-                                        <div className="mt-0.5 text-[12.5px] font-medium tabular-nums opacity-85">
-                                            Diterima {formatRupiah(cashReceivedNumber)} dari total{' '}
-                                            {formatRupiah(totalAmount)}
+                                        <div className="text-[12px] font-medium tabular-nums opacity-85">
+                                            Diterima {formatRupiah(cashReceivedNumber)}
                                         </div>
                                     </div>
-                                    <div className="text-[26px] font-extrabold tracking-tight tabular-nums">
+                                    <div className="text-[22px] font-extrabold tabular-nums">
                                         {cashReceivedNumber >= totalAmount
                                             ? formatRupiah(changeAmount)
                                             : formatRupiah(totalAmount - cashReceivedNumber)}
@@ -681,7 +702,7 @@ export default function PosCheckout({ paymentAccounts = [] }) {
                             </div>
                         )}
 
-                        {/* KONTEN QRIS STATIS */}
+                        {/* TAB 2: QRIS STATIS */}
                         {paymentMethod === 'qris' && (
                             <div className="animate-pos-item space-y-4">
                                 <div className="rounded-2xl border border-[#EAE0D5] bg-[#FAF6F0] p-6 text-center">
@@ -694,26 +715,25 @@ export default function PosCheckout({ paymentAccounts = [] }) {
                                                 <img
                                                     src={outlet.qris_image_url}
                                                     alt="QRIS Statis Outlet"
-                                                    className="max-h-[280px] w-auto rounded-xl object-contain"
+                                                    className="max-h-[260px] w-auto rounded-xl object-contain"
                                                 />
                                             </div>
-                                            <p className="mt-3.5 text-[13px] text-[#5C4433]">
-                                                Minta pelanggan memindai kode di atas dan membayar tepat sebesar{' '}
+                                            <p className="mt-3 text-[13px] text-[#5C4433]">
+                                                Nominal pembayaran:{' '}
                                                 <strong className="font-extrabold tabular-nums text-[#8B5A2B]">
                                                     {formatRupiah(totalAmount)}
                                                 </strong>
-                                                .
                                             </p>
                                         </>
                                     ) : (
                                         <div className="py-8">
-                                            <QrCode className="mx-auto h-12 w-12 text-[#B58253]" aria-hidden="true" />
-                                            <p className="mt-3 text-[15px] font-extrabold text-[#2B1C14]">
+                                            <QrCode className="mx-auto h-11 w-11 text-[#B58253]" aria-hidden="true" />
+                                            <p className="mt-3 text-[14.5px] font-extrabold text-[#2B1C14]">
                                                 Gambar QRIS outlet belum diunggah
                                             </p>
-                                            <p className="mx-auto mt-1 max-w-[360px] text-[12.5px] text-[#7A6250]">
-                                                Anda tetap dapat mencatat transaksi QRIS ini secara manual, atau unggah
-                                                gambar QRIS di menu Pengaturan Outlet.
+                                            <p className="mx-auto mt-1 max-w-[340px] text-[12.5px] text-[#7A6250]">
+                                                Transaksi QRIS tetap bisa dicatat, atau unggah gambar QRIS di Pengaturan
+                                                Outlet.
                                             </p>
                                         </div>
                                     )}
@@ -725,32 +745,27 @@ export default function PosCheckout({ paymentAccounts = [] }) {
                                         aria-hidden="true"
                                     />
                                     <span>
-                                        Pastikan notifikasi dana masuk sudah muncul pada aplikasi QRIS / HP outlet
-                                        sebelum menekan tombol konfirmasi.
+                                        Pastikan notifikasi dana masuk sudah diterima sebelum menekan tombol konfirmasi.
                                     </span>
                                 </div>
                             </div>
                         )}
 
-                        {/* KONTEN TRANSFER BANK / E-WALLET */}
+                        {/* TAB 3: TRANSFER BANK / E-WALLET */}
                         {paymentMethod === 'transfer' && (
                             <div className="animate-pos-item space-y-3.5">
                                 {paymentAccounts.length === 0 ? (
                                     <div className="rounded-2xl border border-dashed border-[#DFD0BE] bg-[#FAF6F0] px-6 py-10 text-center">
                                         <Landmark className="mx-auto h-10 w-10 text-[#B58253]" aria-hidden="true" />
-                                        <p className="mt-3 text-[15px] font-extrabold text-[#2B1C14]">
+                                        <p className="mt-3 text-[14.5px] font-extrabold text-[#2B1C14]">
                                             Belum ada rekening transfer aktif
                                         </p>
-                                        <p className="mx-auto mt-1 max-w-[360px] text-[12.5px] text-[#7A6250]">
-                                            Pemilik outlet dapat menambahkan rekening bank atau e-wallet di menu
-                                            Pengaturan Outlet.
+                                        <p className="mx-auto mt-1 max-w-[340px] text-[12.5px] text-[#7A6250]">
+                                            Tambahkan rekening bank atau e-wallet di menu Pengaturan Outlet.
                                         </p>
                                     </div>
                                 ) : (
                                     <>
-                                        <p className="text-[13px] font-bold text-[#2B1C14]">
-                                            Pilih rekening bank atau e-wallet tujuan transfer pelanggan:
-                                        </p>
                                         <div className="space-y-2.5">
                                             {paymentAccounts.map((acc) => {
                                                 const active = selectedAccountId === acc.id;
@@ -765,9 +780,9 @@ export default function PosCheckout({ paymentAccounts = [] }) {
                                                                 setSelectedAccountId(acc.id);
                                                             }
                                                         }}
-                                                        className={`flex cursor-pointer items-center justify-between gap-3 rounded-xl border p-4 transition-all ${
+                                                        className={`flex cursor-pointer items-center justify-between gap-3 rounded-xl border p-3.5 transition-all ${
                                                             active
-                                                                ? 'border-[#8B5A2B] bg-[#FFFDF9] shadow-2xs ring-1 ring-[#8B5A2B]/25'
+                                                                ? 'border-[#8B5A2B] bg-[#FFFDF9] ring-1 ring-[#8B5A2B]/25'
                                                                 : 'border-[#EAE0D5] bg-[#FCF9F5] hover:border-[#C7A27E]'
                                                         }`}
                                                     >
@@ -787,7 +802,7 @@ export default function PosCheckout({ paymentAccounts = [] }) {
                                                                         </span>
                                                                     )}
                                                                 </div>
-                                                                <div className="mt-0.5 text-[17px] font-extrabold tabular-nums text-[#1A110B]">
+                                                                <div className="mt-0.5 text-[16.5px] font-extrabold tabular-nums text-[#1A110B]">
                                                                     {acc.account_number}
                                                                 </div>
                                                                 <div className="truncate text-[12px] font-medium text-[#6E5644]">
@@ -829,36 +844,159 @@ export default function PosCheckout({ paymentAccounts = [] }) {
                                             <span>
                                                 Pastikan transfer sebesar{' '}
                                                 <strong className="tabular-nums">{formatRupiah(totalAmount)}</strong>{' '}
-                                                sudah masuk ke mutasi rekening sebelum menekan konfirmasi.
+                                                sudah masuk ke mutasi rekening sebelum konfirmasi.
                                             </span>
                                         </div>
                                     </>
                                 )}
                             </div>
                         )}
+
+                        {/* TAB 4: KASBON / HUTANG PELANGGAN */}
+                        {paymentMethod === 'debt' && (
+                            <div className="animate-pos-item space-y-4">
+                                <div className="grid grid-cols-1 gap-3.5 sm:grid-cols-2">
+                                    <div>
+                                        <label
+                                            htmlFor="debt_customer_name"
+                                            className="mb-1.5 block text-[12.5px] font-bold text-[#2B1C14]"
+                                        >
+                                            Nama Pelanggan <span className="text-[#DC2626]">*</span>
+                                        </label>
+                                        <input
+                                            id="debt_customer_name"
+                                            type="text"
+                                            required
+                                            value={customerName}
+                                            onChange={(e) => setCustomerName(e.target.value)}
+                                            placeholder="Contoh: Budi Santoso"
+                                            maxLength={120}
+                                            className="h-[44px] w-full rounded-xl border border-[#D9C8B6] bg-[#FCF9F5] px-3.5 text-[13.5px] font-semibold text-[#1A110B] outline-none focus:border-[#8B5A2B] focus:bg-white"
+                                        />
+                                    </div>
+
+                                    <div>
+                                        <label
+                                            htmlFor="debt_customer_phone"
+                                            className="mb-1.5 block text-[12.5px] font-bold text-[#2B1C14]"
+                                        >
+                                            No. HP / WhatsApp <span className="font-normal text-[#856D5B]">(opsional)</span>
+                                        </label>
+                                        <input
+                                            id="debt_customer_phone"
+                                            type="tel"
+                                            value={customerPhone}
+                                            onChange={(e) =>
+                                                setCustomerPhone(e.target.value.replace(/[^0-9+ -]/g, '').slice(0, 24))
+                                            }
+                                            placeholder="Contoh: 081234567890"
+                                            className="h-[44px] w-full rounded-xl border border-[#D9C8B6] bg-[#FCF9F5] px-3.5 text-[13.5px] tabular-nums text-[#1A110B] outline-none focus:border-[#8B5A2B] focus:bg-white"
+                                        />
+                                    </div>
+
+                                    <div>
+                                        <label
+                                            htmlFor="debt_paid_amount"
+                                            className="mb-1.5 block text-[12.5px] font-bold text-[#2B1C14]"
+                                        >
+                                            DP / Bayar Sebagian{' '}
+                                            <span className="font-normal text-[#856D5B]">(opsional)</span>
+                                        </label>
+                                        <div className="relative">
+                                            <span className="pointer-events-none absolute top-1/2 left-3.5 -translate-y-1/2 text-[13px] font-bold text-[#856D5B]">
+                                                Rp
+                                            </span>
+                                            <input
+                                                id="debt_paid_amount"
+                                                type="text"
+                                                inputMode="numeric"
+                                                value={formatThousands(debtPaidRaw)}
+                                                onChange={(e) =>
+                                                    setDebtPaidRaw(e.target.value.replace(/\D/g, '').slice(0, 10))
+                                                }
+                                                placeholder="0"
+                                                className="h-[44px] w-full rounded-xl border border-[#D9C8B6] bg-[#FCF9F5] pr-3.5 pl-10 text-[14px] font-bold tabular-nums text-[#1A110B] outline-none focus:border-[#8B5A2B] focus:bg-white"
+                                            />
+                                        </div>
+                                        {debtPaidExceedsTotal && (
+                                            <p className="mt-1 text-[11.5px] font-semibold text-[#DC2626]">
+                                                DP sudah melunasi total tagihan. Pilih Tunai, QRIS, atau Transfer.
+                                            </p>
+                                        )}
+                                    </div>
+
+                                    <div>
+                                        <label
+                                            htmlFor="debt_due_date"
+                                            className="mb-1.5 block text-[12.5px] font-bold text-[#2B1C14]"
+                                        >
+                                            Jatuh Tempo <span className="font-normal text-[#856D5B]">(opsional)</span>
+                                        </label>
+                                        <input
+                                            id="debt_due_date"
+                                            type="date"
+                                            value={debtDueDate}
+                                            onChange={(e) => setDebtDueDate(e.target.value)}
+                                            className="h-[44px] w-full rounded-xl border border-[#D9C8B6] bg-[#FCF9F5] px-3.5 text-[13.5px] tabular-nums text-[#1A110B] outline-none focus:border-[#8B5A2B] focus:bg-white"
+                                        />
+                                    </div>
+                                </div>
+
+                                <div>
+                                    <label
+                                        htmlFor="debt_notes"
+                                        className="mb-1.5 block text-[12.5px] font-bold text-[#2B1C14]"
+                                    >
+                                        Catatan Kasbon <span className="font-normal text-[#856D5B]">(opsional)</span>
+                                    </label>
+                                    <input
+                                        id="debt_notes"
+                                        type="text"
+                                        value={debtNotes}
+                                        onChange={(e) => setDebtNotes(e.target.value)}
+                                        placeholder="Contoh: Langganan kantor sebelah, bayar akhir pekan"
+                                        maxLength={255}
+                                        className="h-[44px] w-full rounded-xl border border-[#D9C8B6] bg-[#FCF9F5] px-3.5 text-[13.5px] text-[#1A110B] outline-none focus:border-[#8B5A2B] focus:bg-white"
+                                    />
+                                </div>
+
+                                {/* Ringkasan Sisa Hutang */}
+                                <div className="flex items-center justify-between rounded-xl border border-[#F3D19C] bg-[#FFF8EB] px-4 py-3.5 text-[#92400E]">
+                                    <div>
+                                        <div className="text-[11.5px] font-extrabold tracking-wide uppercase">
+                                            Sisa Hutang Pelanggan (Belum Lunas)
+                                        </div>
+                                        <div className="text-[12px] font-medium tabular-nums opacity-85">
+                                            {debtPaidNumber > 0
+                                                ? `DP dibayar ${formatRupiah(debtPaidNumber)} dari ${formatRupiah(totalAmount)}`
+                                                : 'Dicatat sebagai piutang dan belum masuk omzet kas harian'}
+                                        </div>
+                                    </div>
+                                    <div className="text-[22px] font-extrabold tabular-nums">
+                                        {formatRupiah(debtDueAmount)}
+                                    </div>
+                                </div>
+                            </div>
+                        )}
                     </div>
 
-                    {/* Footer Konfirmasi Pembayaran */}
-                    <div className="flex flex-col-reverse gap-2.5 border-t border-[#EFE6DC] bg-[#FCF9F5] px-5 py-4 sm:flex-row sm:items-center sm:px-6">
-                        <Link
-                            href="/kasir"
-                            className="touch-target flex h-[50px] items-center justify-center rounded-xl border border-[#DFD1C2] bg-white px-5 text-[13.5px] font-bold text-[#4A3222] transition hover:bg-[#F5EFE8]"
-                        >
-                            Kembali ke Kasir
-                        </Link>
+                    {/* Footer Konfirmasi (1 Tombol Aksi Utama — Tanpa Tombol Kembali Ganda) */}
+                    <div className="border-t border-[#EFE6DC] bg-[#FCF9F5] px-5 py-4 sm:px-6">
                         <button
                             type="button"
                             disabled={!canSubmitPayment}
                             onClick={handleCompletePayment}
-                            className="flex h-[50px] flex-1 items-center justify-center gap-2 rounded-xl bg-gradient-to-b from-[#9A6535] to-[#7D4F25] text-[14.5px] font-extrabold text-white shadow-[0_6px_18px_rgba(139,90,43,0.22)] transition-all duration-200 hover:from-[#8B5A2B] hover:to-[#6F451E] active:scale-[0.99] disabled:cursor-not-allowed disabled:opacity-45 disabled:shadow-none"
+                            className="flex h-[52px] w-full items-center justify-center gap-2 rounded-xl bg-gradient-to-b from-[#9A6535] to-[#7D4F25] text-[14.5px] font-extrabold text-white shadow-[0_6px_18px_rgba(139,90,43,0.22)] transition-all duration-200 hover:from-[#8B5A2B] hover:to-[#6F451E] active:scale-[0.99] disabled:cursor-not-allowed disabled:opacity-45 disabled:shadow-none"
                         >
                             <Check className="h-5 w-5" aria-hidden="true" />
                             <span>
                                 {submitting
-                                    ? 'Mencatat Pembayaran...'
+                                    ? 'Menyimpan Transaksi...'
                                     : paymentMethod === 'cash'
-                                      ? 'Simpan & Tampilkan Struk'
-                                      : 'Konfirmasi Dana Masuk & Tampilkan Struk'}
+                                      ? 'Simpan Pembayaran & Tampilkan Struk'
+                                      : paymentMethod === 'debt'
+                                        ? 'Catat Kasbon & Tampilkan Struk'
+                                        : 'Konfirmasi Dana Masuk & Tampilkan Struk'}
                             </span>
                         </button>
                     </div>

@@ -55,6 +55,7 @@ Perangkat target: browser di tablet, HP, atau PC (Fase 1), dan tablet atau HP An
 - **Tunai:** input uang diterima, hitung kembalian otomatis.
 - **QRIS statis:** tampilkan gambar QRIS outlet (diunggah owner), kasir mengonfirmasi manual setelah memeriksa notifikasi di HP/aplikasi bank. Transaksi dicatat dengan metode "QRIS".
 - **Transfer:** pelanggan membayar lewat transfer bank atau e-wallet. Owner bebas mengisi bank atau e-wallet apa pun di Pengaturan (nama bank/e-wallet, nomor, dan nama pemilik), dan boleh lebih dari satu. Kasir memilih tujuan yang dipakai pelanggan, menampilkannya, lalu mengonfirmasi manual setelah dana masuk. Transaksi dicatat dengan metode "Transfer".
+- **Kasbon / Hutang Pelanggan:** kasir mencatat pesanan pelanggan yang belum melunasi pembayaran (nama pelanggan wajib, nomor HP/WA opsional, DP/bayar sebagian opsional, tanggal jatuh tempo & catatan opsional). Transaksi tercatat dengan status "Belum Lunas" sehingga tidak langsung dihitung ke omzet kas masuk sebelum dilunasi. Pelunasan dapat dicatat dari Riwayat Transaksi (pilih metode Tunai, QRIS, atau Transfer).
 
 ### 4.3 Struk
 
@@ -65,7 +66,8 @@ Perangkat target: browser di tablet, HP, atau PC (Fase 1), dan tablet atau HP An
 ### 4.4 Riwayat transaksi
 
 - Daftar transaksi hari ini dengan nomor invoice, item, total, metode bayar, dan waktu.
-- Filter: hari ini, kemarin, bulan ini.
+- Filter: hari ini, kemarin, 7 hari terakhir, bulan ini, bulan lalu, dan kustom (rentang tanggal), serta pencarian nomor invoice atau nama pelanggan.
+- Pelunasan transaksi kasbon (belum lunas -> lunas via Tunai, QRIS, atau Transfer).
 - Batalkan transaksi (void): hanya owner, dengan konfirmasi password di web atau PIN di aplikasi Android.
 
 ### 4.5 Kelola menu (owner)
@@ -100,7 +102,7 @@ Perangkat target: browser di tablet, HP, atau PC (Fase 1), dan tablet atau HP An
 - **User:** id, outlet, nama, email (untuk login), hash password, hash PIN, peran (admin/owner/kasir)
 - **Kategori:** id, nama
 - **Menu:** id, nama, harga, kategori, aktif
-- **Transaksi:** id, nomor invoice, waktu, tipe pesanan, diskon, total, metode bayar, uang diterima, kembalian, status (selesai/batal), kasir
+- **Transaksi:** id, nomor invoice, waktu, tipe pesanan, diskon, total, metode bayar (tunai/QRIS/transfer/kasbon), uang diterima, kembalian, nama & nomor HP pelanggan (kasbon), nominal DP, sisa hutang, jatuh tempo, catatan & info pelunasan kasbon, status (selesai/belum lunas/batal), kasir
 - **ItemTransaksi:** id, transaksi, menu, nama (salinan), harga (salinan), jumlah, catatan
 - **PengaturanOutlet:** nama outlet, alamat, gambar QRIS, rekening transfer (bank/e-wallet, nomor, nama pemilik), logo dan teks footer struk
 - **Langganan dan Tagihan:** paket, masa berlaku, nominal, kode unik, tujuan transfer, bukti pembayaran, status.

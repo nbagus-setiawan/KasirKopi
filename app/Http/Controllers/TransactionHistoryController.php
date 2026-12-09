@@ -6,6 +6,7 @@ use App\Models\Transaction;
 use App\Services\TransactionService;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
+use Illuminate\Validation\Rule;
 use Inertia\Inertia;
 use Inertia\Response;
 
@@ -40,10 +41,16 @@ class TransactionHistoryController extends Controller
         );
 
         $completedOnly = $transactions->where('status', Transaction::STATUS_COMPLETED);
+        $unpaidOnly = $transactions->where('status', Transaction::STATUS_UNPAID);
+
         $formatted = $transactions
             ->map(fn (Transaction $tx) => $this->transactionService->formatReceipt($tx))
             ->values()
             ->all();
+
+        $paymentAccounts = $outlet->activePaymentAccounts()
+            ->orderBy('provider_name')
+            ->get(['id', 'provider_name', 'account_number', 'account_holder']);
 
         return Inertia::render('Transactions/Index', [
             'period' => $range['period'],
@@ -52,12 +59,38 @@ class TransactionHistoryController extends Controller
             'periodRangeLabel' => $range['range_label'],
             'search' => $search,
             'transactions' => $formatted,
+            'paymentAccounts' => $paymentAccounts,
             'periodSummary' => [
                 'completed_count' => $completedOnly->count(),
+                'unpaid_count' => $unpaidOnly->count(),
+                'unpaid_due_total' => (int) $unpaidOnly->sum('due_amount'),
                 'void_count' => $transactions->where('status', Transaction::STATUS_VOID)->count(),
                 'total_revenue' => (int) $completedOnly->sum('total_amount'),
             ],
         ]);
+    }
+
+    public function settleDebt(Request $request, Transaction $transaction): RedirectResponse
+    {
+        $validated = $request->validate([
+            'settlement_method' => [
+                'required',
+                Rule::in([Transaction::PAYMENT_CASH, Transaction::PAYMENT_QRIS, Transaction::PAYMENT_TRANSFER]),
+            ],
+            'payment_account_id' => ['nullable', 'uuid'],
+        ], [
+            'settlement_method.required' => 'Pilih metode pelunasan terlebih dahulu.',
+        ]);
+
+        $this->transactionService->settleDebtTransaction(
+            $request->user()->outlet,
+            $request->user(),
+            $transaction,
+            $validated['settlement_method'],
+            $validated['payment_account_id'] ?? null,
+        );
+
+        return back()->with('success', "Kasbon {$transaction->invoice_number} berhasil ditandai lunas.");
     }
 
     public function void(Request $request, Transaction $transaction): RedirectResponse

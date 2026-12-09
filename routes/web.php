@@ -55,6 +55,7 @@ Route::middleware('auth')->group(function () {
         Route::post('/kasir/transaksi', [PosController::class, 'store'])->name('pos.store');
         Route::get('/struk/{transaction}', [PosController::class, 'receipt'])->name('receipt.show');
         Route::get('/riwayat', [TransactionHistoryController::class, 'index'])->name('transactions.index');
+        Route::post('/riwayat/{transaction}/lunasi', [TransactionHistoryController::class, 'settleDebt'])->name('transactions.settle');
     });
 
     // Khusus Owner

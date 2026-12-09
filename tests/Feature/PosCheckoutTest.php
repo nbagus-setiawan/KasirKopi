@@ -179,4 +179,53 @@ class PosCheckoutTest extends TestCase
             ->assertOk()
             ->assertInertia(fn ($page) => $page->component('Pos/Checkout', false));
     }
+
+    public function test_kasbon_checkout_records_unpaid_debt_and_can_be_settled(): void
+    {
+        $f = $this->seedPosFixture();
+
+        // Kasbon tanpa nama pelanggan ditolak
+        $this->actingAs($f['kasir'])->post('/kasir/transaksi', [
+            'order_type' => 'dine_in',
+            'payment_method' => 'debt',
+            'items' => [
+                ['menu_id' => $f['menu1']->id, 'qty' => 2], // 36.000
+            ],
+        ])->assertSessionHasErrors('customer_name');
+
+        // Kasbon dengan DP Rp10.000 -> sisa hutang Rp26.000, status unpaid
+        $this->actingAs($f['kasir'])->post('/kasir/transaksi', [
+            'order_type' => 'dine_in',
+            'payment_method' => 'debt',
+            'customer_name' => 'Budi Santoso',
+            'customer_phone' => '081234567890',
+            'paid_amount' => 10000,
+            'debt_due_date' => now('Asia/Jakarta')->addDays(3)->format('Y-m-d'),
+            'debt_notes' => 'Bayar akhir minggu',
+            'items' => [
+                ['menu_id' => $f['menu1']->id, 'qty' => 2],
+            ],
+        ])->assertRedirect();
+
+        $debtTx = Transaction::query()->where('payment_method', Transaction::PAYMENT_DEBT)->first();
+        $this->assertNotNull($debtTx);
+        $this->assertSame(Transaction::STATUS_UNPAID, $debtTx->status);
+        $this->assertSame('Budi Santoso', $debtTx->customer_name);
+        $this->assertSame(10000, $debtTx->paid_amount);
+        $this->assertSame(26000, $debtTx->due_amount);
+
+        // Pelunasan kasbon lewat Transfer
+        $this->actingAs($f['owner'])->post("/riwayat/{$debtTx->id}/lunasi", [
+            'settlement_method' => 'transfer',
+            'payment_account_id' => $f['account']->id,
+        ])->assertRedirect();
+
+        $debtTx->refresh();
+        $this->assertSame(Transaction::STATUS_COMPLETED, $debtTx->status);
+        $this->assertSame(36000, $debtTx->paid_amount);
+        $this->assertSame(0, $debtTx->due_amount);
+        $this->assertSame(Transaction::PAYMENT_TRANSFER, $debtTx->debt_settled_method);
+        $this->assertSame($f['owner']->id, $debtTx->debt_settled_by);
+        $this->assertStringContainsString('BCA', $debtTx->payment_account_info);
+    }
 }

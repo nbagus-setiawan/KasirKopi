@@ -41,6 +41,8 @@ export default function Receipt({ receipt }) {
     const [downloaded, setDownloaded] = useState(false);
 
     const isVoid = receipt.status === 'void';
+    const isUnpaid = receipt.status === 'unpaid';
+    const isDebt = receipt.payment_method === 'debt';
     const totalQty = receipt.items.reduce((sum, item) => sum + item.qty, 0);
     const pngFileName = `Struk-${receipt.invoice_number}.png`;
 
@@ -211,9 +213,9 @@ export default function Receipt({ receipt }) {
                                             {receipt.outlet.address}
                                         </div>
                                     )}
-                                    {isVoid && (
+                                    {(isVoid || isUnpaid) && (
                                         <div className="mt-2 inline-block border border-[#111111] px-2 py-0.5 text-[10px] font-extrabold tracking-wide uppercase">
-                                            TRANSAKSI DIBATALKAN (VOID)
+                                            {isVoid ? 'TRANSAKSI DIBATALKAN (VOID)' : 'BELUM LUNAS (KASBON)'}
                                         </div>
                                     )}
                                 </div>
@@ -304,11 +306,55 @@ export default function Receipt({ receipt }) {
                                         </>
                                     )}
 
-                                    {receipt.payment_method === 'transfer' && receipt.payment_account_info && (
-                                        <div className="pt-1 text-[10px] leading-snug text-[#222222]">
-                                            Tujuan: {receipt.payment_account_info}
-                                        </div>
+                                    {isDebt && (
+                                        <>
+                                            {receipt.customer_name && (
+                                                <div className="flex justify-between text-[10.5px]">
+                                                    <span>Pelanggan</span>
+                                                    <span className="font-bold">{receipt.customer_name}</span>
+                                                </div>
+                                            )}
+                                            {receipt.paid_amount > 0 && (
+                                                <div className="flex justify-between text-[10.5px]">
+                                                    <span>{isUnpaid ? 'DP Dibayar' : 'Dibayar'}</span>
+                                                    <span>{formatRupiah(receipt.paid_amount)}</span>
+                                                </div>
+                                            )}
+                                            {isUnpaid ? (
+                                                <>
+                                                    <div className="flex justify-between text-[10.5px] font-bold">
+                                                        <span>Sisa Hutang</span>
+                                                        <span>{formatRupiah(receipt.due_amount)}</span>
+                                                    </div>
+                                                    {receipt.debt_due_date_label && (
+                                                        <div className="flex justify-between text-[10.5px]">
+                                                            <span>Jatuh Tempo</span>
+                                                            <span>{receipt.debt_due_date_label}</span>
+                                                        </div>
+                                                    )}
+                                                </>
+                                            ) : (
+                                                receipt.debt_settled_at_label && (
+                                                    <div className="flex justify-between text-[10.5px] font-bold">
+                                                        <span>Pelunasan</span>
+                                                        <span>
+                                                            {receipt.debt_settled_method
+                                                                ? formatPaymentMethod(receipt.debt_settled_method)
+                                                                : 'Lunas'}
+                                                        </span>
+                                                    </div>
+                                                )
+                                            )}
+                                        </>
                                     )}
+
+                                    {(receipt.payment_method === 'transfer' ||
+                                        receipt.debt_settled_method === 'transfer') &&
+                                        receipt.payment_account_info && (
+                                            <div className="pt-1 text-[10px] leading-snug text-[#222222]">
+                                                Tujuan: {receipt.payment_account_info}
+                                            </div>
+                                        )}
                                 </div>
 
                                 <div className="my-3 border-t border-dashed border-[#111111]/60" />
@@ -335,6 +381,11 @@ export default function Receipt({ receipt }) {
                                         <AlertTriangle className="h-3.5 w-3.5" aria-hidden="true" />
                                         <span>Transaksi Dibatalkan ({receipt.voided_by_name || 'Pemilik'})</span>
                                     </span>
+                                ) : isUnpaid ? (
+                                    <span className="inline-flex items-center gap-1.5 rounded-full bg-[#FEF3C7] px-3 py-1 text-[12px] font-extrabold text-[#B45309]">
+                                        <AlertTriangle className="h-3.5 w-3.5" aria-hidden="true" />
+                                        <span>Kasbon Tercatat · Belum Lunas</span>
+                                    </span>
                                 ) : (
                                     <span className="inline-flex items-center gap-1.5 rounded-full bg-[#DCFCE7] px-3 py-1 text-[12px] font-extrabold text-[#15803D]">
                                         <CheckCircle2 className="h-3.5 w-3.5" aria-hidden="true" />
@@ -342,7 +393,11 @@ export default function Receipt({ receipt }) {
                                     </span>
                                 )}
                                 <h2 className="mt-2.5 text-[21px] font-extrabold tracking-tight text-[#1A110B]">
-                                    {isVoid ? 'Struk Transaksi Dibatalkan' : 'Struk Siap Dicetak & Dibagikan'}
+                                    {isVoid
+                                        ? 'Struk Transaksi Dibatalkan'
+                                        : isUnpaid
+                                          ? 'Nota Kasbon Siap Dibagikan'
+                                          : 'Struk Siap Dicetak & Dibagikan'}
                                 </h2>
                                 <p className="mt-0.5 text-[13px] text-[#7A6250]">
                                     {totalQty} item · Dilayani oleh{' '}
@@ -356,7 +411,7 @@ export default function Receipt({ receipt }) {
                             <div className="rounded-xl border border-[#EFE6DC] bg-[#FCF9F5] p-4">
                                 <div className="flex items-center gap-1.5 text-[11px] font-extrabold tracking-wider text-[#856D5B] uppercase">
                                     <CreditCard className="h-3.5 w-3.5 text-[#8B5A2B]" aria-hidden="true" />
-                                    <span>Total Pembayaran</span>
+                                    <span>Total Tagihan</span>
                                 </div>
                                 <div className="mt-1.5 text-[24px] font-extrabold tracking-tight tabular-nums text-[#1A110B]">
                                     {formatRupiah(receipt.total_amount)}
@@ -370,7 +425,39 @@ export default function Receipt({ receipt }) {
                                 </div>
                             </div>
 
-                            {receipt.payment_method === 'cash' ? (
+                            {isDebt ? (
+                                <div
+                                    className={`rounded-xl border p-4 ${
+                                        isUnpaid
+                                            ? 'border-[#F3D19C] bg-[#FFF8EB]'
+                                            : 'border-[#BBF7D0] bg-[#F0FDF4]'
+                                    }`}
+                                >
+                                    <div
+                                        className={`flex items-center gap-1.5 text-[11px] font-extrabold tracking-wider uppercase ${
+                                            isUnpaid ? 'text-[#B45309]' : 'text-[#15803D]'
+                                        }`}
+                                    >
+                                        <Wallet className="h-3.5 w-3.5" aria-hidden="true" />
+                                        <span>{isUnpaid ? 'Sisa Hutang Pelanggan' : 'Kasbon Sudah Lunas'}</span>
+                                    </div>
+                                    <div
+                                        className={`mt-1.5 text-[24px] font-extrabold tracking-tight tabular-nums ${
+                                            isUnpaid ? 'text-[#92400E]' : 'text-[#15803D]'
+                                        }`}
+                                    >
+                                        {isUnpaid ? formatRupiah(receipt.due_amount) : 'Lunas'}
+                                    </div>
+                                    <div className="mt-1 text-[12px] font-semibold text-[#5C4433]">
+                                        {receipt.customer_name}
+                                        {receipt.debt_due_date_label && isUnpaid
+                                            ? ` · Tempo ${receipt.debt_due_date_label}`
+                                            : receipt.debt_settled_at_label
+                                              ? ` · Dilunasi ${receipt.debt_settled_at_label}`
+                                              : ''}
+                                    </div>
+                                </div>
+                            ) : receipt.payment_method === 'cash' ? (
                                 <div
                                     className={`rounded-xl border p-4 ${
                                         isVoid
