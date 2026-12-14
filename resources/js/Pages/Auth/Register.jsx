@@ -1,4 +1,4 @@
-import { useEffect, useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { Head, Link, useForm, usePage } from '@inertiajs/react';
 import {
     ArrowLeft,
@@ -52,12 +52,107 @@ function evaluatePasswordStrength(password) {
     return { level: 2, label: 'Sedang', color: '#D97706', barBg: 'bg-[#F59E0B]', badgeBg: 'bg-[#FFFBEB] text-[#B45309] border border-[#FDE68A]', checks };
 }
 
+function PinOtpInput({ idPrefix, value, onChange, show, statusState = 'default' }) {
+    const inputsRef = useRef([]);
+    const digits = Array.from({ length: 6 }, (_, idx) => value[idx] || '');
+
+    const borderClass =
+        statusState === 'valid'
+            ? 'border-[#15803D] focus:border-[#15803D] focus:ring-[#15803D]/15'
+            : statusState === 'invalid'
+              ? 'border-[#DC2626] focus:border-[#DC2626] focus:ring-[#DC2626]/15'
+              : 'border-[#D9C8B6] focus:border-[#8B5A2B] focus:ring-[#8B5A2B]/15';
+
+    const updateAt = (index, digitChar) => {
+        const next = [...digits];
+        next[index] = digitChar;
+        onChange(next.join('').slice(0, 6));
+    };
+
+    const handleChange = (index, e) => {
+        const cleaned = e.target.value.replace(/\D/g, '');
+        if (!cleaned) {
+            updateAt(index, '');
+            return;
+        }
+
+        if (cleaned.length > 1) {
+            const next = [...digits];
+            for (let offset = 0; offset < cleaned.length && index + offset < 6; offset += 1) {
+                next[index + offset] = cleaned[offset];
+            }
+            onChange(next.join('').slice(0, 6));
+            const nextFocus = Math.min(5, index + cleaned.length);
+            inputsRef.current[nextFocus]?.focus();
+            return;
+        }
+
+        updateAt(index, cleaned);
+        if (index < 5) {
+            inputsRef.current[index + 1]?.focus();
+        }
+    };
+
+    const handleKeyDown = (index, e) => {
+        if (e.key === 'Backspace') {
+            if (digits[index]) {
+                updateAt(index, '');
+            } else if (index > 0) {
+                updateAt(index - 1, '');
+                inputsRef.current[index - 1]?.focus();
+            }
+            e.preventDefault();
+        } else if (e.key === 'ArrowLeft' && index > 0) {
+            inputsRef.current[index - 1]?.focus();
+        } else if (e.key === 'ArrowRight' && index < 5) {
+            inputsRef.current[index + 1]?.focus();
+        }
+    };
+
+    const handlePaste = (e) => {
+        e.preventDefault();
+        const pasted = (e.clipboardData.getData('text') || '').replace(/\D/g, '').slice(0, 6);
+        if (!pasted) {
+            return;
+        }
+        onChange(pasted);
+        const targetIdx = Math.min(5, Math.max(0, pasted.length - 1));
+        inputsRef.current[targetIdx]?.focus();
+    };
+
+    return (
+        <div className="grid grid-cols-6 gap-2">
+            {digits.map((digit, index) => (
+                <input
+                    key={`${idPrefix}-${index}`}
+                    id={index === 0 ? idPrefix : `${idPrefix}_${index}`}
+                    ref={(el) => {
+                        inputsRef.current[index] = el;
+                    }}
+                    type={show ? 'text' : 'password'}
+                    inputMode="numeric"
+                    autoComplete="one-time-code"
+                    maxLength={1}
+                    value={digit}
+                    onChange={(e) => handleChange(index, e)}
+                    onKeyDown={(e) => handleKeyDown(index, e)}
+                    onPaste={handlePaste}
+                    aria-label={`Digit ke-${index + 1}`}
+                    className={`h-[46px] w-full rounded-xl border bg-white text-center text-[18px] font-extrabold tabular-nums text-[#26170F] outline-none transition focus:ring-2 ${borderClass}`}
+                />
+            ))}
+        </div>
+    );
+}
+
 export default function Register({ initialLicenseType = 'offline_lifetime', licenses = [] }) {
     const { timezones } = usePage().props;
     const [step, setStep] = useState(1);
     const [stepError, setStepError] = useState('');
     const [showPassword, setShowPassword] = useState(false);
     const [showConfirmPassword, setShowConfirmPassword] = useState(false);
+    const [showPin, setShowPin] = useState(false);
+    const [showConfirmPin, setShowConfirmPin] = useState(false);
 
     const { data, setData, post, processing, errors } = useForm({
         owner_name: '',
@@ -534,70 +629,104 @@ export default function Register({ initialLicenseType = 'offline_lifetime', lice
                     );
                 })()}
 
-                {step === 3 && (
-                    <>
-                        <div className="flex items-start gap-2.5 rounded-xl border border-[#F3D19C] bg-[#FFF8EB] p-3.5 text-[12.5px] text-[#854D0E]">
-                            <Info className="mt-0.5 h-4 w-4 shrink-0 text-[#B45309]" aria-hidden="true" />
-                            <p className="leading-relaxed">
-                                <span className="font-extrabold">Pemberitahuan:</span> PIN 6 digit ini hanya digunakan saat
-                                membuka aplikasi Android sebagai kunci cepat harian. Di versi web, Anda cukup masuk memakai
-                                email dan password.
-                            </p>
-                        </div>
+                {step === 3 && (() => {
+                    const confirmStarted = data.pin_confirmation.length > 0;
+                    const confirmComplete = data.pin_confirmation.length === 6;
+                    const pinMatched = confirmComplete && data.pin === data.pin_confirmation;
+                    const confirmState = confirmStarted
+                        ? pinMatched
+                            ? 'valid'
+                            : confirmComplete
+                              ? 'invalid'
+                              : 'default'
+                        : 'default';
 
-                        <div>
-                            <label htmlFor="pin" className="mb-1 block text-[12.5px] font-bold text-[#3B2417]">
-                                PIN 6 Digit (Hanya Angka)
-                            </label>
-                            <input
-                                id="pin"
-                                type="password"
-                                inputMode="numeric"
-                                maxLength={6}
-                                value={data.pin}
-                                onChange={(e) => handlePinChange('pin', e.target.value)}
-                                placeholder="Masukkan 6 angka PIN"
-                                className="h-[48px] w-full rounded-xl border border-[#D9C8B6] bg-white px-4 text-center text-[20px] font-extrabold tracking-[0.5em] tabular-nums text-[#26170F] outline-none focus:border-[#8B5A2B] focus:ring-2 focus:ring-[#8B5A2B]/15"
-                            />
-                            {errors.pin && <p className="mt-1 text-[12px] font-semibold text-[#DC2626]">{errors.pin}</p>}
-                        </div>
+                    return (
+                        <>
+                            <div className="flex items-start gap-2 rounded-xl border border-[#F3D19C] bg-[#FFF8EB] px-3 py-2.5 text-[12px] text-[#854D0E]">
+                                <Info className="mt-0.5 h-3.5 w-3.5 shrink-0 text-[#B45309]" aria-hidden="true" />
+                                <p className="leading-snug">
+                                    <span className="font-extrabold">Info PIN:</span> PIN 6 digit dipakai sebagai kunci cepat harian di aplikasi Android. Di web, Anda cukup masuk memakai email & password.
+                                </p>
+                            </div>
 
-                        <div>
-                            <label htmlFor="pin_confirmation" className="mb-1 block text-[12.5px] font-bold text-[#3B2417]">
-                                Konfirmasi PIN 6 Digit
-                            </label>
-                            <input
-                                id="pin_confirmation"
-                                type="password"
-                                inputMode="numeric"
-                                maxLength={6}
-                                value={data.pin_confirmation}
-                                onChange={(e) => handlePinChange('pin_confirmation', e.target.value)}
-                                placeholder="Ketik ulang 6 angka PIN"
-                                className="h-[48px] w-full rounded-xl border border-[#D9C8B6] bg-white px-4 text-center text-[20px] font-extrabold tracking-[0.5em] tabular-nums text-[#26170F] outline-none focus:border-[#8B5A2B] focus:ring-2 focus:ring-[#8B5A2B]/15"
-                            />
-                        </div>
+                            <div>
+                                <div className="mb-1.5 flex items-center justify-between gap-2">
+                                    <label htmlFor="pin" className="text-[12.5px] font-bold text-[#3B2417]">
+                                        PIN 6 Digit <span className="font-semibold text-[#8A725E]">({data.pin.length}/6)</span>
+                                    </label>
+                                    <button
+                                        type="button"
+                                        onClick={() => setShowPin((prev) => !prev)}
+                                        className="compact-control inline-flex items-center gap-1 rounded-lg px-2 py-0.5 text-[11.5px] font-bold text-[#7C6350] hover:bg-[#FAF3EB] hover:text-[#3B2417]"
+                                    >
+                                        {showPin ? <EyeOff className="h-3.5 w-3.5" /> : <Eye className="h-3.5 w-3.5" />}
+                                        <span>{showPin ? 'Sembunyikan' : 'Lihat'}</span>
+                                    </button>
+                                </div>
+                                <PinOtpInput
+                                    idPrefix="pin"
+                                    value={data.pin}
+                                    onChange={(val) => setData('pin', val)}
+                                    show={showPin}
+                                />
+                                {errors.pin && <p className="mt-1 text-[12px] font-semibold text-[#DC2626]">{errors.pin}</p>}
+                            </div>
 
-                        <div className="flex gap-2.5 pt-2">
-                            <button
-                                type="button"
-                                onClick={() => setStep(2)}
-                                className="flex h-[48px] items-center justify-center gap-1.5 rounded-xl border border-[#DFCBB6] bg-[#F6EFE7] px-4 text-[13.5px] font-bold text-[#4A3222] hover:bg-[#EFE4D6]"
-                            >
-                                <ArrowLeft className="h-4 w-4" aria-hidden="true" />
-                                <span>Kembali</span>
-                            </button>
-                            <button
-                                type="submit"
-                                disabled={processing}
-                                className="flex h-[48px] flex-1 items-center justify-center gap-2 rounded-xl bg-gradient-to-b from-[#986333] to-[#7D4F25] text-[14px] font-extrabold text-white shadow-sm hover:from-[#8B5A2B] hover:to-[#6F451E] disabled:opacity-60"
-                            >
-                                <Check className="h-4 w-4" aria-hidden="true" />
-                                <span>{processing ? 'Mendaftarkan...' : 'Selesai & Buat Akun'}</span>
-                            </button>
-                        </div>
-                    </>
-                )}
+                            <div>
+                                <div className="mb-1.5 flex items-center justify-between gap-2">
+                                    <label htmlFor="pin_confirmation" className="text-[12.5px] font-bold text-[#3B2417]">
+                                        Konfirmasi PIN 6 Digit
+                                    </label>
+                                    <button
+                                        type="button"
+                                        onClick={() => setShowConfirmPin((prev) => !prev)}
+                                        className="compact-control inline-flex items-center gap-1 rounded-lg px-2 py-0.5 text-[11.5px] font-bold text-[#7C6350] hover:bg-[#FAF3EB] hover:text-[#3B2417]"
+                                    >
+                                        {showConfirmPin ? <EyeOff className="h-3.5 w-3.5" /> : <Eye className="h-3.5 w-3.5" />}
+                                        <span>{showConfirmPin ? 'Sembunyikan' : 'Lihat'}</span>
+                                    </button>
+                                </div>
+                                <PinOtpInput
+                                    idPrefix="pin_confirmation"
+                                    value={data.pin_confirmation}
+                                    onChange={(val) => setData('pin_confirmation', val)}
+                                    show={showConfirmPin}
+                                    statusState={confirmState}
+                                />
+                                {confirmComplete && (
+                                    <p className={`mt-1.5 flex items-center gap-1 text-[11.5px] font-bold ${pinMatched ? 'text-[#15803D]' : 'text-[#DC2626]'}`}>
+                                        {pinMatched ? (
+                                            <CheckCircle2 className="h-3.5 w-3.5 shrink-0" aria-hidden="true" />
+                                        ) : (
+                                            <ShieldAlert className="h-3.5 w-3.5 shrink-0" aria-hidden="true" />
+                                        )}
+                                        <span>{pinMatched ? 'PIN sudah cocok.' : 'Konfirmasi PIN belum sama.'}</span>
+                                    </p>
+                                )}
+                            </div>
+
+                            <div className="flex gap-2.5 pt-1">
+                                <button
+                                    type="button"
+                                    onClick={() => setStep(2)}
+                                    className="flex h-[46px] items-center justify-center gap-1.5 rounded-xl border border-[#DFCBB6] bg-[#F6EFE7] px-4 text-[13.5px] font-bold text-[#4A3222] hover:bg-[#EFE4D6]"
+                                >
+                                    <ArrowLeft className="h-4 w-4" aria-hidden="true" />
+                                    <span>Kembali</span>
+                                </button>
+                                <button
+                                    type="submit"
+                                    disabled={processing}
+                                    className="flex h-[46px] flex-1 items-center justify-center gap-2 rounded-xl bg-gradient-to-b from-[#986333] to-[#7D4F25] text-[14px] font-extrabold text-white shadow-sm hover:from-[#8B5A2B] hover:to-[#6F451E] disabled:opacity-60"
+                                >
+                                    <Check className="h-4 w-4" aria-hidden="true" />
+                                    <span>{processing ? 'Mendaftarkan...' : 'Selesai & Buat Akun'}</span>
+                                </button>
+                            </div>
+                        </>
+                    );
+                })()}
             </form>
         </AuthSplitLayout>
     );
