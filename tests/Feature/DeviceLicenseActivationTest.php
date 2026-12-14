@@ -177,8 +177,12 @@ class DeviceLicenseActivationTest extends TestCase
         $owner = User::query()->where('email', 'bagus@outletbaru.id')->firstOrFail();
         $outlet = $owner->outlet;
 
-        // Owner mengirim permintaan aktivasi internal -> diarahkan ke halaman verifikasi terpisah
+        // Owner mengirim permintaan aktivasi internal beserta metode & bukti transfer -> diarahkan ke halaman verifikasi terpisah
+        \Illuminate\Support\Facades\Storage::fake('public');
+
         $this->actingAs($owner)->post('/aktivasi-lisensi/kirim-permintaan', [
+            'payment_channel' => 'seabank',
+            'proof_image' => \Illuminate\Http\UploadedFile::fake()->image('bukti.jpg', 600, 800),
             'note' => 'Sudah transfer via DANA',
         ])->assertRedirect(route('license.activation.verify-page'));
 
@@ -186,6 +190,9 @@ class DeviceLicenseActivationTest extends TestCase
 
         $outlet->refresh();
         $this->assertNotNull($outlet->activation_requested_at);
+        $this->assertSame('seabank', $outlet->activation_payment_channel);
+        $this->assertNotNull($outlet->activation_proof_path);
+        \Illuminate\Support\Facades\Storage::disk('public')->assertExists($outlet->activation_proof_path);
         $this->assertSame('Sudah transfer via DANA', $outlet->activation_request_note);
 
         // Non-admin dilarang masuk panel admin

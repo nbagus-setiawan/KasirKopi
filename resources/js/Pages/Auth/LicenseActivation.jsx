@@ -1,15 +1,19 @@
-import { useEffect, useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { Head, Link, router, useForm, usePage } from '@inertiajs/react';
 import {
     ArrowRight,
     Clock,
     Copy,
     CreditCard,
+    Image as ImageIcon,
     LogOut,
     Send,
     Smartphone,
     Store,
+    UploadCloud,
     User,
+    X,
+    ZoomIn,
 } from 'lucide-react';
 import BrandLogo from '../../Components/BrandLogo';
 import { getOrCreateDeviceId } from '../../utils/deviceId';
@@ -18,11 +22,23 @@ import { kasirToast } from '../../utils/swal';
 
 export default function LicenseActivation({ outletInfo, licenseInfo, paymentChannels = [] }) {
     const { flash } = usePage().props;
+    const fileInputRef = useRef(null);
     const [deviceId, setDeviceId] = useState(outletInfo?.licensed_device_id || '');
+    const [localPreviewUrl, setLocalPreviewUrl] = useState(outletInfo?.activation_proof_url || '');
+    const [localFileName, setLocalFileName] = useState('');
+    const [zoomOpen, setZoomOpen] = useState(false);
+
+    const defaultChannel =
+        outletInfo?.activation_payment_channel || (paymentChannels[0]?.key ?? 'dana');
 
     const requestForm = useForm({
+        payment_channel: defaultChannel,
+        proof_image: null,
         note: outletInfo?.activation_request_note || '',
     });
+
+    const selectedChannel =
+        paymentChannels.find((ch) => ch.key === requestForm.data.payment_channel) || paymentChannels[0] || null;
 
     useEffect(() => {
         setDeviceId(outletInfo?.licensed_device_id || getOrCreateDeviceId());
@@ -38,6 +54,14 @@ export default function LicenseActivation({ outletInfo, licenseInfo, paymentChan
         }
     }, [flash]);
 
+    useEffect(() => {
+        return () => {
+            if (localPreviewUrl && localPreviewUrl.startsWith('blob:')) {
+                URL.revokeObjectURL(localPreviewUrl);
+            }
+        };
+    }, [localPreviewUrl]);
+
     const handleCopy = (text, label) => {
         if (navigator.clipboard && text) {
             navigator.clipboard.writeText(text);
@@ -49,14 +73,31 @@ export default function LicenseActivation({ outletInfo, licenseInfo, paymentChan
         }
     };
 
+    const handleFileChange = (e) => {
+        const file = e.target.files?.[0];
+        if (!file) {
+            return;
+        }
+        if (localPreviewUrl && localPreviewUrl.startsWith('blob:')) {
+            URL.revokeObjectURL(localPreviewUrl);
+        }
+        setLocalPreviewUrl(URL.createObjectURL(file));
+        setLocalFileName(file.name);
+        requestForm.setData('proof_image', file);
+    };
+
     const handleSendRequest = (e) => {
         e.preventDefault();
-        requestForm.post('/aktivasi-lisensi/kirim-permintaan');
+        requestForm.post('/aktivasi-lisensi/kirim-permintaan', {
+            forceFormData: true,
+        });
     };
 
     const handleLogout = () => {
         router.post('/keluar');
     };
+
+    const hasProof = Boolean(localPreviewUrl);
 
     return (
         <div className="relative flex min-h-dvh w-full items-center justify-center overflow-x-clip bg-gradient-to-br from-[#C89666] to-[#B07D4F] px-4 py-6 sm:px-6 lg:py-8">
@@ -98,7 +139,7 @@ export default function LicenseActivation({ outletInfo, licenseInfo, paymentChan
                         Aktivasi Lisensi Outlet
                     </h1>
                     <p className="mt-1 text-[13px] text-[#7C6350]">
-                        Periksa data outlet, ID Perangkat, dan lakukan pembayaran, lalu tekan tombol Kirim.
+                        Periksa data outlet, pilih metode pembayaran, lalu unggah bukti transfer sebelum menekan Kirim.
                     </p>
 
                     {/* Ringkasan Identitas */}
@@ -158,37 +199,109 @@ export default function LicenseActivation({ outletInfo, licenseInfo, paymentChan
                         </div>
                     </div>
 
-                    {/* Rekening Pembayaran Resmi */}
-                    <div className="mt-4 rounded-xl border border-[#EADBC9] bg-[#FFFDF9] p-3.5">
-                        <div className="mb-2 flex items-center gap-1.5 text-[12px] font-extrabold text-[#3B2417]">
-                            <CreditCard className="h-3.5 w-3.5 text-[#8B5A2B]" aria-hidden="true" />
-                            <span>Rekening Pembayaran Resmi</span>
-                        </div>
-                        <div className="space-y-1.5">
-                            {paymentChannels.map((ch) => (
-                                <div
-                                    key={ch.key}
-                                    className="flex flex-wrap items-center justify-between gap-2 rounded-lg border border-[#F2E8DD] bg-white px-3 py-2 text-[12px]"
-                                >
+                    {/* Form Metode Pembayaran + Bukti Transfer + Kirim */}
+                    <form onSubmit={handleSendRequest} className="mt-4 space-y-3">
+                        {/* Dropdown Metode Pembayaran */}
+                        <div>
+                            <label htmlFor="payment_channel" className="mb-1 flex items-center gap-1.5 text-[12px] font-bold text-[#3B2417]">
+                                <CreditCard className="h-3.5 w-3.5 text-[#8B5A2B]" aria-hidden="true" />
+                                <span>Metode Pembayaran</span>
+                            </label>
+                            <select
+                                id="payment_channel"
+                                value={requestForm.data.payment_channel}
+                                onChange={(e) => requestForm.setData('payment_channel', e.target.value)}
+                                className="h-[42px] w-full rounded-xl border border-[#D9C8B6] bg-white px-3 text-[13.5px] font-semibold text-[#26170F] outline-none focus:border-[#8B5A2B] focus:ring-2 focus:ring-[#8B5A2B]/15"
+                            >
+                                {paymentChannels.map((ch) => (
+                                    <option key={ch.key} value={ch.key}>
+                                        {ch.label} ({ch.type}) — {ch.account_name}
+                                    </option>
+                                ))}
+                            </select>
+                            {requestForm.errors.payment_channel && (
+                                <p className="mt-1 text-[11.5px] font-semibold text-[#DC2626]">
+                                    {requestForm.errors.payment_channel}
+                                </p>
+                            )}
+
+                            {/* Detail Rekening Terpilih */}
+                            {selectedChannel && (
+                                <div className="mt-2 flex flex-wrap items-center justify-between gap-2 rounded-xl border border-[#EADBC9] bg-[#FCF9F5] px-3.5 py-2.5 text-[12.5px]">
                                     <div>
-                                        <span className="font-extrabold text-[#26170F]">{ch.label}</span>
-                                        <span className="ml-2 text-[#7C6350]">{ch.account_name}</span>
+                                        <span className="font-extrabold text-[#26170F]">{selectedChannel.label}</span>
+                                        <span className="ml-2 text-[#7C6350]">a.n. {selectedChannel.account_name}</span>
                                     </div>
                                     <button
                                         type="button"
-                                        onClick={() => handleCopy(ch.number, `Nomor ${ch.label}`)}
-                                        className="compact-control inline-flex items-center gap-1.5 font-mono font-bold text-[#8B5A2B] tabular-nums hover:underline"
+                                        onClick={() => handleCopy(selectedChannel.number, `Nomor ${selectedChannel.label}`)}
+                                        className="compact-control inline-flex items-center gap-1.5 rounded-lg border border-[#D9C8B6] bg-white px-2.5 py-1 font-mono text-[12.5px] font-extrabold text-[#8B5A2B] tabular-nums hover:border-[#8B5A2B]"
                                     >
-                                        <span>{ch.number}</span>
+                                        <span>{selectedChannel.number}</span>
                                         <Copy className="h-3 w-3" aria-hidden="true" />
                                     </button>
                                 </div>
-                            ))}
+                            )}
                         </div>
-                    </div>
 
-                    {/* Form Kirim Permintaan */}
-                    <form onSubmit={handleSendRequest} className="mt-4 space-y-3">
+                        {/* Upload Bukti Transfer (Ringkas, Klik untuk Zoom) */}
+                        <div>
+                            <label className="mb-1 block text-[12px] font-bold text-[#3B2417]">
+                                Bukti Transfer (JPG / PNG / WebP, Maks. 2 MB)
+                            </label>
+                            <input
+                                ref={fileInputRef}
+                                id="proof_image"
+                                type="file"
+                                accept="image/jpeg,image/png,image/webp"
+                                onChange={handleFileChange}
+                                className="hidden"
+                            />
+
+                            {!hasProof ? (
+                                <button
+                                    type="button"
+                                    onClick={() => fileInputRef.current?.click()}
+                                    className="flex h-[48px] w-full items-center justify-center gap-2 rounded-xl border border-dashed border-[#C7B099] bg-[#FCF9F5] px-3 text-[13px] font-bold text-[#5C3D24] transition hover:border-[#8B5A2B] hover:bg-[#FAF1E6]"
+                                >
+                                    <UploadCloud className="h-4 w-4 text-[#8B5A2B]" aria-hidden="true" />
+                                    <span>Pilih Foto Bukti Transfer</span>
+                                </button>
+                            ) : (
+                                <div className="flex items-center justify-between gap-2 rounded-xl border border-[#BBF7D0] bg-[#ECFDF5] px-3 py-2">
+                                    <div className="flex min-w-0 items-center gap-2">
+                                        <ImageIcon className="h-4 w-4 shrink-0 text-[#15803D]" aria-hidden="true" />
+                                        <span className="truncate text-[12.5px] font-bold text-[#166534]">
+                                            {localFileName || 'Bukti transfer terunggah'}
+                                        </span>
+                                    </div>
+                                    <div className="flex shrink-0 items-center gap-1.5">
+                                        <button
+                                            type="button"
+                                            onClick={() => setZoomOpen(true)}
+                                            className="compact-control inline-flex h-[32px] items-center gap-1 rounded-lg border border-[#86EFAC] bg-white px-2.5 text-[11.5px] font-bold text-[#15803D] hover:bg-[#F0FDF4]"
+                                        >
+                                            <ZoomIn className="h-3.5 w-3.5" aria-hidden="true" />
+                                            <span>Lihat</span>
+                                        </button>
+                                        <button
+                                            type="button"
+                                            onClick={() => fileInputRef.current?.click()}
+                                            className="compact-control inline-flex h-[32px] items-center rounded-lg border border-[#D9C8B6] bg-white px-2.5 text-[11.5px] font-bold text-[#4A3222] hover:border-[#8B5A2B]"
+                                        >
+                                            Ganti
+                                        </button>
+                                    </div>
+                                </div>
+                            )}
+
+                            {requestForm.errors.proof_image && (
+                                <p className="mt-1 text-[11.5px] font-semibold text-[#DC2626]">
+                                    {requestForm.errors.proof_image}
+                                </p>
+                            )}
+                        </div>
+
                         <div>
                             <label htmlFor="request_note" className="mb-1 block text-[12px] font-bold text-[#3B2417]">
                                 Catatan Pembayaran (Opsional)
@@ -198,10 +311,11 @@ export default function LicenseActivation({ outletInfo, licenseInfo, paymentChan
                                 type="text"
                                 value={requestForm.data.note}
                                 onChange={(e) => requestForm.setData('note', e.target.value)}
-                                placeholder="Contoh: Sudah transfer via SeaBank a.n. Andi"
+                                placeholder="Contoh: Transfer a.n. Andi Pratama"
                                 className="h-[42px] w-full rounded-xl border border-[#D9C8B6] bg-white px-3 text-[13px] text-[#26170F] outline-none focus:border-[#8B5A2B] focus:ring-2 focus:ring-[#8B5A2B]/15"
                             />
                         </div>
+
                         <button
                             type="submit"
                             disabled={requestForm.processing}
@@ -223,6 +337,39 @@ export default function LicenseActivation({ outletInfo, licenseInfo, paymentChan
                     </div>
                 </div>
             </div>
+
+            {/* Modal Zoom Bukti Transfer */}
+            {zoomOpen && localPreviewUrl && (
+                <div
+                    role="dialog"
+                    aria-modal="true"
+                    aria-label="Pratinjau Bukti Transfer"
+                    onClick={() => setZoomOpen(false)}
+                    className="fixed inset-0 z-50 flex items-center justify-center bg-black/75 p-4"
+                >
+                    <div
+                        onClick={(e) => e.stopPropagation()}
+                        className="relative max-h-[90vh] w-full max-w-[540px] overflow-hidden rounded-2xl bg-white p-3 shadow-2xl"
+                    >
+                        <div className="mb-2 flex items-center justify-between px-1">
+                            <span className="text-[13px] font-extrabold text-[#26170F]">Bukti Transfer</span>
+                            <button
+                                type="button"
+                                onClick={() => setZoomOpen(false)}
+                                aria-label="Tutup pratinjau"
+                                className="compact-control flex h-8 w-8 items-center justify-center rounded-lg text-[#5C3D24] hover:bg-[#FAF3EB]"
+                            >
+                                <X className="h-4 w-4" />
+                            </button>
+                        </div>
+                        <img
+                            src={localPreviewUrl}
+                            alt="Pratinjau bukti transfer"
+                            className="max-h-[75vh] w-full rounded-xl bg-[#FAF6F1] object-contain"
+                        />
+                    </div>
+                </div>
+            )}
         </div>
     );
 }

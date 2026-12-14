@@ -43,6 +43,8 @@ class Outlet extends Model
         'activated_at',
         'activation_requested_at',
         'activation_request_note',
+        'activation_payment_channel',
+        'activation_proof_path',
         'license_expires_at',
         'max_cashiers',
     ];

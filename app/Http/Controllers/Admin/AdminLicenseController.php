@@ -9,6 +9,7 @@ use App\Services\LicenseActivationService;
 use App\Support\OutletTime;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
+use Illuminate\Support\Facades\Storage;
 use Inertia\Inertia;
 use Inertia\Response;
 
@@ -21,6 +22,7 @@ class AdminLicenseController extends Controller
     public function index(Request $request): Response
     {
         $licensesConfig = config('kasirkopi.licenses', []);
+        $channelsConfig = config('kasirkopi.payment_channels', []);
 
         $outlets = Outlet::query()
             ->with(['users' => fn ($query) => $query->where('role', User::ROLE_OWNER)])
@@ -28,9 +30,12 @@ class AdminLicenseController extends Controller
             ->orderByDesc('activation_requested_at')
             ->orderByDesc('created_at')
             ->get()
-            ->map(function (Outlet $outlet) use ($licensesConfig): array {
+            ->map(function (Outlet $outlet) use ($licensesConfig, $channelsConfig): array {
                 $owner = $outlet->users->first();
                 $licenseInfo = $licensesConfig[$outlet->license_type] ?? null;
+                $channelInfo = $outlet->activation_payment_channel
+                    ? ($channelsConfig[$outlet->activation_payment_channel] ?? null)
+                    : null;
 
                 return [
                     'id' => $outlet->id,
@@ -46,6 +51,10 @@ class AdminLicenseController extends Controller
                         ? OutletTime::toOutlet($outlet->activation_requested_at, $outlet->timezone)->translatedFormat('d M Y, H:i')
                         : null,
                     'request_note' => $outlet->activation_request_note,
+                    'payment_channel_label' => $channelInfo['label'] ?? null,
+                    'proof_url' => $outlet->activation_proof_path
+                        ? Storage::url($outlet->activation_proof_path)
+                        : null,
                     'activated_at_label' => $outlet->activated_at
                         ? OutletTime::toOutlet($outlet->activated_at, $outlet->timezone)->translatedFormat('d M Y, H:i')
                         : null,

@@ -7,6 +7,8 @@ use App\Services\LicenseActivationService;
 use App\Support\OutletTime;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
+use Illuminate\Support\Facades\Storage;
+use Illuminate\Validation\Rule;
 use Inertia\Inertia;
 use Inertia\Response;
 
@@ -87,12 +89,34 @@ class LicenseActivationController extends Controller
             return redirect()->route('login');
         }
 
+        $allowedChannels = array_keys(config('kasirkopi.payment_channels', []));
+        $proofRule = $outlet->activation_proof_path ? 'nullable' : 'required';
+
         $validated = $request->validate([
+            'payment_channel' => ['required', Rule::in($allowedChannels)],
+            'proof_image' => [$proofRule, 'image', 'mimes:jpg,jpeg,png,webp', 'max:2048'],
             'note' => ['nullable', 'string', 'max:255'],
+        ], [
+            'payment_channel.required' => 'Pilih metode pembayaran terlebih dahulu.',
+            'payment_channel.in' => 'Pilih metode pembayaran yang tersedia.',
+            'proof_image.required' => 'Unggah foto bukti transfer terlebih dahulu.',
+            'proof_image.image' => 'Bukti transfer harus berupa gambar (JPG, PNG, atau WebP).',
+            'proof_image.mimes' => 'Format gambar bukti transfer harus JPG, PNG, atau WebP.',
+            'proof_image.max' => 'Ukuran gambar bukti transfer maksimal 2 MB.',
         ]);
+
+        $proofPath = $outlet->activation_proof_path;
+        if ($request->hasFile('proof_image')) {
+            if ($proofPath && Storage::disk('public')->exists($proofPath)) {
+                Storage::disk('public')->delete($proofPath);
+            }
+            $proofPath = $request->file('proof_image')->store('license-proofs', 'public');
+        }
 
         $outlet->update([
             'activation_requested_at' => now('UTC'),
+            'activation_payment_channel' => $validated['payment_channel'],
+            'activation_proof_path' => $proofPath,
             'activation_request_note' => isset($validated['note']) && trim($validated['note']) !== ''
                 ? trim($validated['note'])
                 : null,
@@ -119,6 +143,10 @@ class LicenseActivationController extends Controller
                 ? OutletTime::toOutlet($outlet->activation_requested_at, $outlet->timezone)->translatedFormat('d M Y, H:i')
                 : null,
             'activation_request_note' => $outlet->activation_request_note,
+            'activation_payment_channel' => $outlet->activation_payment_channel,
+            'activation_proof_url' => $outlet->activation_proof_path
+                ? Storage::url($outlet->activation_proof_path)
+                : null,
             'license_expires_at_label' => $outlet->license_expires_at
                 ? OutletTime::toOutlet($outlet->license_expires_at, $outlet->timezone)->translatedFormat('d M Y')
                 : null,

@@ -1,11 +1,24 @@
-import { useEffect } from 'react';
+import { useEffect, useState } from 'react';
 import { Head, router, usePage } from '@inertiajs/react';
-import { CheckCircle2, Clock, Copy, KeyRound, Link2, LogOut, ShieldCheck, Smartphone, Store } from 'lucide-react';
+import {
+    CheckCircle2,
+    Clock,
+    Copy,
+    KeyRound,
+    Link2,
+    LogOut,
+    ShieldCheck,
+    Smartphone,
+    Store,
+    X,
+    ZoomIn,
+} from 'lucide-react';
 import BrandLogo from '../../../Components/BrandLogo';
 import { kasirToast } from '../../../utils/swal';
 
 export default function AdminLicensesIndex({ outlets = [], issuedActivation = null }) {
     const { flash } = usePage().props;
+    const [zoomProof, setZoomProof] = useState(null);
 
     useEffect(() => {
         if (flash?.success) {
@@ -164,6 +177,11 @@ export default function AdminLicensesIndex({ outlets = [], issuedActivation = nu
                                         <span>
                                             Lisensi: <strong className="text-[#8B5A2B]">{item.license_label}</strong>
                                         </span>
+                                        {item.payment_channel_label && (
+                                            <span>
+                                                Metode: <strong className="text-[#26170F]">{item.payment_channel_label}</strong>
+                                            </span>
+                                        )}
                                     </div>
 
                                     {item.request_note && (
@@ -173,7 +191,17 @@ export default function AdminLicensesIndex({ outlets = [], issuedActivation = nu
                                     )}
                                 </div>
 
-                                <div className="flex shrink-0 items-center gap-2">
+                                <div className="flex shrink-0 flex-wrap items-center gap-2">
+                                    {item.proof_url && (
+                                        <button
+                                            type="button"
+                                            onClick={() => setZoomProof(item)}
+                                            className="inline-flex h-[42px] items-center justify-center gap-1.5 rounded-xl border border-[#D9C8B6] bg-[#FCF9F5] px-3.5 text-[12.5px] font-bold text-[#4A3222] hover:border-[#8B5A2B]"
+                                        >
+                                            <ZoomIn className="h-4 w-4 text-[#8B5A2B]" aria-hidden="true" />
+                                            <span>Lihat Bukti</span>
+                                        </button>
+                                    )}
                                     {!isActive && (
                                         <button
                                             type="button"
@@ -196,6 +224,46 @@ export default function AdminLicensesIndex({ outlets = [], issuedActivation = nu
                     )}
                 </div>
             </div>
+
+            {/* Modal Zoom Bukti Transfer */}
+            {zoomProof && (
+                <div
+                    role="dialog"
+                    aria-modal="true"
+                    aria-label="Bukti Transfer"
+                    onClick={() => setZoomProof(null)}
+                    className="fixed inset-0 z-50 flex items-center justify-center bg-black/75 p-4"
+                >
+                    <div
+                        onClick={(e) => e.stopPropagation()}
+                        className="relative max-h-[90vh] w-full max-w-[560px] overflow-hidden rounded-2xl bg-white p-3.5 shadow-2xl"
+                    >
+                        <div className="mb-2 flex items-center justify-between px-1">
+                            <div>
+                                <div className="text-[13.5px] font-extrabold text-[#26170F]">
+                                    Bukti Transfer — {zoomProof.outlet_name}
+                                </div>
+                                <div className="text-[11.5px] text-[#7C6350]">
+                                    {zoomProof.owner_name} · {zoomProof.payment_channel_label || '-'}
+                                </div>
+                            </div>
+                            <button
+                                type="button"
+                                onClick={() => setZoomProof(null)}
+                                aria-label="Tutup pratinjau"
+                                className="compact-control flex h-8 w-8 items-center justify-center rounded-lg text-[#5C3D24] hover:bg-[#FAF3EB]"
+                            >
+                                <X className="h-4 w-4" />
+                            </button>
+                        </div>
+                        <img
+                            src={zoomProof.proof_url}
+                            alt={`Bukti transfer ${zoomProof.outlet_name}`}
+                            className="max-h-[75vh] w-full rounded-xl bg-[#FAF6F1] object-contain"
+                        />
+                    </div>
+                </div>
+            )}
         </div>
     );
 }
