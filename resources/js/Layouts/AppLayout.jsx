@@ -282,9 +282,11 @@ export default function AppLayout({
                     {
                         key: 'chat-admin',
                         label: 'Chat dengan Admin',
+                        href: '/chat-admin',
                         featureName: 'Chat Langsung dengan Admin',
                         requiredPlan: 'starter',
-                        built: false,
+                        built: true,
+                        enforcePlanLock: true,
                     },
                 ],
             },

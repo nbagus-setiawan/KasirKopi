@@ -1,5 +1,6 @@
 <?php
 
+use App\Http\Controllers\AdminChatController;
 use App\Http\Controllers\AdvancedReportController;
 use App\Http\Controllers\Auth\LoginController;
 use App\Http\Controllers\Auth\PasswordResetController;
@@ -98,7 +99,7 @@ Route::middleware('auth')->group(function () {
         Route::post('/riwayat/{transaction}/void', [TransactionHistoryController::class, 'void'])->name('transactions.void');
         Route::get('/laporan', [ReportController::class, 'daily'])->name('reports.index');
 
-        // Fitur Paket Starter & Bisnis: Ekspor Data & Impor Menu
+        // Fitur Paket Starter & Bisnis: Ekspor Data, Impor Menu, & Chat Admin
         Route::middleware('plan:starter')->group(function () {
             Route::get('/ekspor', [ExportController::class, 'index'])->name('exports.index');
             Route::get('/ekspor/unduh', [ExportController::class, 'download'])->name('exports.download');
@@ -107,6 +108,12 @@ Route::middleware('auth')->group(function () {
             Route::get('/menu/impor/template/{format}', [MenuImportController::class, 'downloadTemplate'])->name('menus.import.template');
             Route::post('/menu/impor/pratinjau', [MenuImportController::class, 'preview'])->name('menus.import.preview');
             Route::post('/menu/impor/simpan', [MenuImportController::class, 'store'])->name('menus.import.store');
+
+            Route::get('/chat-admin', [AdminChatController::class, 'index'])->name('chat.index');
+            Route::post('/chat-admin', [AdminChatController::class, 'storeThread'])->name('chat.threads.store');
+            Route::get('/chat-admin/{thread}/pesan', [AdminChatController::class, 'messages'])->name('chat.messages.index');
+            Route::post('/chat-admin/{thread}/pesan', [AdminChatController::class, 'sendMessage'])->name('chat.messages.store');
+            Route::patch('/chat-admin/{thread}/status', [AdminChatController::class, 'updateStatus'])->name('chat.threads.status');
         });
 
         // Fitur Paket Bisnis Khusus Owner: Member/Poin, Harga Modal (HPP), Laporan Lengkap/Profit, Voucher & Promo
