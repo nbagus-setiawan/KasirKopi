@@ -209,6 +209,13 @@ class DeviceLicenseActivationTest extends TestCase
             'is_active' => true,
         ]);
 
+        $this->post('/keluar');
+
+        $this->post('/masuk', [
+            'email' => 'admin@kasirkopi.id',
+            'password' => 'admin12345',
+        ])->assertRedirect(route('admin.licenses.index'));
+
         $this->actingAs($admin)->get('/admin/lisensi')->assertOk();
         $res = $this->actingAs($admin)->post("/admin/lisensi/{$outlet->id}/terbitkan");
         $res->assertRedirect();

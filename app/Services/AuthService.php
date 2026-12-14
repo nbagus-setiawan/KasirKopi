@@ -34,10 +34,6 @@ class AuthService
             return ['status' => 'invalid_user'];
         }
 
-        if ($user->isAdmin()) {
-            return ['status' => 'invalid_user'];
-        }
-
         if (! $user->is_active) {
             return ['status' => 'inactive'];
         }
