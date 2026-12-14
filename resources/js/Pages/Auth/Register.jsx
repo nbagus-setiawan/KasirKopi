@@ -1,6 +1,20 @@
 import { useEffect, useState } from 'react';
 import { Head, Link, useForm, usePage } from '@inertiajs/react';
-import { ArrowLeft, ArrowRight, Check, Copy, Eye, EyeOff, Info, Smartphone } from 'lucide-react';
+import {
+    ArrowLeft,
+    ArrowRight,
+    Check,
+    CheckCircle2,
+    Circle,
+    Copy,
+    Eye,
+    EyeOff,
+    Info,
+    Shield,
+    ShieldAlert,
+    ShieldCheck,
+    Smartphone,
+} from 'lucide-react';
 import BrandLogo from '../../Components/BrandLogo';
 import AuthSplitLayout from '../../Layouts/AuthSplitLayout';
 import { getOrCreateDeviceId } from '../../utils/deviceId';
@@ -13,11 +27,37 @@ const STEPS = [
     { number: 3, label: 'PIN 6 Digit' },
 ];
 
+function evaluatePasswordStrength(password) {
+    const checks = {
+        minLength: password.length >= 8,
+        mixedCase: /[a-z]/.test(password) && /[A-Z]/.test(password),
+        hasNumber: /[0-9]/.test(password),
+        hasSymbol: /[^A-Za-z0-9]/.test(password),
+    };
+
+    const passedCount = Object.values(checks).filter(Boolean).length;
+
+    if (!password) {
+        return { level: 0, label: 'Belum diisi', color: '#8A725E', barBg: 'bg-[#E6D8C8]', badgeBg: 'bg-[#FAF6F1] text-[#8A725E]', checks };
+    }
+
+    if (!checks.minLength || passedCount <= 1) {
+        return { level: 1, label: 'Rentan', color: '#DC2626', barBg: 'bg-[#DC2626]', badgeBg: 'bg-[#FEF2F2] text-[#DC2626] border border-[#FECACA]', checks };
+    }
+
+    if (passedCount === 4 || (password.length >= 12 && passedCount >= 3)) {
+        return { level: 3, label: 'Aman', color: '#15803D', barBg: 'bg-[#15803D]', badgeBg: 'bg-[#ECFDF5] text-[#15803D] border border-[#BBF7D0]', checks };
+    }
+
+    return { level: 2, label: 'Sedang', color: '#D97706', barBg: 'bg-[#F59E0B]', badgeBg: 'bg-[#FFFBEB] text-[#B45309] border border-[#FDE68A]', checks };
+}
+
 export default function Register({ initialLicenseType = 'offline_lifetime', licenses = [] }) {
     const { timezones } = usePage().props;
     const [step, setStep] = useState(1);
     const [stepError, setStepError] = useState('');
     const [showPassword, setShowPassword] = useState(false);
+    const [showConfirmPassword, setShowConfirmPassword] = useState(false);
 
     const { data, setData, post, processing, errors } = useForm({
         owner_name: '',
@@ -349,69 +389,150 @@ export default function Register({ initialLicenseType = 'offline_lifetime', lice
                     </>
                 )}
 
-                {step === 2 && (
-                    <>
-                        <div>
-                            <label htmlFor="reg_password" className="mb-1 block text-[12.5px] font-bold text-[#3B2417]">
-                                Buat Password (Minimal 8 Karakter)
-                            </label>
-                            <div className="relative">
-                                <input
-                                    id="reg_password"
-                                    type={showPassword ? 'text' : 'password'}
-                                    autoComplete="new-password"
-                                    value={data.password}
-                                    onChange={(e) => setData('password', e.target.value)}
-                                    placeholder="Minimal 8 karakter"
-                                    className="h-[46px] w-full rounded-xl border border-[#D9C8B6] bg-white pr-12 pl-3.5 text-[14px] text-[#26170F] outline-none focus:border-[#8B5A2B] focus:ring-2 focus:ring-[#8B5A2B]/15"
-                                />
+                {step === 2 && (() => {
+                    const strength = evaluatePasswordStrength(data.password);
+                    const hasConfirm = data.password_confirmation.length > 0;
+                    const isMatched = hasConfirm && data.password === data.password_confirmation;
+                    const criteriaItems = [
+                        { key: 'minLength', label: 'Minimal 8 karakter', met: strength.checks.minLength },
+                        { key: 'mixedCase', label: 'Huruf besar & kecil', met: strength.checks.mixedCase },
+                        { key: 'hasNumber', label: 'Angka (0-9)', met: strength.checks.hasNumber },
+                        { key: 'hasSymbol', label: 'Simbol (!@#$)', met: strength.checks.hasSymbol },
+                    ];
+
+                    return (
+                        <>
+                            <div>
+                                <div className="mb-1 flex items-center justify-between gap-2">
+                                    <label htmlFor="reg_password" className="text-[12.5px] font-bold text-[#3B2417]">
+                                        Buat Password
+                                    </label>
+                                    {data.password.length > 0 && (
+                                        <span className={`inline-flex items-center gap-1 rounded-full px-2 py-0.5 text-[11px] font-extrabold ${strength.badgeBg}`}>
+                                            {strength.level === 1 && <ShieldAlert className="h-3 w-3" aria-hidden="true" />}
+                                            {strength.level === 2 && <Shield className="h-3 w-3" aria-hidden="true" />}
+                                            {strength.level === 3 && <ShieldCheck className="h-3 w-3" aria-hidden="true" />}
+                                            <span>{strength.label}</span>
+                                        </span>
+                                    )}
+                                </div>
+
+                                <div className="relative">
+                                    <input
+                                        id="reg_password"
+                                        type={showPassword ? 'text' : 'password'}
+                                        autoComplete="new-password"
+                                        value={data.password}
+                                        onChange={(e) => setData('password', e.target.value)}
+                                        placeholder="Minimal 8 karakter"
+                                        className="h-[44px] w-full rounded-xl border border-[#D9C8B6] bg-white pr-11 pl-3.5 text-[14px] text-[#26170F] outline-none focus:border-[#8B5A2B] focus:ring-2 focus:ring-[#8B5A2B]/15"
+                                    />
+                                    <button
+                                        type="button"
+                                        onClick={() => setShowPassword((prev) => !prev)}
+                                        aria-label={showPassword ? 'Sembunyikan password' : 'Tampilkan password'}
+                                        className="compact-control absolute top-1/2 right-1.5 flex h-8 w-8 -translate-y-1/2 items-center justify-center rounded-lg text-[#8C7360] hover:bg-[#FAF3EB]"
+                                    >
+                                        {showPassword ? <EyeOff className="h-[17px] w-[17px]" /> : <Eye className="h-[17px] w-[17px]" />}
+                                    </button>
+                                </div>
+
+                                {/* Bar Progres 3 Segmen */}
+                                <div className="mt-2 grid grid-cols-3 gap-1.5" aria-hidden="true">
+                                    {[1, 2, 3].map((segment) => (
+                                        <div
+                                            key={segment}
+                                            className={`h-1.5 rounded-full transition-all duration-200 ${
+                                                strength.level >= segment ? strength.barBg : 'bg-[#EDE3D8]'
+                                            }`}
+                                        />
+                                    ))}
+                                </div>
+
+                                {/* Checklist Kriteria Karakter */}
+                                <div className="mt-2.5 grid grid-cols-2 gap-x-3 gap-y-1.5 rounded-xl border border-[#EFE5D8] bg-[#FCF9F5] p-2.5">
+                                    {criteriaItems.map((item) => (
+                                        <div
+                                            key={item.key}
+                                            className={`flex items-center gap-1.5 text-[11.5px] font-semibold transition ${
+                                                item.met ? 'text-[#15803D]' : 'text-[#8A725E]'
+                                            }`}
+                                        >
+                                            {item.met ? (
+                                                <CheckCircle2 className="h-3.5 w-3.5 shrink-0 text-[#15803D]" aria-hidden="true" />
+                                            ) : (
+                                                <Circle className="h-3.5 w-3.5 shrink-0 text-[#C8B8A6]" aria-hidden="true" />
+                                            )}
+                                            <span>{item.label}</span>
+                                        </div>
+                                    ))}
+                                </div>
+
+                                {errors.password && <p className="mt-1 text-[12px] font-semibold text-[#DC2626]">{errors.password}</p>}
+                            </div>
+
+                            <div>
+                                <label htmlFor="reg_password_confirm" className="mb-1 block text-[12.5px] font-bold text-[#3B2417]">
+                                    Konfirmasi Password
+                                </label>
+                                <div className="relative">
+                                    <input
+                                        id="reg_password_confirm"
+                                        type={showConfirmPassword ? 'text' : 'password'}
+                                        autoComplete="new-password"
+                                        value={data.password_confirmation}
+                                        onChange={(e) => setData('password_confirmation', e.target.value)}
+                                        placeholder="Ketik ulang password"
+                                        className={`h-[44px] w-full rounded-xl border bg-white pr-11 pl-3.5 text-[14px] text-[#26170F] outline-none focus:ring-2 ${
+                                            hasConfirm
+                                                ? isMatched
+                                                    ? 'border-[#15803D] focus:border-[#15803D] focus:ring-[#15803D]/15'
+                                                    : 'border-[#DC2626] focus:border-[#DC2626] focus:ring-[#DC2626]/15'
+                                                : 'border-[#D9C8B6] focus:border-[#8B5A2B] focus:ring-[#8B5A2B]/15'
+                                        }`}
+                                    />
+                                    <button
+                                        type="button"
+                                        onClick={() => setShowConfirmPassword((prev) => !prev)}
+                                        aria-label={showConfirmPassword ? 'Sembunyikan konfirmasi password' : 'Tampilkan konfirmasi password'}
+                                        className="compact-control absolute top-1/2 right-1.5 flex h-8 w-8 -translate-y-1/2 items-center justify-center rounded-lg text-[#8C7360] hover:bg-[#FAF3EB]"
+                                    >
+                                        {showConfirmPassword ? <EyeOff className="h-[17px] w-[17px]" /> : <Eye className="h-[17px] w-[17px]" />}
+                                    </button>
+                                </div>
+                                {hasConfirm && (
+                                    <p className={`mt-1 flex items-center gap-1 text-[11.5px] font-bold ${isMatched ? 'text-[#15803D]' : 'text-[#DC2626]'}`}>
+                                        {isMatched ? (
+                                            <CheckCircle2 className="h-3.5 w-3.5 shrink-0" aria-hidden="true" />
+                                        ) : (
+                                            <ShieldAlert className="h-3.5 w-3.5 shrink-0" aria-hidden="true" />
+                                        )}
+                                        <span>{isMatched ? 'Password sudah cocok.' : 'Konfirmasi password belum sama.'}</span>
+                                    </p>
+                                )}
+                            </div>
+
+                            <div className="flex gap-2.5 pt-1">
                                 <button
                                     type="button"
-                                    onClick={() => setShowPassword((prev) => !prev)}
-                                    aria-label={showPassword ? 'Sembunyikan password' : 'Tampilkan password'}
-                                    className="compact-control absolute top-1/2 right-2 flex h-9 w-9 -translate-y-1/2 items-center justify-center rounded-lg text-[#8C7360] hover:bg-[#FAF3EB]"
+                                    onClick={() => setStep(1)}
+                                    className="flex h-[46px] items-center justify-center gap-1.5 rounded-xl border border-[#DFCBB6] bg-[#F6EFE7] px-4 text-[13.5px] font-bold text-[#4A3222] hover:bg-[#EFE4D6]"
                                 >
-                                    {showPassword ? <EyeOff className="h-[18px] w-[18px]" /> : <Eye className="h-[18px] w-[18px]" />}
+                                    <ArrowLeft className="h-4 w-4" aria-hidden="true" />
+                                    <span>Kembali</span>
+                                </button>
+                                <button
+                                    type="button"
+                                    onClick={handleNextStep}
+                                    className="flex h-[46px] flex-1 items-center justify-center gap-2 rounded-xl bg-gradient-to-b from-[#986333] to-[#7D4F25] text-[14px] font-extrabold text-white shadow-sm hover:from-[#8B5A2B] hover:to-[#6F451E]"
+                                >
+                                    <span>Lanjut ke Buat PIN</span>
+                                    <ArrowRight className="h-4 w-4" aria-hidden="true" />
                                 </button>
                             </div>
-                            {errors.password && <p className="mt-1 text-[12px] font-semibold text-[#DC2626]">{errors.password}</p>}
-                        </div>
-
-                        <div>
-                            <label htmlFor="reg_password_confirm" className="mb-1 block text-[12.5px] font-bold text-[#3B2417]">
-                                Konfirmasi Password
-                            </label>
-                            <input
-                                id="reg_password_confirm"
-                                type={showPassword ? 'text' : 'password'}
-                                autoComplete="new-password"
-                                value={data.password_confirmation}
-                                onChange={(e) => setData('password_confirmation', e.target.value)}
-                                placeholder="Ketik ulang password"
-                                className="h-[46px] w-full rounded-xl border border-[#D9C8B6] bg-white px-3.5 text-[14px] text-[#26170F] outline-none focus:border-[#8B5A2B] focus:ring-2 focus:ring-[#8B5A2B]/15"
-                            />
-                        </div>
-
-                        <div className="flex gap-2.5 pt-2">
-                            <button
-                                type="button"
-                                onClick={() => setStep(1)}
-                                className="flex h-[48px] items-center justify-center gap-1.5 rounded-xl border border-[#DFCBB6] bg-[#F6EFE7] px-4 text-[13.5px] font-bold text-[#4A3222] hover:bg-[#EFE4D6]"
-                            >
-                                <ArrowLeft className="h-4 w-4" aria-hidden="true" />
-                                <span>Kembali</span>
-                            </button>
-                            <button
-                                type="button"
-                                onClick={handleNextStep}
-                                className="flex h-[48px] flex-1 items-center justify-center gap-2 rounded-xl bg-gradient-to-b from-[#986333] to-[#7D4F25] text-[14px] font-extrabold text-white shadow-sm hover:from-[#8B5A2B] hover:to-[#6F451E]"
-                            >
-                                <span>Lanjut ke Buat PIN</span>
-                                <ArrowRight className="h-4 w-4" aria-hidden="true" />
-                            </button>
-                        </div>
-                    </>
-                )}
+                        </>
+                    );
+                })()}
 
                 {step === 3 && (
                     <>
