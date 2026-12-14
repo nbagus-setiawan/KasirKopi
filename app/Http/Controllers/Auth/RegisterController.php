@@ -3,6 +3,7 @@
 namespace App\Http\Controllers\Auth;
 
 use App\Http\Controllers\Controller;
+use App\Models\Outlet;
 use App\Services\AuthService;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
@@ -15,9 +16,17 @@ class RegisterController extends Controller
 {
     public function __construct(private readonly AuthService $authService) {}
 
-    public function show(): Response
+    public function show(Request $request): Response
     {
-        return Inertia::render('Auth/Register');
+        $requestedLicense = (string) $request->query('lisensi', Outlet::LICENSE_OFFLINE_LIFETIME);
+        if (! in_array($requestedLicense, [Outlet::LICENSE_OFFLINE_LIFETIME, Outlet::LICENSE_ONLINE_SUBSCRIPTION], true)) {
+            $requestedLicense = Outlet::LICENSE_OFFLINE_LIFETIME;
+        }
+
+        return Inertia::render('Auth/Register', [
+            'initialLicenseType' => $requestedLicense,
+            'licenses' => array_values(config('kasirkopi.licenses', [])),
+        ]);
     }
 
     public function store(Request $request): RedirectResponse
@@ -30,6 +39,8 @@ class RegisterController extends Controller
             'outlet_name' => ['required', 'string', 'max:120'],
             'outlet_address' => ['required', 'string', 'max:500'],
             'timezone' => ['required', 'string', Rule::in($allowedTimezones)],
+            'license_type' => ['required', Rule::in([Outlet::LICENSE_OFFLINE_LIFETIME, Outlet::LICENSE_ONLINE_SUBSCRIPTION])],
+            'device_id' => ['required', 'string', 'min:6', 'max:80'],
             'password' => ['required', 'string', 'min:8', 'confirmed'],
             'pin' => ['required', 'digits:6', 'confirmed'],
         ], [
@@ -40,6 +51,8 @@ class RegisterController extends Controller
             'outlet_name.required' => 'Nama outlet wajib diisi.',
             'outlet_address.required' => 'Alamat outlet wajib diisi.',
             'timezone.in' => 'Pilih zona waktu yang tersedia (WIB, WITA, atau WIT).',
+            'license_type.in' => 'Pilih jenis lisensi yang tersedia.',
+            'device_id.required' => 'ID Perangkat wajib terdeteksi untuk pendaftaran lisensi.',
             'password.required' => 'Password wajib diisi.',
             'password.min' => 'Password minimal terdiri dari 8 karakter.',
             'password.confirmed' => 'Konfirmasi password tidak cocok.',
@@ -54,7 +67,7 @@ class RegisterController extends Controller
         $request->session()->regenerate();
 
         return redirect()
-            ->route('dashboard')
-            ->with('success', 'Pendaftaran berhasil. Selamat datang di KasirKopi.');
+            ->route('license.activation.show')
+            ->with('success', 'Pendaftaran outlet berhasil. Silakan selesaikan aktivasi lisensi dari Admin.');
     }
 }

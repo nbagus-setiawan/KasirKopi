@@ -8,16 +8,10 @@ use Symfony\Component\HttpFoundation\Response;
 
 class EnsureSubscriptionPlan
 {
-    private const PLAN_LABELS = [
-        'pemula' => 'Pemula',
-        'starter' => 'Starter',
-        'bisnis' => 'Bisnis',
-    ];
-
     /**
-     * Memastikan outlet pengguna memiliki paket langganan minimal sesuai kebutuhan fitur.
+     * Memastikan outlet memiliki lisensi aktif dan memenuhi hak fitur (seperti kasir/chat admin).
      */
-    public function handle(Request $request, Closure $next, string $requiredPlan): Response
+    public function handle(Request $request, Closure $next, string $requirement = 'active'): Response
     {
         $user = $request->user();
         $outlet = $user?->outlet;
@@ -26,24 +20,34 @@ class EnsureSubscriptionPlan
             return redirect()->route('login');
         }
 
-        if (! $outlet->hasPlanAtLeast($requiredPlan)) {
-            $planLabel = self::PLAN_LABELS[strtolower($requiredPlan)] ?? ucfirst($requiredPlan);
-
+        if (! $outlet->hasActiveLicense()) {
             if ($request->expectsJson()) {
                 return response()->json([
-                    'message' => "Fitur ini membutuhkan Paket {$planLabel}. Silakan upgrade paket outlet Anda.",
+                    'message' => 'Lisensi outlet belum aktif atau masa berlakunya sudah berakhir.',
                 ], 403);
             }
 
             if ($user->isKasir()) {
                 return redirect()
-                    ->route('pos.index')
-                    ->with('warning', "Fitur ini tersedia mulai Paket {$planLabel}. Hubungi pemilik outlet untuk upgrade paket.");
+                    ->route('login')
+                    ->with('warning', 'Lisensi outlet sedang menunggu aktivasi atau perpanjangan oleh pemilik.');
+            }
+
+            return redirect()
+                ->route('license.activation.show')
+                ->with('warning', 'Aktivasi lisensi outlet diperlukan sebelum menggunakan fitur ini.');
+        }
+
+        if (! $outlet->hasPlanAtLeast($requirement)) {
+            $msg = 'Fitur ini hanya tersedia pada lisensi Langganan (1 Pemilik + 10 Kasir).';
+
+            if ($request->expectsJson()) {
+                return response()->json(['message' => $msg], 403);
             }
 
             return redirect()
                 ->route('subscription.manage')
-                ->with('warning', "Fitur ini tersedia mulai Paket {$planLabel}. Silakan upgrade paket outlet Anda untuk menggunakannya.");
+                ->with('warning', $msg);
         }
 
         return $next($request);

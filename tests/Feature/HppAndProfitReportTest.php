@@ -15,15 +15,19 @@ class HppAndProfitReportTest extends TestCase
 {
     use RefreshDatabase;
 
-    private function seedOutlet(string $slug = 'kopi-hpp', string $plan = 'bisnis'): array
+    private function seedOutlet(string $slug = 'kopi-hpp', string $plan = 'bisnis', string $status = Outlet::STATUS_ACTIVE): array
     {
         $outlet = Outlet::query()->create([
-            'name' => 'Kedai ' . strtoupper($slug),
+            'name' => 'Outlet ' . strtoupper($slug),
             'slug' => $slug,
             'address' => 'Jl. Kopi Profit No. 7',
             'timezone' => 'Asia/Jakarta',
             'subscription_plan' => $plan,
             'subscription_expires_at' => $plan === 'pemula' ? null : now()->addMonth(),
+            'license_type' => $plan === 'pemula' ? Outlet::LICENSE_OFFLINE_LIFETIME : Outlet::LICENSE_ONLINE_SUBSCRIPTION,
+            'license_status' => $status,
+            'max_cashiers' => $plan === 'pemula' ? 0 : 10,
+            'activated_at' => $status === Outlet::STATUS_ACTIVE ? now() : null,
         ]);
 
         $owner = User::query()->create([
@@ -75,16 +79,16 @@ class HppAndProfitReportTest extends TestCase
 
     public function test_non_bisnis_and_kasir_cannot_access_hpp_or_advanced_reports(): void
     {
-        $starter = $this->seedOutlet('starter-hpp', 'starter');
+        $pending = $this->seedOutlet('pending-hpp', 'starter', Outlet::STATUS_PENDING);
         $bisnis = $this->seedOutlet('bisnis-hpp', 'bisnis');
 
-        $this->actingAs($starter['owner'])
+        $this->actingAs($pending['owner'])
             ->get('/hpp')
-            ->assertRedirect(route('subscription.manage'));
+            ->assertRedirect(route('license.activation.show'));
 
-        $this->actingAs($starter['owner'])
+        $this->actingAs($pending['owner'])
             ->get('/laporan/lengkap')
-            ->assertRedirect(route('subscription.manage'));
+            ->assertRedirect(route('license.activation.show'));
 
         $this->actingAs($bisnis['kasir'])
             ->getJson('/hpp')

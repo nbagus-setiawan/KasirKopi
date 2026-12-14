@@ -31,6 +31,10 @@ class MultiTenantIsolationTest extends TestCase
             'address' => 'Jl. Kopi No. 1',
             'timezone' => 'Asia/Jakarta',
             'subscription_plan' => 'starter',
+            'license_type' => Outlet::LICENSE_ONLINE_SUBSCRIPTION,
+            'license_status' => Outlet::STATUS_ACTIVE,
+            'max_cashiers' => 10,
+            'activated_at' => now(),
         ]);
 
         $ownerA = User::query()->create([
@@ -162,6 +166,10 @@ class MultiTenantIsolationTest extends TestCase
             'address' => 'Jl. Senja No. 9',
             'timezone' => 'Asia/Jakarta',
             'subscription_plan' => 'starter',
+            'license_type' => Outlet::LICENSE_ONLINE_SUBSCRIPTION,
+            'license_status' => Outlet::STATUS_ACTIVE,
+            'max_cashiers' => 10,
+            'activated_at' => now(),
         ]);
 
         $ownerB = User::query()->create([

@@ -15,15 +15,19 @@ class KitchenDisplayTest extends TestCase
 {
     use RefreshDatabase;
 
-    private function seedOutlet(string $slug = 'kopi-kds', string $plan = 'bisnis'): array
+    private function seedOutlet(string $slug = 'kopi-kds', string $plan = 'bisnis', string $status = Outlet::STATUS_ACTIVE): array
     {
         $outlet = Outlet::query()->create([
-            'name' => 'Kedai ' . strtoupper($slug),
+            'name' => 'Outlet ' . strtoupper($slug),
             'slug' => $slug,
             'address' => 'Jl. Barista No. 5',
             'timezone' => 'Asia/Jakarta',
             'subscription_plan' => $plan,
             'subscription_expires_at' => $plan === 'pemula' ? null : now()->addMonth(),
+            'license_type' => $plan === 'pemula' ? Outlet::LICENSE_OFFLINE_LIFETIME : Outlet::LICENSE_ONLINE_SUBSCRIPTION,
+            'license_status' => $status,
+            'max_cashiers' => $plan === 'pemula' ? 0 : 10,
+            'activated_at' => $status === Outlet::STATUS_ACTIVE ? now() : null,
         ]);
 
         $owner = User::query()->create([
@@ -79,11 +83,11 @@ class KitchenDisplayTest extends TestCase
 
     public function test_non_bisnis_outlets_are_blocked_from_kds(): void
     {
-        $starter = $this->seedOutlet('starter-kds', 'starter');
+        $pending = $this->seedOutlet('pending-kds', 'starter', Outlet::STATUS_PENDING);
 
-        $this->actingAs($starter['owner'])
+        $this->actingAs($pending['owner'])
             ->get('/kds')
-            ->assertRedirect(route('subscription.manage'));
+            ->assertRedirect(route('license.activation.show'));
     }
 
     public function test_pos_order_appears_in_kds_and_barista_progresses_statuses(): void

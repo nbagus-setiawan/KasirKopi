@@ -5,6 +5,7 @@ namespace App\Services;
 use App\Models\Outlet;
 use App\Models\User;
 use Illuminate\Database\Eloquent\Collection;
+use Illuminate\Validation\ValidationException;
 use Symfony\Component\HttpKernel\Exception\AccessDeniedHttpException;
 
 class CashierService
@@ -26,6 +27,20 @@ class CashierService
      */
     public function createForOutlet(Outlet $outlet, array $data): User
     {
+        if (! $outlet->allowsCashiers()) {
+            throw ValidationException::withMessages([
+                'name' => 'Lisensi Bayar Sekali hanya untuk 1 Pemilik. Gunakan lisensi Langganan untuk menambah akun kasir.',
+            ]);
+        }
+
+        $maxCashiers = $outlet->maxCashierLimit();
+        $currentCount = $outlet->cashiers()->count();
+        if ($currentCount >= $maxCashiers) {
+            throw ValidationException::withMessages([
+                'name' => "Batas maksimal {$maxCashiers} akun kasir untuk lisensi ini sudah tercapai.",
+            ]);
+        }
+
         return User::query()->create([
             'outlet_id' => $outlet->id,
             'name' => trim($data['name']),

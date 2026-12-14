@@ -23,6 +23,10 @@ class PosCheckoutTest extends TestCase
             'address' => 'Jl. Raya Putak 18',
             'timezone' => 'Asia/Jakarta',
             'receipt_footer' => 'Terima kasih!',
+            'license_type' => Outlet::LICENSE_ONLINE_SUBSCRIPTION,
+            'license_status' => Outlet::STATUS_ACTIVE,
+            'max_cashiers' => 10,
+            'activated_at' => now(),
         ]);
 
         $owner = User::query()->create([

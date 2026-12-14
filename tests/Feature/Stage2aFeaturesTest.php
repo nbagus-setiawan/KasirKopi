@@ -25,6 +25,10 @@ class Stage2aFeaturesTest extends TestCase
             'timezone' => 'Asia/Jakarta',
             'allow_discount' => true,
             'max_discount_percent' => 30,
+            'license_type' => Outlet::LICENSE_ONLINE_SUBSCRIPTION,
+            'license_status' => Outlet::STATUS_ACTIVE,
+            'max_cashiers' => 10,
+            'activated_at' => now(),
         ]);
 
         $owner = User::query()->create([

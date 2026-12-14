@@ -25,29 +25,24 @@ class SubscriptionPaymentController extends Controller
                 ->with('warning', 'Hubungi owner untuk upgrade paket.');
         }
 
-        $requestedPlan = strtolower((string) $request->query('paket', 'starter'));
-        $requestedCycle = strtolower((string) $request->query('periode', 'monthly'));
-
-        if ($requestedPlan === 'pemula') {
-            return redirect()->route($user ? 'dashboard' : 'login');
+        $requestedPlan = strtolower((string) $request->query('paket', 'online_subscription'));
+        if (! in_array($requestedPlan, ['offline_lifetime', 'online_subscription'], true)) {
+            $requestedPlan = 'online_subscription';
         }
 
-        $pricing = $this->subscriptionService->resolvePricing($requestedPlan, $requestedCycle);
+        $pricing = $this->subscriptionService->resolvePricing($requestedPlan);
         $channels = array_values(config('kasirkopi.payment_channels', []));
         $defaultChannel = $channels[0]['key'] ?? 'dana';
         $suggestedUniqueCode = $this->subscriptionService->suggestUniqueCode($defaultChannel, $pricing['promo_price']);
 
-        $packagesConfig = config('kasirkopi.packages', []);
+        $licensesConfig = config('kasirkopi.licenses', []);
 
         return Inertia::render('Subscription/Checkout', [
             'initialPlan' => $pricing['plan'],
             'initialCycle' => $pricing['cycle'],
             'suggestedUniqueCode' => $suggestedUniqueCode,
             'channels' => $channels,
-            'paidPackages' => [
-                'starter' => $packagesConfig['starter'],
-                'bisnis' => $packagesConfig['bisnis'],
-            ],
+            'paidPackages' => $licensesConfig,
         ]);
     }
 
@@ -58,14 +53,14 @@ class SubscriptionPaymentController extends Controller
         if ($user && $user->isKasir()) {
             return redirect()
                 ->route('pos.index')
-                ->with('warning', 'Hubungi owner untuk upgrade paket.');
+                ->with('warning', 'Hubungi pemilik outlet untuk perpanjangan lisensi.');
         }
 
         $allowedChannels = array_keys(config('kasirkopi.payment_channels', []));
 
         $validated = $request->validate([
-            'plan' => ['required', Rule::in(['starter', 'bisnis'])],
-            'billing_cycle' => ['required', Rule::in(['monthly', 'semiannual', 'annual'])],
+            'plan' => ['required', Rule::in(['offline_lifetime', 'online_subscription'])],
+            'billing_cycle' => ['required', Rule::in(['lifetime', '2_months'])],
             'payment_channel' => ['required', Rule::in($allowedChannels)],
             'unique_code' => ['nullable', 'integer', 'min:1', 'max:999'],
             'owner_name' => ['required', 'string', 'max:120'],
@@ -74,15 +69,15 @@ class SubscriptionPaymentController extends Controller
             'outlet_name' => ['required', 'string', 'max:120'],
             'proof_image' => ['required', 'image', 'mimes:jpg,jpeg,png,webp', 'max:2048'],
         ], [
-            'plan.in' => 'Pilih paket Starter atau Bisnis.',
-            'billing_cycle.in' => 'Pilih periode langganan yang tersedia.',
+            'plan.in' => 'Pilih jenis lisensi yang tersedia.',
+            'billing_cycle.in' => 'Pilih periode lisensi yang tersedia.',
             'payment_channel.in' => 'Pilih tujuan transfer DANA, SeaBank, atau BNI.',
-            'owner_name.required' => 'Nama lengkap pembeli wajib diisi.',
+            'owner_name.required' => 'Nama lengkap pemilik wajib diisi.',
             'email.required' => 'Alamat email aktif wajib diisi untuk menerima notifikasi aktivasi.',
             'email.email' => 'Format alamat email belum valid.',
             'buyer_phone.required' => 'Nomor WhatsApp aktif wajib diisi.',
             'buyer_phone.min' => 'Masukkan nomor WhatsApp yang valid.',
-            'outlet_name.required' => 'Nama kedai atau kafe wajib diisi.',
+            'outlet_name.required' => 'Nama outlet wajib diisi.',
             'proof_image.required' => 'Unggah foto bukti transfer terlebih dahulu.',
             'proof_image.uploaded' => 'Foto bukti transfer gagal diunggah karena ukurannya terlalu besar. Gunakan gambar berukuran maksimal 2 MB lalu coba lagi.',
             'proof_image.image' => 'Bukti pembayaran harus berupa gambar (JPG, PNG, atau WebP).',
@@ -262,9 +257,9 @@ class SubscriptionPaymentController extends Controller
     {
         $user = $request->user();
         $outlet = $user->outlet;
-        $planKey = strtolower((string) ($outlet->subscription_plan ?: 'pemula'));
-        $packages = config('kasirkopi.packages', []);
-        $planMeta = $packages[$planKey] ?? ['name' => ucfirst($planKey), 'max_cashiers' => 0];
+        $licenseKey = $outlet->license_type ?: 'offline_lifetime';
+        $licenses = config('kasirkopi.licenses', []);
+        $licenseMeta = $licenses[$licenseKey] ?? ($licenses['offline_lifetime'] ?? []);
         $tz = OutletTime::normalizeTimezone($outlet->timezone);
         $shortTz = OutletTime::shortLabel($tz);
         $channels = config('kasirkopi.payment_channels', []);
@@ -298,18 +293,17 @@ class SubscriptionPaymentController extends Controller
 
         return Inertia::render('Owner/Subscription/Index', [
             'currentSubscription' => [
-                'plan' => $planKey,
-                'plan_name' => $planMeta['name'] ?? ucfirst($planKey),
-                'max_cashiers' => (int) ($planMeta['max_cashiers'] ?? 0),
+                'plan' => $licenseKey,
+                'plan_name' => $licenseMeta['name'] ?? 'Lisensi Outlet',
+                'status' => $outlet->license_status,
+                'device_id' => $outlet->licensed_device_id,
+                'max_cashiers' => $outlet->maxCashierLimit(),
                 'active_cashiers_count' => $outlet->cashiers()->where('is_active', true)->count(),
-                'expires_at_label' => $outlet->subscription_expires_at
-                    ? OutletTime::toOutlet($outlet->subscription_expires_at, $tz)->locale('id')->translatedFormat('d F Y')
+                'expires_at_label' => $outlet->license_expires_at
+                    ? OutletTime::toOutlet($outlet->license_expires_at, $tz)->locale('id')->translatedFormat('d F Y')
                     : null,
             ],
-            'paidPackages' => [
-                'starter' => $packages['starter'] ?? [],
-                'bisnis' => $packages['bisnis'] ?? [],
-            ],
+            'licenses' => $licenses,
             'invoices' => $invoices,
         ]);
     }

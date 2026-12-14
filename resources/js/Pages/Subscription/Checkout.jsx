@@ -135,7 +135,7 @@ export default function SubscriptionCheckout({
             return;
         }
         if (!data.outlet_name.trim()) {
-            setStepError('Masukkan nama kedai atau kafe Anda.');
+            setStepError('Masukkan nama outlet atau kafe Anda.');
             return;
         }
 
@@ -389,7 +389,7 @@ export default function SubscriptionCheckout({
                                                                 }`}
                                                             >
                                                                 <TierIcon className="h-3 w-3" aria-hidden="true" />
-                                                                <span>{isBisnis ? 'Paling Lengkap' : 'Kedai Aktif'}</span>
+                                                                <span>{isBisnis ? 'Paling Lengkap' : 'Outlet Aktif'}</span>
                                                             </span>
 
                                                             <span
@@ -621,7 +621,7 @@ export default function SubscriptionCheckout({
                                                 htmlFor="buyer_outlet"
                                                 className="mb-1.5 block text-[12.5px] font-bold text-[#3D271A]"
                                             >
-                                                Nama Kedai / Kafe
+                                                Nama Outlet / Kafe
                                             </label>
                                             <div className="relative">
                                                 <Building2

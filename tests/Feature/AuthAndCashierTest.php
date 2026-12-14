@@ -18,16 +18,18 @@ class AuthAndCashierTest extends TestCase
         $response = $this->post('/daftar', [
             'owner_name' => 'Andi Pratama',
             'email' => 'andi@kafeputak.com',
-            'outlet_name' => 'Kafe Putak',
+            'outlet_name' => 'Outlet Putak',
             'outlet_address' => 'Jl. Raya Putak No. 18',
             'timezone' => 'Asia/Jakarta',
+            'license_type' => Outlet::LICENSE_OFFLINE_LIFETIME,
+            'device_id' => 'KK-TEST-1111-2222',
             'password' => 'rahasia123',
             'password_confirmation' => 'rahasia123',
             'pin' => '123456',
             'pin_confirmation' => '123456',
         ]);
 
-        $response->assertRedirect('/dashboard');
+        $response->assertRedirect(route('license.activation.show'));
 
         $user = User::query()->where('email', 'andi@kafeputak.com')->first();
         $this->assertNotNull($user);
@@ -35,14 +37,17 @@ class AuthAndCashierTest extends TestCase
         $this->assertTrue(Hash::check('rahasia123', $user->password));
         $this->assertTrue(Hash::check('123456', $user->pin));
         $this->assertNotNull($user->outlet);
-        $this->assertSame('kafe-putak', $user->outlet->slug);
+        $this->assertSame('outlet-putak', $user->outlet->slug);
+        $this->assertSame(Outlet::LICENSE_OFFLINE_LIFETIME, $user->outlet->license_type);
+        $this->assertSame(Outlet::STATUS_PENDING, $user->outlet->license_status);
+        $this->assertSame('KK-TEST-1111-2222', $user->outlet->licensed_device_id);
     }
 
     public function test_progressive_wrong_password_lockout_after_five_attempts(): void
     {
         $outlet = Outlet::query()->create([
-            'name' => 'Kafe Uji',
-            'slug' => 'kafe-uji',
+            'name' => 'Outlet Uji',
+            'slug' => 'outlet-uji',
             'address' => 'Jl. Kopi 1',
             'timezone' => 'Asia/Jakarta',
         ]);
@@ -83,8 +88,8 @@ class AuthAndCashierTest extends TestCase
     public function test_otp_password_reset_updates_password_and_unlocks_account(): void
     {
         $outlet = Outlet::query()->create([
-            'name' => 'Kafe OTP',
-            'slug' => 'kafe-otp',
+            'name' => 'Outlet OTP',
+            'slug' => 'outlet-otp',
             'address' => 'Jl. Kopi 2',
             'timezone' => 'Asia/Jakarta',
         ]);
@@ -125,10 +130,14 @@ class AuthAndCashierTest extends TestCase
     public function test_owner_can_manage_cashier_and_kasir_cannot_access_owner_routes(): void
     {
         $outlet = Outlet::query()->create([
-            'name' => 'Kafe Role',
-            'slug' => 'kafe-role',
+            'name' => 'Outlet Role',
+            'slug' => 'outlet-role',
             'address' => 'Jl. Kopi 3',
             'timezone' => 'Asia/Jakarta',
+            'license_type' => Outlet::LICENSE_ONLINE_SUBSCRIPTION,
+            'license_status' => Outlet::STATUS_ACTIVE,
+            'max_cashiers' => 10,
+            'activated_at' => now(),
         ]);
 
         $owner = User::query()->create([

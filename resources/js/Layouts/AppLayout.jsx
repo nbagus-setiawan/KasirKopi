@@ -24,16 +24,9 @@ import { kasirSwal, kasirToast, showLockedFeatureAlert, showPackagesInfoAlert } 
 
 const SIDEBAR_COLLAPSE_KEY = 'kasirkopi_sidebar_collapsed';
 
-const PLAN_RANK = {
-    pemula: 0,
-    starter: 1,
-    bisnis: 2,
-};
-
-const PLAN_LABELS = {
-    pemula: 'Pemula',
-    starter: 'Starter',
-    bisnis: 'Bisnis',
+const LICENSE_LABELS = {
+    offline_lifetime: 'Bayar Sekali (1 Pemilik)',
+    online_subscription: 'Langganan (10 Kasir)',
 };
 
 function readInitialCollapsed() {
@@ -69,9 +62,10 @@ export default function AppLayout({
     const isOwner = user?.role === 'owner';
     const isKasir = user?.role === 'kasir';
 
-    const currentPlanKey = String(outlet?.subscription_plan || 'pemula').toLowerCase();
-    const currentPlanLabel = PLAN_LABELS[currentPlanKey] || 'Pemula';
-    const currentPlanRank = PLAN_RANK[currentPlanKey] ?? 0;
+    const currentLicenseType = outlet?.license_type || 'offline_lifetime';
+    const currentPlanLabel = LICENSE_LABELS[currentLicenseType] || 'Lisensi Aktif';
+    const allowsCashiers = Boolean(outlet?.allows_cashiers);
+    const allowsAdminChat = Boolean(outlet?.allows_admin_chat);
 
     useEffect(() => {
         if (flash?.success) {
@@ -262,13 +256,21 @@ export default function AppLayout({
                 label: 'Outlet & Tim',
                 icon: Settings,
                 items: [
-                    { key: 'kasir-akun', label: 'Akun Kasir', href: '/kasir-akun', requiredPlan: 'starter', built: true },
-                    { key: 'pengaturan', label: 'Pengaturan Outlet', href: '/pengaturan', requiredPlan: 'pemula', built: true },
+                    {
+                        key: 'kasir-akun',
+                        label: 'Akun Kasir',
+                        href: '/kasir-akun',
+                        featureName: 'Kelola Akun Kasir (Hingga 10 Kasir)',
+                        requiredPlan: 'cashiers',
+                        built: true,
+                        enforcePlanLock: true,
+                    },
+                    { key: 'pengaturan', label: 'Pengaturan Outlet', href: '/pengaturan', requiredPlan: 'active', built: true },
                     {
                         key: 'paket',
-                        label: 'Paket & Langganan',
+                        label: 'Lisensi & Langganan',
                         href: '/paket-langganan',
-                        requiredPlan: 'pemula',
+                        requiredPlan: 'active',
                         built: true,
                     },
                 ],
@@ -278,13 +280,13 @@ export default function AppLayout({
                 label: 'Bantuan',
                 icon: LifeBuoy,
                 items: [
-                    { key: 'bantuan', label: 'Pusat Bantuan', href: '/bantuan', requiredPlan: 'pemula', built: true },
+                    { key: 'bantuan', label: 'Pusat Bantuan', href: '/bantuan', requiredPlan: 'active', built: true },
                     {
                         key: 'chat-admin',
                         label: 'Chat dengan Admin',
                         href: '/chat-admin',
                         featureName: 'Chat Langsung dengan Admin',
-                        requiredPlan: 'starter',
+                        requiredPlan: 'admin_chat',
                         built: true,
                         enforcePlanLock: true,
                     },
@@ -399,11 +401,13 @@ export default function AppLayout({
     };
 
     const isLockedByPlan = (item) => {
-        const neededRank = PLAN_RANK[item.requiredPlan] ?? 0;
-        if (item.built && !item.enforcePlanLock) {
-            return false;
+        if (item.requiredPlan === 'cashiers') {
+            return !allowsCashiers;
         }
-        return currentPlanRank < neededRank;
+        if (item.requiredPlan === 'admin_chat') {
+            return !allowsAdminChat;
+        }
+        return false;
     };
 
     const isComingSoon = (item) => !item.built && !item.action && !isLockedByPlan(item);
@@ -412,7 +416,7 @@ export default function AppLayout({
         setDrawerOpen(false);
 
         if (item.action === 'packages') {
-            showPackagesInfoAlert({ currentPlan: currentPlanKey });
+            showPackagesInfoAlert({ currentPlan: currentLicenseType });
             return;
         }
 
@@ -422,12 +426,11 @@ export default function AppLayout({
         }
 
         if (isLockedByPlan(item)) {
-            const planName = PLAN_LABELS[item.requiredPlan] || 'Starter';
             showLockedFeatureAlert({
                 featureName: item.featureName || item.label,
-                requiredPlan: planName,
+                requiredPlan: 'Langganan (1 Pemilik + 10 Kasir)',
                 isKasir,
-                currentPlan: currentPlanKey,
+                currentPlan: currentLicenseType,
                 onViewPackages: () => router.visit('/paket-langganan'),
             });
             return;
@@ -437,7 +440,7 @@ export default function AppLayout({
             icon: 'info',
             iconColor: '#8B5A2B',
             title: item.featureName || item.label,
-            text: `Fitur ini sudah termasuk dalam Paket ${currentPlanLabel} Anda dan sedang disiapkan pada pembaruan berikutnya.`,
+            text: `Fitur ini sudah termasuk dalam lisensi ${currentPlanLabel} Anda.`,
             confirmButtonText: 'Mengerti',
         });
     };

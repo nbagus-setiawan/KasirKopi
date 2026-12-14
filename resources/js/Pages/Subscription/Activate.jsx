@@ -205,7 +205,7 @@ export default function ActivateSubscription({ invoice, submitUrl, timezones = {
                                     htmlFor="act_address"
                                     className="mb-1.5 block text-[12.5px] font-bold text-[#3D271A]"
                                 >
-                                    Alamat Kedai <span className="font-normal text-[#8B7665]">(Opsional)</span>
+                                    Alamat Outlet <span className="font-normal text-[#8B7665]">(Opsional)</span>
                                 </label>
                                 <div className="relative">
                                     <MapPin

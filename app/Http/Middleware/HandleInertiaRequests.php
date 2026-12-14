@@ -3,6 +3,7 @@
 namespace App\Http\Middleware;
 
 use App\Models\CashierShift;
+use App\Support\OutletTime;
 use Illuminate\Http\Request;
 use Inertia\Middleware;
 
@@ -33,7 +34,7 @@ class HandleInertiaRequests extends Middleware
         }
 
         $hasOpenShift = false;
-        if ($user && $outlet && $outlet->hasPlanAtLeast('starter')) {
+        if ($user && $outlet && $outlet->hasActiveLicense()) {
             $hasOpenShift = CashierShift::query()
                 ->where('outlet_id', $outlet->id)
                 ->where('user_id', $user->id)
@@ -65,7 +66,17 @@ class HandleInertiaRequests extends Middleware
                     'max_discount_percent' => (int) ($outlet->max_discount_percent ?? 100),
                     'points_earn_amount' => (int) ($outlet->points_earn_amount ?? 10000),
                     'point_redeem_value' => (int) ($outlet->point_redeem_value ?? 500),
-                    'subscription_plan' => $outlet->subscription_plan,
+                    'subscription_plan' => $outlet->hasActiveLicense() ? 'bisnis' : ($outlet->subscription_plan ?: 'pemula'),
+                    'license_type' => $outlet->license_type ?: 'offline_lifetime',
+                    'license_status' => $outlet->license_status ?: 'active',
+                    'has_active_license' => $outlet->hasActiveLicense(),
+                    'licensed_device_id' => $outlet->licensed_device_id,
+                    'max_cashiers' => $outlet->maxCashierLimit(),
+                    'allows_cashiers' => $outlet->allowsCashiers(),
+                    'allows_admin_chat' => $outlet->allowsAdminChat(),
+                    'license_expires_at_label' => $outlet->license_expires_at
+                        ? OutletTime::toOutlet($outlet->license_expires_at, $outlet->timezone)->translatedFormat('d M Y')
+                        : null,
                 ] : null,
                 'low_stock_count' => $lowStockCount,
                 'has_open_shift' => $hasOpenShift,

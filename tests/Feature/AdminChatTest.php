@@ -14,15 +14,19 @@ class AdminChatTest extends TestCase
 {
     use RefreshDatabase;
 
-    private function seedOutlet(string $slug = 'kopi-chat', string $plan = 'starter'): array
+    private function seedOutlet(string $slug = 'kopi-chat', string $plan = 'starter', string $status = Outlet::STATUS_ACTIVE): array
     {
         $outlet = Outlet::query()->create([
-            'name' => 'Kedai ' . strtoupper($slug),
+            'name' => 'Outlet ' . strtoupper($slug),
             'slug' => $slug,
             'address' => 'Jl. Dukungan No. 1',
             'timezone' => 'Asia/Jakarta',
             'subscription_plan' => $plan,
             'subscription_expires_at' => $plan === 'pemula' ? null : now()->addMonth(),
+            'license_type' => $plan === 'pemula' ? Outlet::LICENSE_OFFLINE_LIFETIME : Outlet::LICENSE_ONLINE_SUBSCRIPTION,
+            'license_status' => $status,
+            'max_cashiers' => $plan === 'pemula' ? 0 : 10,
+            'activated_at' => $status === Outlet::STATUS_ACTIVE ? now() : null,
         ]);
 
         $owner = User::query()->create([
@@ -76,7 +80,7 @@ class AdminChatTest extends TestCase
             ->assertRedirect();
 
         $starterThread = AdminChatThread::query()->where('outlet_id', $starter['outlet']->id)->firstOrFail();
-        $this->assertSame(AdminChatThread::PRIORITY_NORMAL, $starterThread->priority);
+        $this->assertSame(AdminChatThread::PRIORITY_HIGH, $starterThread->priority);
 
         // Bisnis membuat percakapan -> priority high (Prioritas)
         $this->actingAs($bisnis['owner'])

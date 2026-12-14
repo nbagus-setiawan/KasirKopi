@@ -3,6 +3,7 @@ import { Head, Link, router, useForm, usePage } from '@inertiajs/react';
 import { Clock, Eye, EyeOff, MonitorSmartphone, Store } from 'lucide-react';
 import BrandLogo from '../../Components/BrandLogo';
 import AuthSplitLayout from '../../Layouts/AuthSplitLayout';
+import { getOrCreateDeviceId } from '../../utils/deviceId';
 import { formatCountdown } from '../../utils/format';
 import { showWrongPasswordAlert } from '../../utils/swal';
 
@@ -15,7 +16,12 @@ export default function Login() {
         email: '',
         password: '',
         remember: false,
+        device_id: '',
     });
+
+    useEffect(() => {
+        setData('device_id', getOrCreateDeviceId());
+    }, []);
 
     useEffect(() => {
         const alertData = flash?.auth_alert;

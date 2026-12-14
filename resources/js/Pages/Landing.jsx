@@ -29,7 +29,7 @@ const HERO_SLIDES = [
     {
         id: 'slide-1',
         eyebrow: 'Aplikasi Kasir Digital Khusus Kafe',
-        title: 'Kasir Cepat, Usaha Kedai Kopi Tetap Maju',
+        title: 'Kasir Cepat, Usaha Outlet Kopi Tetap Maju',
         subtitle:
             'Layani pesanan di bawah 30 detik, terima Tunai, QRIS statis, dan Transfer tanpa potongan transaksi, serta cetak struk 58 mm atau kirim lewat WhatsApp.',
         stats: [
@@ -39,7 +39,7 @@ const HERO_SLIDES = [
         ctaPrimary: 'Mulai Gratis Sekarang',
         ctaSecondary: 'Lihat Harga Paket',
         image: '/images/landing/hero-barista-pos.jpg',
-        imageAlt: 'Barista kedai kopi melayani pesanan bersama perangkat kasir dan printer struk',
+        imageAlt: 'Barista outlet kopi melayani pesanan bersama perangkat kasir dan printer struk',
     },
     {
         id: 'slide-2',
@@ -59,7 +59,7 @@ const HERO_SLIDES = [
     {
         id: 'slide-3',
         eyebrow: 'Web Hari Ini · Android Berikutnya',
-        title: 'Pantau Omzet Harian Kedai Kapan Saja & Di Mana Saja',
+        title: 'Pantau Omzet Harian Outlet Kapan Saja & Di Mana Saja',
         subtitle:
             'Buka langsung dari browser tablet, HP, atau komputer outlet. Terhubung ke pengembangan aplikasi Android dengan kunci PIN 6 digit yang tahan gangguan sinyal.',
         stats: [
@@ -89,7 +89,7 @@ const FEATURE_CARDS = [
         description:
             'Kembalian tunai dihitung otomatis. Unggah gambar QRIS statis kafe dan tambahkan banyak rekening bank atau e-wallet dengan potongan 0% per transaksi.',
         image: '/images/landing/feature-qris.jpg',
-        imageAlt: 'Pembayaran QRIS dan transfer digital di meja kasir kedai kopi',
+        imageAlt: 'Pembayaran QRIS dan transfer digital di meja kasir outlet kopi',
         tag: '0% Potongan',
         href: '#modul',
         tabKey: 'kasir',
@@ -109,7 +109,7 @@ const FEATURE_CARDS = [
         description:
             'Ubah harga menu kapan saja tanpa merusak laporan lama. Aktifkan pantauan stok hanya pada produk tertentu lengkap dengan pengingat stok menipis.',
         image: '/images/landing/feature-stock.jpg',
-        imageAlt: 'Biji kopi sangrai dan persediaan bahan baku kedai kopi',
+        imageAlt: 'Biji kopi sangrai dan persediaan bahan baku outlet kopi',
         tag: 'Stok Fleksibel',
         href: '#modul',
         tabKey: 'katalog',
@@ -119,7 +119,7 @@ const FEATURE_CARDS = [
         description:
             'Pantau total omzet, rincian Tunai, QRIS, dan Transfer, serta 5 menu terlaris. Pembatalan transaksi (void) hanya dapat dilakukan pemilik dengan password.',
         image: '/images/landing/feature-report.jpg',
-        imageAlt: 'Grafik laporan penjualan dan omzet harian kedai kopi pada layar laptop',
+        imageAlt: 'Grafik laporan penjualan dan omzet harian outlet kopi pada layar laptop',
         tag: 'Kontrol Penuh',
         href: '#modul',
         tabKey: 'laporan',
@@ -127,9 +127,9 @@ const FEATURE_CARDS = [
     {
         title: 'Member, Profit (HPP) & KDS',
         description:
-            'Saat kedai berkembang, buka shift kasir, program member & poin pelanggan, laporan profit bersih (HPP), voucher promo, hingga layar dapur (KDS).',
+            'Saat outlet berkembang, buka shift kasir, program member & poin pelanggan, laporan profit bersih (HPP), voucher promo, hingga layar dapur (KDS).',
         image: '/images/landing/feature-online.jpg',
-        imageAlt: 'Suasana kedai kopi modern dengan operasional kasir dan dapur terkoordinasi',
+        imageAlt: 'Suasana outlet kopi modern dengan operasional kasir dan dapur terkoordinasi',
         tag: 'Starter & Bisnis',
         href: '#modul',
         tabKey: 'toko',
@@ -153,7 +153,7 @@ const CAFE_SEGMENTS = [
         image: '/images/landing/seg-bakery.jpg',
     },
     {
-        title: 'Kedai Kopi Susu',
+        title: 'Outlet Kopi Susu',
         subtitle: 'Terima QRIS statis dan transfer e-wallet tanpa potongan',
         image: '/images/landing/seg-kopisusu.jpg',
     },
@@ -258,7 +258,7 @@ const MODULE_TABS = [
         title: 'Laporan harian jernih dan pengaturan akun karyawan yang aman',
         points: [
             'Ringkasan total omzet, jumlah transaksi, dan rincian Tunai, QRIS, serta Transfer',
-            'Daftar 5 menu terlaris harian untuk membantu keputusan stok dan promo kedai',
+            'Daftar 5 menu terlaris harian untuk membantu keputusan stok dan promo outlet',
             'Akun kasir terpisah tanpa akses mengubah menu, pengaturan, maupun void transaksi',
             'Keamanan login terkunci otomatis 5 menit jika salah password 5 kali berturut-turut',
         ],
@@ -296,125 +296,74 @@ const MODULE_TABS = [
 
 const PACKAGES = [
     {
-        key: 'pemula',
-        name: 'Pemula',
-        tierTag: 'Gratis Selamanya',
-        tagline: 'Cocok untuk kedai baru yang ingin langsung rapi mencatat penjualan harian.',
+        key: 'offline_lifetime',
+        name: 'Bayar Sekali (1 Pemilik)',
+        tierTag: 'Sekali Bayar',
+        tagline: 'Cocok untuk outlet yang dikelola langsung oleh pemilik pada 1 perangkat utama.',
         theme: 'light',
-        users: '1 Pemilik Outlet',
-        prices: {
-            monthly: { main: 'Rp0', sub: 'Tanpa masa percobaan & tanpa pembayaran' },
-            semiannual: { main: 'Rp0', sub: 'Gratis selamanya tanpa biaya tersembunyi' },
-            annual: { main: 'Rp0', sub: 'Gratis selamanya tanpa kartu pembayaran' },
-        },
-        cta: 'Mulai Gratis',
-        features: [
-            'Layar kasir lengkap (Dine In & Take Away)',
-            'Pembayaran Tunai, QRIS statis, & Transfer',
-            'Cetak struk 58 mm & bagikan lewat WhatsApp',
-            'Riwayat transaksi penuh & void khusus pemilik',
-            'Kelola menu & kategori tanpa batas',
-            'Pusat Bantuan (FAQ & kirim masukan)',
-        ],
-    },
-    {
-        key: 'starter',
-        name: 'Starter',
-        tierTag: 'Paling Populer',
-        tagline: 'Pilihan utama kedai aktif dengan kasir karyawan, diskon, stok, & laporan harian.',
-        theme: 'coffee',
-        users: '1 Pemilik + Akun Kasir',
+        users: '1 Pemilik Outlet (1 Perangkat)',
         prices: {
             monthly: {
-                original: 'Rp150.000',
-                saveBadge: 'Diskon 10%',
-                main: 'Rp135.000',
-                unit: '/bln pertama',
-                sub: 'Bulan berikutnya harga normal Rp150.000/bln',
-            },
-            semiannual: {
-                original: 'Rp900.000',
-                saveBadge: 'Hemat Rp90.000',
-                main: 'Rp810.000',
-                unit: '/6 bln',
-                sub: 'Setara Rp135.000/bln · perpanjangan normal Rp900.000',
-            },
-            annual: {
-                original: 'Rp1.800.000',
-                saveBadge: 'Hemat Rp360.000',
-                main: 'Rp1.440.000',
-                unit: '/12 bln',
-                sub: 'Setara Rp120.000/bln · perpanjangan normal Rp1.800.000',
+                original: 'Rp500.000',
+                saveBadge: 'Diskon 50% · Hemat Rp251.000',
+                main: 'Rp249.000',
+                unit: '/sekali bayar',
+                sub: 'Aktif permanen tanpa biaya langganan bulanan',
             },
         },
-        cta: 'Pilih Paket Starter',
+        cta: 'Daftar Bayar Sekali',
         features: [
-            'Seluruh fitur di Paket Pemula',
-            'Diskon transaksi (nominal atau persen)',
-            'Logo outlet & teks ucapan di struk 58 mm',
-            'Laporan harian & ekspor data (CSV, XML, XLSX)',
-            'Stok produk opsional + pengingat menipis',
-            'Shift kasir, impor menu massal, & chat admin',
+            'Seluruh fitur Kasir (Tunai, QRIS statis, Transfer, Kasbon)',
+            'Struk thermal 58 mm, logo outlet, & kirim WhatsApp',
+            'Kelola menu, kategori, stok opsional, & shift kasir',
+            'Harga modal (HPP), laporan profit, member, & voucher',
+            'Kitchen Display System (KDS) & ekspor/impor data',
+            'Terikat pada 1 ID Perangkat Pemilik terdaftar',
         ],
     },
     {
-        key: 'bisnis',
-        name: 'Bisnis',
-        tierTag: 'Skala Penuh',
-        tagline: 'Untuk kafe ramai dengan tim lebih besar, analisa profit (HPP), member, & KDS.',
-        theme: 'espresso',
+        key: 'online_subscription',
+        name: 'Langganan (1 Pemilik + 10 Kasir)',
+        tierTag: 'Paling Lengkap',
+        tagline: 'Pilihan utama untuk outlet dengan tim kasir hingga 10 akun dan dukungan Admin.',
+        theme: 'coffee',
         users: '1 Pemilik + hingga 10 Kasir',
         prices: {
             monthly: {
-                original: 'Rp250.000',
-                saveBadge: 'Diskon 15%',
-                main: 'Rp212.500',
-                unit: '/bln pertama',
-                sub: 'Bulan berikutnya harga normal Rp250.000/bln',
-            },
-            semiannual: {
-                original: 'Rp1.500.000',
-                saveBadge: 'Hemat Rp150.000',
-                main: 'Rp1.350.000',
-                unit: '/6 bln',
-                sub: 'Setara Rp225.000/bln · perpanjangan normal Rp1.500.000',
-            },
-            annual: {
-                original: 'Rp3.000.000',
-                saveBadge: 'Hemat Rp600.000',
-                main: 'Rp2.400.000',
-                unit: '/12 bln',
-                sub: 'Setara Rp200.000/bln · perpanjangan normal Rp3.000.000',
+                original: 'Rp1.000.000',
+                saveBadge: 'Diskon 50% · Hemat Rp501.000',
+                main: 'Rp499.000',
+                unit: '/2 bulan',
+                sub: 'Berlaku 2 bulan penuh untuk 1 Pemilik + 10 Kasir',
             },
         },
-        cta: 'Pilih Paket Bisnis',
+        cta: 'Daftar Langganan',
         features: [
-            'Seluruh fitur di Paket Starter',
-            'Laporan lengkap: mingguan, bulanan, & per kasir',
-            'Harga modal produk (HPP) & laporan profit',
-            'Member pelanggan, poin belanja, & voucher promo',
-            'Kitchen Display System (KDS) untuk bar & dapur',
-            'Chat prioritas langsung dengan tim admin',
+            'Seluruh fitur di lisensi Bayar Sekali',
+            'Kelola hingga 10 akun Kasir dalam 1 outlet',
+            'Bisa digunakan di banyak perangkat kasir & dapur',
+            'Laporan kinerja per kasir & pantau omzet',
+            'Chat langsung dengan tim Admin KasirKopi',
+            'Aktivasi cepat dengan kode verifikasi dari Admin',
         ],
     },
 ];
 
 const COMPARISON_ROWS = [
-    { feature: 'Layar kasir, catatan per item, Dine In / Take Away', pemula: true, starter: true, bisnis: true },
-    { feature: 'Pembayaran Tunai, QRIS statis, & Transfer', pemula: true, starter: true, bisnis: true },
-    { feature: 'Cetak struk 58 mm & bagikan lewat WhatsApp', pemula: true, starter: true, bisnis: true },
-    { feature: 'Riwayat transaksi penuh & void khusus pemilik', pemula: true, starter: true, bisnis: true },
-    { feature: 'Diskon transaksi & logo di kepala struk', pemula: false, starter: true, bisnis: true },
-    { feature: 'Stok produk opsional & pengingat menipis', pemula: false, starter: true, bisnis: true },
-    { feature: 'Laporan harian, shift kasir, & impor/ekspor data', pemula: false, starter: true, bisnis: true },
-    { feature: 'Laporan lengkap, harga modal (HPP), & profit', pemula: false, starter: false, bisnis: true },
-    { feature: 'Member & poin, voucher promo, & KDS', pemula: false, starter: false, bisnis: true },
+    { feature: 'Layar kasir, catatan per item, Dine In / Take Away', lifetime: true, subscription: true },
+    { feature: 'Pembayaran Tunai, QRIS statis, Transfer, & Kasbon', lifetime: true, subscription: true },
+    { feature: 'Cetak struk 58 mm, logo outlet, & bagikan WhatsApp', lifetime: true, subscription: true },
+    { feature: 'Diskon transaksi, stok opsional, & shift kasir', lifetime: true, subscription: true },
+    { feature: 'Harga modal (HPP), laporan lengkap, & profit', lifetime: true, subscription: true },
+    { feature: 'Member pelanggan, poin belanja, voucher, & KDS', lifetime: true, subscription: true },
+    { feature: 'Kelola hingga 10 akun Kasir dalam 1 outlet', lifetime: false, subscription: true },
+    { feature: 'Chat langsung dengan Admin KasirKopi', lifetime: false, subscription: true },
 ];
 
 const FAQS = [
     {
-        q: 'Apakah Paket Pemula benar-benar gratis selamanya?',
-        a: 'Ya. Paket Pemula gratis selamanya tanpa masa percobaan dan tanpa kartu pembayaran. Anda dapat langsung memakai layar kasir, pembayaran tunai, QRIS statis, transfer, serta cetak struk 58 mm.',
+        q: 'Bagaimana alur pendaftaran dan aktivasi lisensi KasirKopi?',
+        a: 'Saat mendaftar, sistem membaca ID Perangkat Anda secara otomatis. Setelah mengisi Nama Pemilik, Nama Outlet, dan memilih lisensi, kirimkan ID Perangkat & Nama Pemilik ke Admin untuk mendapatkan Kode Verifikasi atau Link Aktivasi.',
     },
     {
         q: 'Apakah uang QRIS dan transfer pelanggan masuk ke KasirKopi lebih dulu?',
@@ -425,7 +374,7 @@ const FAQS = [
         a: 'Versi web bisa langsung dibuka lewat browser di tablet, HP, maupun laptop/PC. Pada fase berikutnya hadir aplikasi Android dengan kunci PIN 6 digit, cetak printer Bluetooth, dan antrean transaksi saat sinyal terganggu.',
     },
     {
-        q: 'Apakah fitur stok wajib diisi jika kedai tidak menghitung stok?',
+        q: 'Apakah fitur stok wajib diisi jika outlet tidak menghitung stok?',
         a: 'Tidak wajib. Fitur stok bersifat opsional — Anda bebas membiarkannya nonaktif atau mengaktifkannya hanya untuk produk tertentu seperti roti dan minuman botolan.',
     },
     {
@@ -464,7 +413,7 @@ export default function Landing() {
 
     return (
         <div className="min-h-dvh bg-white text-[#23140C]" onClick={() => openDropdown && setOpenDropdown(null)}>
-            <Head title="KasirKopi — Aplikasi Kasir Digital untuk Kafe & Kedai Kopi Indonesia" />
+            <Head title="KasirKopi — Aplikasi Kasir Digital untuk Kafe & Outlet Kopi Indonesia" />
 
             {/* NAVBAR STICKY */}
             <header className="sticky top-0 z-40 border-b border-[#EFE6DC] bg-white/95 shadow-[0_2px_12px_rgba(35,20,12,0.05)] backdrop-blur-md">
@@ -605,7 +554,7 @@ export default function Landing() {
                                 Fitur Lengkap
                             </a>
                             <a href="#segmen" onClick={() => setMobileMenuOpen(false)} className="rounded-xl px-3 py-2.5 hover:bg-[#FAF5EE]">
-                                Konsep Kedai Kopi
+                                Konsep Outlet Kopi
                             </a>
                             <a href="#ekosistem" onClick={() => setMobileMenuOpen(false)} className="rounded-xl px-3 py-2.5 hover:bg-[#FAF5EE]">
                                 Ekosistem KasirKopi
@@ -848,10 +797,10 @@ export default function Landing() {
                     <div className="mx-auto max-w-[1220px] px-4 sm:px-6 lg:px-8">
                         <div className="mx-auto max-w-[680px] text-center">
                             <h2 className="text-[28px] leading-tight font-extrabold tracking-[-0.02em] text-[#23140C] sm:text-[34px]">
-                                Cocok Untuk Berbagai Konsep Kedai Kopi
+                                Cocok Untuk Berbagai Konsep Outlet Kopi
                             </h2>
                             <p className="mt-2.5 text-[15px] text-[#6D5746]">
-                                Baik kedai kopi rumahan, coffee bar cepat saji, maupun kafe dengan tempat duduk dan pastry.
+                                Baik outlet kopi rumahan, coffee bar cepat saji, maupun kafe dengan tempat duduk dan pastry.
                             </p>
                         </div>
 
@@ -888,14 +837,14 @@ export default function Landing() {
                                 Berkembang Bersama KasirKopi
                             </h2>
                             <p className="mt-2.5 text-[15px] text-[#6D5746]">
-                                Klik titik fitur pada tampilan kedai di bawah untuk melihat bagaimana setiap modul saling terhubung.
+                                Klik titik fitur pada tampilan outlet di bawah untuk melihat bagaimana setiap modul saling terhubung.
                             </p>
                         </div>
 
                         <div className="relative mt-10 hidden overflow-hidden rounded-[26px] border border-[#EAE0D5] bg-[#23140C] shadow-[0_24px_60px_rgba(35,20,12,0.16)] md:block">
                             <img
                                 src="/images/landing/feature-pos.jpg"
-                                alt="Tampak depan kedai kopi modern yang menggunakan ekosistem KasirKopi"
+                                alt="Tampak depan outlet kopi modern yang menggunakan ekosistem KasirKopi"
                                 className="aspect-[16/9] w-full object-cover opacity-90"
                             />
                             <div
@@ -946,7 +895,7 @@ export default function Landing() {
                             <div className="overflow-hidden rounded-2xl border border-[#EAE0D5]">
                                 <img
                                     src="/images/landing/feature-pos.jpg"
-                                    alt="Suasana kedai kopi modern"
+                                    alt="Suasana outlet kopi modern"
                                     className="aspect-[16/10] w-full object-cover"
                                 />
                             </div>
@@ -983,7 +932,7 @@ export default function Landing() {
                                 Aplikasi Kasir Yang Didesain Untuk Setiap Aspek Kafe
                             </h2>
                             <p className="mt-2.5 text-[15px] text-[#6D5746]">
-                                Pilih modul di bawah untuk melihat rincian manfaat bagi operasional harian kedai Anda.
+                                Pilih modul di bawah untuk melihat rincian manfaat bagi operasional harian outlet Anda.
                             </p>
                         </div>
 
@@ -1092,60 +1041,35 @@ export default function Landing() {
                                 </p>
                             </div>
 
-                            <div className="inline-flex rounded-full border border-[#E5D6C5] bg-[#FAF6F1] p-1 text-[13px] font-bold">
-                                {[
-                                    { key: 'monthly', label: 'Bulanan' },
-                                    { key: 'semiannual', label: '6 Bulan (-10%)' },
-                                    { key: 'annual', label: '12 Bulan (-20%)' },
-                                ].map((opt) => (
-                                    <button
-                                        key={opt.key}
-                                        type="button"
-                                        onClick={() => setBillingCycle(opt.key)}
-                                        className={`compact-control rounded-full px-4 py-2 transition ${
-                                            billingCycle === opt.key
-                                                ? 'bg-[#8B5A2B] text-white shadow-xs'
-                                                : 'text-[#5C4635] hover:text-[#23140C]'
-                                        }`}
-                                    >
-                                        {opt.label}
-                                    </button>
-                                ))}
-                            </div>
                         </div>
 
-                        <div className="mt-10 grid grid-cols-1 gap-6 lg:grid-cols-3 lg:items-stretch">
+                        <div className="mx-auto mt-10 grid max-w-[920px] grid-cols-1 gap-6 lg:grid-cols-2 lg:items-stretch">
                             {PACKAGES.map((pkg) => {
-                                const priceInfo = pkg.prices[billingCycle];
+                                const priceInfo = pkg.prices.monthly;
                                 const isCoffee = pkg.theme === 'coffee';
-                                const isEspresso = pkg.theme === 'espresso';
 
                                 const headerStyle = isCoffee
                                     ? 'bg-gradient-to-br from-[#6F451E] to-[#9B6636] text-white'
-                                    : isEspresso
-                                      ? 'bg-gradient-to-br from-[#2B190F] to-[#4A2E1B] text-white'
-                                      : 'bg-[#FAF4EC] text-[#23140C] border-b border-[#EFE4D7]';
+                                    : 'bg-[#FAF4EC] text-[#23140C] border-b border-[#EFE4D7]';
 
                                 return (
                                     <div
                                         key={pkg.key}
                                         className={`flex flex-col overflow-hidden rounded-[24px] bg-white transition ${
                                             isCoffee
-                                                ? 'border-2 border-[#8B5A2B] shadow-[0_24px_55px_rgba(122,75,34,0.20)] lg:-translate-y-2'
+                                                ? 'border-2 border-[#8B5A2B] shadow-[0_24px_55px_rgba(122,75,34,0.20)]'
                                                 : 'border border-[#E7DCD0] shadow-[0_8px_28px_rgba(35,20,12,0.06)]'
                                         }`}
                                     >
                                         {/* Header Kartu Berkontras */}
                                         <div className={`p-7 ${headerStyle}`}>
                                             <div className="flex items-center justify-between gap-2">
-                                                <h3 className="text-[22px] font-extrabold">{pkg.name}</h3>
+                                                <h3 className="text-[20px] font-extrabold">{pkg.name}</h3>
                                                 <span
-                                                    className={`rounded-full px-3 py-1 text-[11px] font-bold ${
+                                                    className={`shrink-0 rounded-full px-3 py-1 text-[11px] font-bold ${
                                                         isCoffee
                                                             ? 'bg-white text-[#7A4B22]'
-                                                            : isEspresso
-                                                              ? 'bg-[#E5B47E]/20 text-[#F3CA9B]'
-                                                              : 'bg-white text-[#7A4B22] ring-1 ring-[#E6D6C4]'
+                                                            : 'bg-white text-[#7A4B22] ring-1 ring-[#E6D6C4]'
                                                     }`}
                                                 >
                                                     {pkg.tierTag}
@@ -1153,33 +1077,31 @@ export default function Landing() {
                                             </div>
                                             <p
                                                 className={`mt-2 text-[13.5px] leading-relaxed ${
-                                                    isCoffee || isEspresso ? 'text-white/85' : 'text-[#6A5545]'
+                                                    isCoffee ? 'text-white/85' : 'text-[#6A5545]'
                                                 }`}
                                             >
                                                 {pkg.tagline}
                                             </p>
 
                                             <div className="mt-5 min-h-[26px]">
-                                                {priceInfo.original ? (
-                                                    <div className="flex flex-wrap items-center gap-2">
-                                                        <span className="text-[14.5px] font-semibold line-through tabular-nums text-white/60">
-                                                            {priceInfo.original}
-                                                        </span>
-                                                        <span
-                                                            className={`rounded-full px-2.5 py-0.5 text-[11px] font-bold ${
-                                                                isCoffee
-                                                                    ? 'bg-[#FCE2C4]/25 text-[#FFF2E2]'
-                                                                    : 'bg-[#E5B47E]/25 text-[#F8D6AC]'
-                                                            }`}
-                                                        >
-                                                            {priceInfo.saveBadge}
-                                                        </span>
-                                                    </div>
-                                                ) : (
-                                                    <span className="text-[12.5px] font-bold text-[#8B5A2B]">
-                                                        Harga tetap tanpa biaya langganan
+                                                <div className="flex flex-wrap items-center gap-2">
+                                                    <span
+                                                        className={`text-[14.5px] font-semibold line-through tabular-nums ${
+                                                            isCoffee ? 'text-white/65' : 'text-[#8C7360]'
+                                                        }`}
+                                                    >
+                                                        {priceInfo.original}
                                                     </span>
-                                                )}
+                                                    <span
+                                                        className={`rounded-full px-2.5 py-0.5 text-[11px] font-bold ${
+                                                            isCoffee
+                                                                ? 'bg-[#FCE2C4]/25 text-[#FFF2E2]'
+                                                                : 'bg-[#DCFCE7] text-[#15803D]'
+                                                        }`}
+                                                    >
+                                                        {priceInfo.saveBadge}
+                                                    </span>
+                                                </div>
                                             </div>
 
                                             <div className="mt-1.5 flex items-baseline gap-1.5">
@@ -1189,7 +1111,7 @@ export default function Landing() {
                                                 {priceInfo.unit && (
                                                     <span
                                                         className={`text-[13.5px] font-semibold ${
-                                                            isCoffee || isEspresso ? 'text-white/80' : 'text-[#7C6553]'
+                                                            isCoffee ? 'text-white/80' : 'text-[#7C6553]'
                                                         }`}
                                                     >
                                                         {priceInfo.unit}
@@ -1198,11 +1120,7 @@ export default function Landing() {
                                             </div>
                                             <p
                                                 className={`mt-2 text-[12.5px] font-semibold ${
-                                                    isCoffee
-                                                        ? 'text-[#FCE2C4]'
-                                                        : isEspresso
-                                                          ? 'text-[#E8BC8C]'
-                                                          : 'text-[#8B5A2B]'
+                                                    isCoffee ? 'text-[#FCE2C4]' : 'text-[#8B5A2B]'
                                                 }`}
                                             >
                                                 {priceInfo.sub}
@@ -1229,43 +1147,16 @@ export default function Landing() {
                                                 </ul>
                                             </div>
 
-                                            {pkg.key === 'pemula' ? (
-                                                <Link
-                                                    href={user ? appHref : '/masuk'}
-                                                    className="mt-7 flex h-[46px] w-full items-center justify-center rounded-full border-2 border-[#8B5A2B] bg-white text-[14.5px] font-bold text-[#8B5A2B] transition hover:bg-[#8B5A2B] hover:text-white"
-                                                >
-                                                    {user ? 'Masuk ke Aplikasi' : pkg.cta}
-                                                </Link>
-                                            ) : user?.role === 'kasir' ? (
-                                                <button
-                                                    type="button"
-                                                    onClick={() =>
-                                                        showLockedFeatureAlert({
-                                                            featureName: `Paket ${pkg.name}`,
-                                                            requiredPlan: pkg.name,
-                                                            isKasir: true,
-                                                        })
-                                                    }
-                                                    className={`mt-7 flex h-[46px] w-full items-center justify-center rounded-full text-[14.5px] font-bold transition ${
-                                                        isCoffee
-                                                            ? 'bg-gradient-to-r from-[#8B5A2B] to-[#A66D36] text-white shadow-sm hover:from-[#7A4B22] hover:to-[#8B5A2B]'
-                                                            : 'bg-[#2B190F] text-white hover:bg-[#3F2618]'
-                                                    }`}
-                                                >
-                                                    {pkg.cta}
-                                                </button>
-                                            ) : (
-                                                <Link
-                                                    href={`/paket/bayar?paket=${pkg.key}&periode=${billingCycle}`}
-                                                    className={`mt-7 flex h-[46px] w-full items-center justify-center rounded-full text-[14.5px] font-bold transition ${
-                                                        isCoffee
-                                                            ? 'bg-gradient-to-r from-[#8B5A2B] to-[#A66D36] text-white shadow-sm hover:from-[#7A4B22] hover:to-[#8B5A2B]'
-                                                            : 'bg-[#2B190F] text-white hover:bg-[#3F2618]'
-                                                    }`}
-                                                >
-                                                    {pkg.cta}
-                                                </Link>
-                                            )}
+                                            <Link
+                                                href={user ? appHref : `/daftar?lisensi=${pkg.key}`}
+                                                className={`mt-7 flex h-[46px] w-full items-center justify-center rounded-full text-[14.5px] font-bold transition ${
+                                                    isCoffee
+                                                        ? 'bg-gradient-to-r from-[#8B5A2B] to-[#A66D36] text-white shadow-sm hover:from-[#7A4B22] hover:to-[#8B5A2B]'
+                                                        : 'border-2 border-[#8B5A2B] bg-white text-[#8B5A2B] hover:bg-[#8B5A2B] hover:text-white'
+                                                }`}
+                                            >
+                                                {user ? 'Masuk ke Aplikasi' : pkg.cta}
+                                            </Link>
                                         </div>
                                     </div>
                                 );
@@ -1291,31 +1182,32 @@ export default function Landing() {
                         {showComparison && (
                             <div
                                 role="region"
-                                aria-label="Tabel perbandingan fitur paket KasirKopi"
+                                aria-label="Tabel perbandingan fitur lisensi KasirKopi"
                                 tabIndex={0}
                                 className="mt-6 overflow-x-auto rounded-[20px] border border-[#EAE0D5] bg-white shadow-xs"
                             >
-                                <table className="w-full min-w-[620px] border-collapse text-left text-[13.5px]">
+                                <table className="w-full min-w-[540px] border-collapse text-left text-[13.5px]">
                                     <thead>
                                         <tr className="border-b border-[#EAE0D5] bg-[#FAF6F1] text-[12px] font-bold text-[#6E5847] uppercase">
                                             <th className="px-6 py-4">Fitur KasirKopi</th>
-                                            <th className="px-4 py-4 text-center">Pemula</th>
-                                            <th className="px-4 py-4 text-center text-[#8B5A2B]">Starter</th>
-                                            <th className="px-4 py-4 text-center">Bisnis</th>
+                                            <th className="px-4 py-4 text-center">Bayar Sekali (1 Pemilik)</th>
+                                            <th className="px-4 py-4 text-center text-[#8B5A2B]">
+                                                Langganan (1 Pemilik + 10 Kasir)
+                                            </th>
                                         </tr>
                                     </thead>
                                     <tbody className="divide-y divide-[#F2E9DF]">
                                         {COMPARISON_ROWS.map((row) => (
                                             <tr key={row.feature} className="hover:bg-[#FCF9F5]">
                                                 <td className="px-6 py-3.5 font-semibold text-[#23140C]">{row.feature}</td>
-                                                {['pemula', 'starter', 'bisnis'].map((tier) => (
+                                                {['lifetime', 'subscription'].map((tier) => (
                                                     <td key={tier} className="px-4 py-3.5 text-center">
                                                         {row[tier] ? (
                                                             <Check className="mx-auto h-4 w-4 text-[#15803D]" aria-label="Termasuk" />
                                                         ) : (
                                                             <span className="inline-flex items-center gap-1 text-[12px] text-[#9A8574]">
                                                                 <Lock className="h-3 w-3" aria-hidden="true" />
-                                                                Terkunci
+                                                                Khusus Langganan
                                                             </span>
                                                         )}
                                                     </td>
@@ -1426,7 +1318,7 @@ export default function Landing() {
                         <div className="lg:col-span-4">
                             <BrandLogo size={28} textClassName="text-[20px]" inverted />
                             <p className="mt-4 max-w-[320px] text-[13.5px] leading-relaxed text-[#EAD8C5]">
-                                Aplikasi kasir (POS) khusus kafe dan kedai kopi Indonesia — cepat di meja bar, dana langsung ke rekening Anda, dan laporan harian selalu jelas.
+                                Aplikasi kasir (POS) khusus kafe dan outlet kopi Indonesia — cepat di meja bar, dana langsung ke rekening Anda, dan laporan harian selalu jelas.
                             </p>
                         </div>
 
@@ -1440,7 +1332,7 @@ export default function Landing() {
                                 </li>
                                 <li>
                                     <a href="#segmen" className="transition hover:text-white">
-                                        Untuk Kedai Kopi
+                                        Untuk Outlet Kopi
                                     </a>
                                 </li>
                                 <li>
@@ -1505,7 +1397,7 @@ export default function Landing() {
                     </div>
 
                     <div className="mt-12 flex flex-col items-center justify-between gap-3 border-t border-white/15 pt-6 text-[13px] text-[#DEC7B0] sm:flex-row">
-                        <p>Hak Cipta &copy; 2026 KasirKopi. Dirancang untuk kafe dan kedai kopi Indonesia.</p>
+                        <p>Hak Cipta &copy; 2026 KasirKopi. Dirancang untuk kafe dan outlet kopi Indonesia.</p>
                         <p>Web (Fase 1) &middot; Aplikasi Android (Fase 2)</p>
                     </div>
                 </div>

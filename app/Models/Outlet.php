@@ -11,6 +11,14 @@ class Outlet extends Model
 {
     use HasUuids;
 
+    public const LICENSE_OFFLINE_LIFETIME = 'offline_lifetime';
+    public const LICENSE_ONLINE_SUBSCRIPTION = 'online_subscription';
+
+    public const STATUS_PENDING = 'pending_activation';
+    public const STATUS_ACTIVE = 'active';
+    public const STATUS_EXPIRED = 'expired';
+    public const STATUS_SUSPENDED = 'suspended';
+
     protected $fillable = [
         'name',
         'slug',
@@ -25,6 +33,16 @@ class Outlet extends Model
         'point_redeem_value',
         'subscription_plan',
         'subscription_expires_at',
+        'license_type',
+        'license_status',
+        'licensed_device_id',
+        'pending_device_id',
+        'activation_code_hash',
+        'activation_code_expires_at',
+        'activation_token',
+        'activated_at',
+        'license_expires_at',
+        'max_cashiers',
     ];
 
     protected function casts(): array
@@ -35,6 +53,10 @@ class Outlet extends Model
             'points_earn_amount' => 'integer',
             'point_redeem_value' => 'integer',
             'subscription_expires_at' => 'datetime',
+            'activation_code_expires_at' => 'datetime',
+            'activated_at' => 'datetime',
+            'license_expires_at' => 'datetime',
+            'max_cashiers' => 'integer',
         ];
     }
 
@@ -83,18 +105,63 @@ class Outlet extends Model
         return $this->hasMany(Member::class);
     }
 
+    public function isLifetimeOwner(): bool
+    {
+        return ($this->license_type ?: self::LICENSE_OFFLINE_LIFETIME) === self::LICENSE_OFFLINE_LIFETIME;
+    }
+
+    public function isSubscriptionTeam(): bool
+    {
+        return $this->license_type === self::LICENSE_ONLINE_SUBSCRIPTION;
+    }
+
+    public function hasActiveLicense(): bool
+    {
+        if ($this->license_status !== self::STATUS_ACTIVE) {
+            return false;
+        }
+
+        if ($this->isSubscriptionTeam() && $this->license_expires_at && $this->license_expires_at->isPast()) {
+            return false;
+        }
+
+        return true;
+    }
+
+    public function maxCashierLimit(): int
+    {
+        if (! $this->isSubscriptionTeam()) {
+            return 0;
+        }
+
+        return (int) ($this->max_cashiers > 0 ? $this->max_cashiers : 10);
+    }
+
+    public function allowsCashiers(): bool
+    {
+        return $this->hasActiveLicense() && $this->isSubscriptionTeam() && $this->maxCashierLimit() > 0;
+    }
+
+    public function allowsAdminChat(): bool
+    {
+        return $this->hasActiveLicense() && $this->isSubscriptionTeam();
+    }
+
     public function hasPlanAtLeast(string $requiredPlan): bool
     {
-        $ranks = [
-            'pemula' => 0,
-            'starter' => 1,
-            'bisnis' => 2,
-        ];
+        if (! $this->hasActiveLicense()) {
+            return false;
+        }
 
-        $current = $ranks[strtolower((string) ($this->subscription_plan ?: 'pemula'))] ?? 0;
-        $needed = $ranks[strtolower($requiredPlan)] ?? 0;
+        if (strtolower($requiredPlan) === 'admin_chat') {
+            return $this->allowsAdminChat();
+        }
 
-        return $current >= $needed;
+        if (strtolower($requiredPlan) === 'cashiers') {
+            return $this->allowsCashiers();
+        }
+
+        return true;
     }
 
     public function qrisImageUrl(): ?string

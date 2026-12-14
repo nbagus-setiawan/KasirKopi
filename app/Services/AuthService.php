@@ -111,13 +111,27 @@ class AuthService
             $outletName = trim($data['outlet_name']);
             $timezone = OutletTime::normalizeTimezone($data['timezone'] ?? null);
 
+            $licenseType = ($data['license_type'] ?? Outlet::LICENSE_OFFLINE_LIFETIME) === Outlet::LICENSE_ONLINE_SUBSCRIPTION
+                ? Outlet::LICENSE_ONLINE_SUBSCRIPTION
+                : Outlet::LICENSE_OFFLINE_LIFETIME;
+
+            $rawDeviceId = (string) ($data['device_id'] ?? '');
+            $deviceId = preg_replace('/[^A-Za-z0-9_-]/', '', strtoupper(trim($rawDeviceId))) ?: '';
+            $deviceId = mb_substr($deviceId, 0, 80) ?: null;
+
+            $maxCashiers = $licenseType === Outlet::LICENSE_ONLINE_SUBSCRIPTION ? 10 : 0;
+
             $outlet = Outlet::query()->create([
                 'name' => $outletName,
                 'slug' => OutletSlug::generateUnique($outletName),
                 'address' => trim($data['outlet_address']),
                 'timezone' => $timezone,
                 'receipt_footer' => "Terima kasih sudah berkunjung ke {$outletName}!",
-                'subscription_plan' => 'pemula',
+                'subscription_plan' => 'bisnis',
+                'license_type' => $licenseType,
+                'license_status' => Outlet::STATUS_PENDING,
+                'licensed_device_id' => $deviceId,
+                'max_cashiers' => $maxCashiers,
             ]);
 
             return User::query()->create([

@@ -4,6 +4,7 @@ namespace App\Http\Controllers\Auth;
 
 use App\Http\Controllers\Controller;
 use App\Services\AuthService;
+use App\Services\LicenseActivationService;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Auth;
@@ -12,7 +13,10 @@ use Inertia\Response;
 
 class LoginController extends Controller
 {
-    public function __construct(private readonly AuthService $authService) {}
+    public function __construct(
+        private readonly AuthService $authService,
+        private readonly LicenseActivationService $licenseService,
+    ) {}
 
     public function show(): Response
     {
@@ -25,6 +29,7 @@ class LoginController extends Controller
             'email' => ['required', 'email'],
             'password' => ['required', 'string'],
             'remember' => ['nullable', 'boolean'],
+            'device_id' => ['nullable', 'string', 'max:80'],
         ], [
             'email.required' => 'Alamat email wajib diisi.',
             'email.email' => 'Format alamat email tidak valid.',
@@ -56,10 +61,34 @@ class LoginController extends Controller
                 ]);
         }
 
-        Auth::login($result['user'], (bool) ($validated['remember'] ?? false));
+        $user = $result['user'];
+        $outlet = $user->outlet;
+
+        // Validasi penguncian ID Perangkat untuk lisensi Bayar Sekali (1 Pemilik)
+        if ($outlet && $outlet->hasActiveLicense() && ! $this->licenseService->matchesRegisteredDevice($outlet, $validated['device_id'] ?? null)) {
+            return back()
+                ->withInput($request->only('email', 'remember'))
+                ->withErrors([
+                    'email' => 'Lisensi Bayar Sekali hanya berlaku pada perangkat yang sudah diaktivasi. Hubungi Admin jika ingin memindahkan perangkat.',
+                ]);
+        }
+
+        Auth::login($user, (bool) ($validated['remember'] ?? false));
         $request->session()->regenerate();
 
-        $targetRoute = $result['user']->isOwner() ? 'dashboard' : 'pos.index';
+        if ($outlet && ! $outlet->hasActiveLicense()) {
+            if ($user->isOwner()) {
+                return redirect()->route('license.activation.show');
+            }
+
+            Auth::logout();
+            $request->session()->invalidate();
+            $request->session()->regenerateToken();
+
+            return back()->with('warning', 'Lisensi outlet sedang menunggu aktivasi atau perpanjangan oleh pemilik.');
+        }
+
+        $targetRoute = $user->isOwner() ? 'dashboard' : 'pos.index';
 
         return redirect()->intended(route($targetRoute));
     }

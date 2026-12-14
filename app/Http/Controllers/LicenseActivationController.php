@@ -1,0 +1,106 @@
+<?php
+
+namespace App\Http\Controllers;
+
+use App\Models\Outlet;
+use App\Services\LicenseActivationService;
+use App\Support\OutletTime;
+use Illuminate\Http\RedirectResponse;
+use Illuminate\Http\Request;
+use Inertia\Inertia;
+use Inertia\Response;
+
+class LicenseActivationController extends Controller
+{
+    public function __construct(
+        private readonly LicenseActivationService $licenseService,
+    ) {}
+
+    public function show(Request $request): Response|RedirectResponse
+    {
+        $user = $request->user();
+        $outlet = $user?->outlet;
+
+        if (! $user || ! $outlet) {
+            return redirect()->route('login');
+        }
+
+        if ($user->isKasir()) {
+            if ($outlet->hasActiveLicense()) {
+                return redirect()->route('pos.index');
+            }
+
+            return redirect()
+                ->route('login')
+                ->with('warning', 'Lisensi outlet sedang menunggu aktivasi oleh pemilik.');
+        }
+
+        if ($outlet->hasActiveLicense()) {
+            return redirect()->route('dashboard');
+        }
+
+        $licenses = config('kasirkopi.licenses', []);
+        $licenseInfo = $licenses[$outlet->license_type] ?? $licenses[Outlet::LICENSE_OFFLINE_LIFETIME];
+        $channels = array_values(config('kasirkopi.payment_channels', []));
+
+        return Inertia::render('Auth/LicenseActivation', [
+            'outletInfo' => [
+                'name' => $outlet->name,
+                'owner_name' => $user->name,
+                'email' => $user->email,
+                'license_type' => $outlet->license_type,
+                'license_status' => $outlet->license_status,
+                'licensed_device_id' => $outlet->licensed_device_id,
+                'license_expires_at_label' => $outlet->license_expires_at
+                    ? OutletTime::toOutlet($outlet->license_expires_at, $outlet->timezone)->translatedFormat('d M Y')
+                    : null,
+            ],
+            'licenseInfo' => $licenseInfo,
+            'paymentChannels' => $channels,
+            'adminWhatsapp' => (string) config('kasirkopi.support.admin_whatsapp', '6281234567890'),
+        ]);
+    }
+
+    public function verifyCode(Request $request): RedirectResponse
+    {
+        $user = $request->user();
+        $outlet = $user?->outlet;
+
+        if (! $user || ! $outlet || ! $user->isOwner()) {
+            return redirect()->route('login');
+        }
+
+        $validated = $request->validate([
+            'activation_code' => ['required', 'string', 'min:4', 'max:20'],
+            'device_id' => ['nullable', 'string', 'max:80'],
+        ], [
+            'activation_code.required' => 'Masukkan kode verifikasi dari Admin terlebih dahulu.',
+        ]);
+
+        $this->licenseService->activateByCode(
+            $outlet,
+            $validated['activation_code'],
+            $validated['device_id'] ?? null,
+        );
+
+        return redirect()
+            ->route('dashboard')
+            ->with('success', 'Lisensi outlet berhasil diaktivasi. Selamat menggunakan KasirKopi!');
+    }
+
+    public function verifyLink(Request $request, string $token): RedirectResponse
+    {
+        $deviceId = $request->query('device_id');
+        $this->licenseService->activateByToken($token, is_string($deviceId) ? $deviceId : null);
+
+        if ($request->user()) {
+            return redirect()
+                ->route('dashboard')
+                ->with('success', 'Lisensi outlet berhasil diaktivasi melalui link verifikasi.');
+        }
+
+        return redirect()
+            ->route('login')
+            ->with('success', 'Lisensi outlet berhasil diaktivasi. Silakan masuk dengan akun pemilik Anda.');
+    }
+}

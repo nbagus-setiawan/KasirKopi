@@ -11,6 +11,7 @@ use App\Http\Controllers\DashboardController;
 use App\Http\Controllers\ExportController;
 use App\Http\Controllers\HelpCenterController;
 use App\Http\Controllers\KdsController;
+use App\Http\Controllers\LicenseActivationController;
 use App\Http\Controllers\MemberController;
 use App\Http\Controllers\MenuImportController;
 use App\Http\Controllers\MenuManagementController;
@@ -29,7 +30,11 @@ Route::get('/', function () {
     return Inertia::render('Landing');
 })->name('home');
 
-// Pembayaran & Upgrade Paket Starter / Bisnis (dapat diakses pengunjung baru maupun Owner yang sudah login)
+// Link aktivasi lisensi dari Admin (dapat dibuka langsung)
+Route::get('/aktivasi-lisensi/verifikasi/{token}', [LicenseActivationController::class, 'verifyLink'])
+    ->name('license.activation.verify-link');
+
+// Pembayaran & Perpanjangan Lisensi Outlet
 Route::get('/paket/bayar', [SubscriptionPaymentController::class, 'showCheckout'])->name('subscription.checkout');
 Route::post('/paket/bayar', [SubscriptionPaymentController::class, 'store'])->name('subscription.store');
 Route::get('/paket/status/{invoice}', [SubscriptionPaymentController::class, 'showStatus'])->name('subscription.status');
@@ -58,8 +63,12 @@ Route::middleware('guest')->group(function () {
 Route::middleware('auth')->group(function () {
     Route::post('/keluar', [LoginController::class, 'destroy'])->name('logout');
 
-    // Akses bersama Owner & Kasir
-    Route::middleware('role:owner,kasir')->group(function () {
+    // Halaman Menunggu Aktivasi & Verifikasi Kode dari Admin
+    Route::get('/aktivasi-lisensi', [LicenseActivationController::class, 'show'])->name('license.activation.show');
+    Route::post('/aktivasi-lisensi/verifikasi-kode', [LicenseActivationController::class, 'verifyCode'])->name('license.activation.verify-code');
+
+    // Akses bersama Owner & Kasir (wajib lisensi aktif)
+    Route::middleware(['role:owner,kasir', 'plan:active'])->group(function () {
         Route::get('/kasir', [PosController::class, 'index'])->name('pos.index');
         Route::get('/kasir/pembayaran', [PosController::class, 'checkout'])->name('pos.checkout');
         Route::post('/kasir/transaksi', [PosController::class, 'store'])->name('pos.store');
@@ -67,40 +76,39 @@ Route::middleware('auth')->group(function () {
         Route::get('/riwayat', [TransactionHistoryController::class, 'index'])->name('transactions.index');
         Route::post('/riwayat/{transaction}/lunasi', [TransactionHistoryController::class, 'settleDebt'])->name('transactions.settle');
 
-        // Pusat Bantuan: FAQ & Kirim Masukan (Semua Paket)
+        // Pusat Bantuan: FAQ & Kirim Masukan
         Route::get('/bantuan', [HelpCenterController::class, 'index'])->name('help.index');
         Route::post('/bantuan/masukan', [HelpCenterController::class, 'storeFeedback'])->name('help.feedback.store');
 
-        // Shift Kasir (Paket Starter & Bisnis)
-        Route::middleware('plan:starter')->group(function () {
-            Route::get('/shift', [ShiftController::class, 'index'])->name('shifts.index');
-            Route::post('/shift/buka', [ShiftController::class, 'open'])->name('shifts.open');
-            Route::post('/shift/{shift}/tutup', [ShiftController::class, 'close'])->name('shifts.close');
-        });
+        // Shift Kasir
+        Route::get('/shift', [ShiftController::class, 'index'])->name('shifts.index');
+        Route::post('/shift/buka', [ShiftController::class, 'open'])->name('shifts.open');
+        Route::post('/shift/{shift}/tutup', [ShiftController::class, 'close'])->name('shifts.close');
 
-        // Fitur Paket Bisnis untuk Owner & Kasir: Member/Poin, Cek Voucher POS, Kitchen Display (KDS)
-        Route::middleware('plan:bisnis')->group(function () {
-            Route::get('/member', [MemberController::class, 'index'])->name('members.index');
-            Route::get('/member/cari', [MemberController::class, 'lookup'])->name('members.lookup');
-            Route::post('/member', [MemberController::class, 'store'])->name('members.store');
-            Route::get('/member/{member}/riwayat', [MemberController::class, 'history'])->name('members.history');
+        // Member/Poin, Cek Voucher POS, Kitchen Display (KDS)
+        Route::get('/member', [MemberController::class, 'index'])->name('members.index');
+        Route::get('/member/cari', [MemberController::class, 'lookup'])->name('members.lookup');
+        Route::post('/member', [MemberController::class, 'store'])->name('members.store');
+        Route::get('/member/{member}/riwayat', [MemberController::class, 'history'])->name('members.history');
 
-            Route::post('/voucher/cek', [VoucherController::class, 'check'])->name('vouchers.check');
+        Route::post('/voucher/cek', [VoucherController::class, 'check'])->name('vouchers.check');
 
-            Route::get('/kds', [KdsController::class, 'index'])->name('kds.index');
-            Route::get('/kds/antrean', [KdsController::class, 'queue'])->name('kds.queue');
-            Route::post('/kds/{transaction}/status', [KdsController::class, 'updateStatus'])->name('kds.status');
-        });
+        Route::get('/kds', [KdsController::class, 'index'])->name('kds.index');
+        Route::get('/kds/antrean', [KdsController::class, 'queue'])->name('kds.queue');
+        Route::post('/kds/{transaction}/status', [KdsController::class, 'updateStatus'])->name('kds.status');
     });
 
     // Khusus Owner
     Route::middleware('role:owner')->group(function () {
-        Route::get('/dashboard', [DashboardController::class, 'index'])->name('dashboard');
-        Route::post('/riwayat/{transaction}/void', [TransactionHistoryController::class, 'void'])->name('transactions.void');
-        Route::get('/laporan', [ReportController::class, 'daily'])->name('reports.index');
+        // Info Lisensi & Langganan Outlet (tetap dapat diakses meski expired)
+        Route::get('/paket-langganan', [SubscriptionPaymentController::class, 'manage'])->name('subscription.manage');
 
-        // Fitur Paket Starter & Bisnis: Ekspor Data, Impor Menu, & Chat Admin
-        Route::middleware('plan:starter')->group(function () {
+        Route::middleware('plan:active')->group(function () {
+            Route::get('/dashboard', [DashboardController::class, 'index'])->name('dashboard');
+            Route::post('/riwayat/{transaction}/void', [TransactionHistoryController::class, 'void'])->name('transactions.void');
+            Route::get('/laporan', [ReportController::class, 'daily'])->name('reports.index');
+
+            // Ekspor Data & Impor Menu
             Route::get('/ekspor', [ExportController::class, 'index'])->name('exports.index');
             Route::get('/ekspor/unduh', [ExportController::class, 'download'])->name('exports.download');
 
@@ -109,15 +117,7 @@ Route::middleware('auth')->group(function () {
             Route::post('/menu/impor/pratinjau', [MenuImportController::class, 'preview'])->name('menus.import.preview');
             Route::post('/menu/impor/simpan', [MenuImportController::class, 'store'])->name('menus.import.store');
 
-            Route::get('/chat-admin', [AdminChatController::class, 'index'])->name('chat.index');
-            Route::post('/chat-admin', [AdminChatController::class, 'storeThread'])->name('chat.threads.store');
-            Route::get('/chat-admin/{thread}/pesan', [AdminChatController::class, 'messages'])->name('chat.messages.index');
-            Route::post('/chat-admin/{thread}/pesan', [AdminChatController::class, 'sendMessage'])->name('chat.messages.store');
-            Route::patch('/chat-admin/{thread}/status', [AdminChatController::class, 'updateStatus'])->name('chat.threads.status');
-        });
-
-        // Fitur Paket Bisnis Khusus Owner: Member/Poin, Harga Modal (HPP), Laporan Lengkap/Profit, Voucher & Promo
-        Route::middleware('plan:bisnis')->group(function () {
+            // Member/Poin, Harga Modal (HPP), Laporan Lengkap/Profit, Voucher & Promo
             Route::patch('/member/pengaturan-poin', [MemberController::class, 'updateSettings'])->name('members.settings.update');
             Route::patch('/member/{member}', [MemberController::class, 'update'])->name('members.update');
             Route::post('/member/{member}/poin', [MemberController::class, 'adjustPoints'])->name('members.points.adjust');
@@ -133,42 +133,50 @@ Route::middleware('auth')->group(function () {
             Route::patch('/voucher/{voucher}', [VoucherController::class, 'update'])->name('vouchers.update');
             Route::patch('/voucher/{voucher}/status', [VoucherController::class, 'toggle'])->name('vouchers.toggle');
             Route::delete('/voucher/{voucher}', [VoucherController::class, 'destroy'])->name('vouchers.destroy');
+
+            // Chat Admin (khusus Lisensi Langganan)
+            Route::middleware('plan:admin_chat')->group(function () {
+                Route::get('/chat-admin', [AdminChatController::class, 'index'])->name('chat.index');
+                Route::post('/chat-admin', [AdminChatController::class, 'storeThread'])->name('chat.threads.store');
+                Route::get('/chat-admin/{thread}/pesan', [AdminChatController::class, 'messages'])->name('chat.messages.index');
+                Route::post('/chat-admin/{thread}/pesan', [AdminChatController::class, 'sendMessage'])->name('chat.messages.store');
+                Route::patch('/chat-admin/{thread}/status', [AdminChatController::class, 'updateStatus'])->name('chat.threads.status');
+            });
+
+            // Kelola Akun Kasir (khusus Lisensi Langganan, maks 10 kasir)
+            Route::middleware('plan:cashiers')->group(function () {
+                Route::get('/kasir-akun', [CashierAccountController::class, 'index'])->name('cashiers.index');
+                Route::post('/kasir-akun', [CashierAccountController::class, 'store'])->name('cashiers.store');
+                Route::patch('/kasir-akun/{cashier}/status', [CashierAccountController::class, 'toggleStatus'])->name('cashiers.toggle');
+                Route::patch('/kasir-akun/{cashier}/reset-kredensial', [CashierAccountController::class, 'resetCredentials'])->name('cashiers.reset');
+            });
+
+            // Kelola Menu & Kategori
+            Route::get('/menu', [MenuManagementController::class, 'index'])->name('menus.index');
+            Route::post('/kategori', [MenuManagementController::class, 'storeCategory'])->name('categories.store');
+            Route::patch('/kategori/{category}', [MenuManagementController::class, 'updateCategory'])->name('categories.update');
+            Route::delete('/kategori/{category}', [MenuManagementController::class, 'destroyCategory'])->name('categories.destroy');
+            Route::post('/menu', [MenuManagementController::class, 'storeMenu'])->name('menus.store');
+            Route::patch('/menu/{menu}', [MenuManagementController::class, 'updateMenu'])->name('menus.update');
+            Route::patch('/menu/{menu}/status', [MenuManagementController::class, 'toggleMenu'])->name('menus.toggle');
+            Route::delete('/menu/{menu}', [MenuManagementController::class, 'destroyMenu'])->name('menus.destroy');
+
+            // Kelola Stok Produk (Opsional)
+            Route::get('/stok', [StockController::class, 'index'])->name('stock.index');
+            Route::patch('/stok/{menu}', [StockController::class, 'update'])->name('stock.update');
+            Route::post('/stok/{menu}/tambah', [StockController::class, 'restock'])->name('stock.restock');
+
+            // Pengaturan Outlet
+            Route::get('/pengaturan', [OutletSettingController::class, 'index'])->name('settings.index');
+            Route::patch('/pengaturan/profil', [OutletSettingController::class, 'updateProfile'])->name('settings.profile.update');
+            Route::post('/pengaturan/qris', [OutletSettingController::class, 'uploadQris'])->name('settings.qris.upload');
+            Route::delete('/pengaturan/qris', [OutletSettingController::class, 'destroyQris'])->name('settings.qris.destroy');
+            Route::post('/pengaturan/logo', [OutletSettingController::class, 'uploadLogo'])->name('settings.logo.upload');
+            Route::delete('/pengaturan/logo', [OutletSettingController::class, 'destroyLogo'])->name('settings.logo.destroy');
+            Route::post('/pengaturan/rekening', [OutletSettingController::class, 'storePaymentAccount'])->name('settings.accounts.store');
+            Route::patch('/pengaturan/rekening/{account}', [OutletSettingController::class, 'updatePaymentAccount'])->name('settings.accounts.update');
+            Route::patch('/pengaturan/rekening/{account}/status', [OutletSettingController::class, 'togglePaymentAccount'])->name('settings.accounts.toggle');
+            Route::delete('/pengaturan/rekening/{account}', [OutletSettingController::class, 'destroyPaymentAccount'])->name('settings.accounts.destroy');
         });
-
-        // Kelola Akun Kasir
-        Route::get('/kasir-akun', [CashierAccountController::class, 'index'])->name('cashiers.index');
-        Route::post('/kasir-akun', [CashierAccountController::class, 'store'])->name('cashiers.store');
-        Route::patch('/kasir-akun/{cashier}/status', [CashierAccountController::class, 'toggleStatus'])->name('cashiers.toggle');
-        Route::patch('/kasir-akun/{cashier}/reset-kredensial', [CashierAccountController::class, 'resetCredentials'])->name('cashiers.reset');
-
-        // Paket & Langganan Outlet
-        Route::get('/paket-langganan', [SubscriptionPaymentController::class, 'manage'])->name('subscription.manage');
-
-        // Kelola Menu & Kategori
-        Route::get('/menu', [MenuManagementController::class, 'index'])->name('menus.index');
-        Route::post('/kategori', [MenuManagementController::class, 'storeCategory'])->name('categories.store');
-        Route::patch('/kategori/{category}', [MenuManagementController::class, 'updateCategory'])->name('categories.update');
-        Route::delete('/kategori/{category}', [MenuManagementController::class, 'destroyCategory'])->name('categories.destroy');
-        Route::post('/menu', [MenuManagementController::class, 'storeMenu'])->name('menus.store');
-        Route::patch('/menu/{menu}', [MenuManagementController::class, 'updateMenu'])->name('menus.update');
-        Route::patch('/menu/{menu}/status', [MenuManagementController::class, 'toggleMenu'])->name('menus.toggle');
-        Route::delete('/menu/{menu}', [MenuManagementController::class, 'destroyMenu'])->name('menus.destroy');
-
-        // Kelola Stok Produk (Opsional)
-        Route::get('/stok', [StockController::class, 'index'])->name('stock.index');
-        Route::patch('/stok/{menu}', [StockController::class, 'update'])->name('stock.update');
-        Route::post('/stok/{menu}/tambah', [StockController::class, 'restock'])->name('stock.restock');
-
-        // Pengaturan Outlet
-        Route::get('/pengaturan', [OutletSettingController::class, 'index'])->name('settings.index');
-        Route::patch('/pengaturan/profil', [OutletSettingController::class, 'updateProfile'])->name('settings.profile.update');
-        Route::post('/pengaturan/qris', [OutletSettingController::class, 'uploadQris'])->name('settings.qris.upload');
-        Route::delete('/pengaturan/qris', [OutletSettingController::class, 'destroyQris'])->name('settings.qris.destroy');
-        Route::post('/pengaturan/logo', [OutletSettingController::class, 'uploadLogo'])->name('settings.logo.upload');
-        Route::delete('/pengaturan/logo', [OutletSettingController::class, 'destroyLogo'])->name('settings.logo.destroy');
-        Route::post('/pengaturan/rekening', [OutletSettingController::class, 'storePaymentAccount'])->name('settings.accounts.store');
-        Route::patch('/pengaturan/rekening/{account}', [OutletSettingController::class, 'updatePaymentAccount'])->name('settings.accounts.update');
-        Route::patch('/pengaturan/rekening/{account}/status', [OutletSettingController::class, 'togglePaymentAccount'])->name('settings.accounts.toggle');
-        Route::delete('/pengaturan/rekening/{account}', [OutletSettingController::class, 'destroyPaymentAccount'])->name('settings.accounts.destroy');
     });
 });

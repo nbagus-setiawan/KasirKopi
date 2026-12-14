@@ -23,6 +23,10 @@ class HelpCenterTest extends TestCase
             'address' => 'Jl. Bantuan '.$slug,
             'timezone' => 'Asia/Jakarta',
             'subscription_plan' => $plan,
+            'license_type' => $plan === 'pemula' ? Outlet::LICENSE_OFFLINE_LIFETIME : Outlet::LICENSE_ONLINE_SUBSCRIPTION,
+            'license_status' => Outlet::STATUS_ACTIVE,
+            'max_cashiers' => $plan === 'pemula' ? 0 : 10,
+            'activated_at' => now(),
         ]);
 
         $owner = User::query()->create([

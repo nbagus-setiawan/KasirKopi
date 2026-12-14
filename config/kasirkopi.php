@@ -57,73 +57,40 @@ return [
         'aktivasi-akun',
     ],
 
-    'packages' => [
-        'pemula' => [
-            'name' => 'Pemula',
-            'price' => 0,
+    'licenses' => [
+        'offline_lifetime' => [
+            'key' => 'offline_lifetime',
+            'name' => 'Bayar Sekali (1 Pemilik)',
+            'short_label' => 'Bayar Sekali',
+            'normal_price' => 500000,
+            'promo_price' => 249000,
+            'discount_percent' => 50,
+            'discount_amount' => 251000,
+            'discount_label' => 'Diskon 50% · Hemat Rp251.000',
+            'period_label' => 'Sekali bayar, aktif permanen',
             'max_cashiers' => 0,
+            'duration_months' => null,
+            'allows_cashiers' => false,
+            'allows_admin_chat' => false,
         ],
-        'starter' => [
-            'name' => 'Starter',
-            'price' => 150000,
-            'first_month_price' => 135000,
-            'max_cashiers' => 2,
-            'cycles' => [
-                'monthly' => [
-                    'label' => '1 Bulan (Bulan Pertama)',
-                    'months' => 1,
-                    'normal_price' => 150000,
-                    'promo_price' => 135000,
-                    'discount_label' => 'Diskon 10% bulan pertama',
-                ],
-                'semiannual' => [
-                    'label' => '6 Bulan',
-                    'months' => 6,
-                    'normal_price' => 900000,
-                    'promo_price' => 810000,
-                    'discount_label' => 'Hemat 10% (Rp90.000)',
-                ],
-                'annual' => [
-                    'label' => '12 Bulan',
-                    'months' => 12,
-                    'normal_price' => 1800000,
-                    'promo_price' => 1440000,
-                    'discount_label' => 'Hemat 20% (Rp360.000)',
-                ],
-            ],
-        ],
-        'bisnis' => [
-            'name' => 'Bisnis',
-            'price' => 250000,
-            'first_month_price' => 212500,
+        'online_subscription' => [
+            'key' => 'online_subscription',
+            'name' => 'Langganan (1 Pemilik + 10 Kasir)',
+            'short_label' => 'Langganan',
+            'normal_price' => 1000000,
+            'promo_price' => 499000,
+            'discount_percent' => 50,
+            'discount_amount' => 501000,
+            'discount_label' => 'Diskon 50% · Hemat Rp501.000',
+            'period_label' => 'Per 2 bulan',
             'max_cashiers' => 10,
-            'cycles' => [
-                'monthly' => [
-                    'label' => '1 Bulan (Bulan Pertama)',
-                    'months' => 1,
-                    'normal_price' => 250000,
-                    'promo_price' => 212500,
-                    'discount_label' => 'Diskon 15% bulan pertama',
-                ],
-                'semiannual' => [
-                    'label' => '6 Bulan',
-                    'months' => 6,
-                    'normal_price' => 1500000,
-                    'promo_price' => 1350000,
-                    'discount_label' => 'Hemat 10% (Rp150.000)',
-                ],
-                'annual' => [
-                    'label' => '12 Bulan',
-                    'months' => 12,
-                    'normal_price' => 3000000,
-                    'promo_price' => 2400000,
-                    'discount_label' => 'Hemat 20% (Rp600.000)',
-                ],
-            ],
+            'duration_months' => 2,
+            'allows_cashiers' => true,
+            'allows_admin_chat' => true,
         ],
     ],
 
-    // Tujuan transfer resmi KasirKopi (Bagian 15 PRD): dibaca dari .env lewat config, bukan env() langsung di kode
+    // Tujuan transfer resmi KasirKopi: dibaca dari .env lewat config, bukan env() langsung di kode
     'payment_channels' => [
         'dana' => [
             'key' => 'dana',
@@ -153,19 +120,9 @@ return [
 
     'invoice_expiry_hours' => 24,
 
-    // Integrasi Bot Telegram Admin untuk konfirmasi pembayaran paket (Bagian 15 PRD)
-    'telegram' => [
-        'bot_token' => env('TELEGRAM_BOT_TOKEN', ''),
-        'admin_chat_id' => env('TELEGRAM_ADMIN_CHAT_ID', ''),
-        'admin_ids' => array_values(array_filter(array_map(
-            static fn (string $id): string => trim($id),
-            explode(',', (string) env('TELEGRAM_ADMIN_IDS', (string) env('TELEGRAM_ADMIN_CHAT_ID', ''))),
-        ))),
-        'webhook_secret' => env('TELEGRAM_WEBHOOK_SECRET', ''),
-    ],
-
-    // Email admin tujuan penerusan masukan dari Pusat Bantuan (Bagian 15 PRD)
+    // Kontak & Email admin untuk aktivasi lisensi dan penerusan masukan Pusat Bantuan
     'support' => [
         'admin_email' => env('SUPPORT_ADMIN_EMAIL', env('MAIL_FROM_ADDRESS', 'admin@kasirkopi.id')),
+        'admin_whatsapp' => env('SUPPORT_ADMIN_WHATSAPP', '6281234567890'),
     ],
 ];

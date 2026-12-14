@@ -1,8 +1,11 @@
-import { useState } from 'react';
+import { useEffect, useState } from 'react';
 import { Head, Link, useForm, usePage } from '@inertiajs/react';
-import { ArrowLeft, ArrowRight, Check, Eye, EyeOff, Info } from 'lucide-react';
+import { ArrowLeft, ArrowRight, Check, Copy, Eye, EyeOff, Info, Smartphone } from 'lucide-react';
 import BrandLogo from '../../Components/BrandLogo';
 import AuthSplitLayout from '../../Layouts/AuthSplitLayout';
+import { getOrCreateDeviceId } from '../../utils/deviceId';
+import { formatRupiah } from '../../utils/format';
+import { kasirToast } from '../../utils/swal';
 
 const STEPS = [
     { number: 1, label: 'Data Outlet' },
@@ -10,7 +13,7 @@ const STEPS = [
     { number: 3, label: 'PIN 6 Digit' },
 ];
 
-export default function Register() {
+export default function Register({ initialLicenseType = 'offline_lifetime', licenses = [] }) {
     const { timezones } = usePage().props;
     const [step, setStep] = useState(1);
     const [stepError, setStepError] = useState('');
@@ -22,11 +25,28 @@ export default function Register() {
         outlet_name: '',
         outlet_address: '',
         timezone: 'Asia/Jakarta',
+        license_type: initialLicenseType,
+        device_id: '',
         password: '',
         password_confirmation: '',
         pin: '',
         pin_confirmation: '',
     });
+
+    useEffect(() => {
+        setData('device_id', getOrCreateDeviceId());
+    }, []);
+
+    const handleCopyDeviceId = () => {
+        if (navigator.clipboard && data.device_id) {
+            navigator.clipboard.writeText(data.device_id);
+            kasirToast.fire({
+                icon: 'success',
+                iconColor: '#15803D',
+                title: 'ID Perangkat disalin.',
+            });
+        }
+    };
 
     const handleNextStep = () => {
         setStepError('');
@@ -73,7 +93,14 @@ export default function Register() {
 
         post('/daftar', {
             onError: (backendErrors) => {
-                if (backendErrors.owner_name || backendErrors.email || backendErrors.outlet_name || backendErrors.outlet_address) {
+                if (
+                    backendErrors.owner_name ||
+                    backendErrors.email ||
+                    backendErrors.outlet_name ||
+                    backendErrors.outlet_address ||
+                    backendErrors.license_type ||
+                    backendErrors.device_id
+                ) {
                     setStep(1);
                 } else if (backendErrors.password) {
                     setStep(2);
@@ -110,7 +137,9 @@ export default function Register() {
             </div>
 
             <h1 className="text-[24px] leading-tight font-extrabold text-[#26170F]">Daftar Akun Outlet</h1>
-            <p className="mt-1 mb-4 text-[13px] text-[#7C6350]">Lengkapi 3 langkah singkat untuk mulai memakai KasirKopi.</p>
+            <p className="mt-1 mb-4 text-[13px] text-[#7C6350]">
+                Lengkapi 3 langkah singkat lalu aktivasi lisensi menggunakan ID Perangkat Anda.
+            </p>
 
             {/* Indikator 3 Langkah */}
             <div className="mb-5 grid grid-cols-3 gap-2">
@@ -148,9 +177,86 @@ export default function Register() {
             <form onSubmit={handleSubmit} className="space-y-3.5">
                 {step === 1 && (
                     <>
+                        {/* Pilihan Lisensi Outlet */}
+                        <div>
+                            <label className="mb-1.5 block text-[12.5px] font-bold text-[#3B2417]">
+                                Pilih Jenis Lisensi Outlet
+                            </label>
+                            <div className="grid grid-cols-1 gap-2 sm:grid-cols-2">
+                                {licenses.map((lic) => {
+                                    const active = data.license_type === lic.key;
+                                    return (
+                                        <button
+                                            key={lic.key}
+                                            type="button"
+                                            onClick={() => setData('license_type', lic.key)}
+                                            className={`rounded-xl border p-3 text-left transition ${
+                                                active
+                                                    ? 'border-[#8B5A2B] bg-[#FAF1E6] ring-2 ring-[#8B5A2B]/15'
+                                                    : 'border-[#D9C8B6] bg-white hover:border-[#B5926E]'
+                                            }`}
+                                        >
+                                            <div className="flex items-center justify-between gap-1">
+                                                <span className="text-[12px] font-extrabold text-[#26170F]">
+                                                    {lic.short_label}
+                                                </span>
+                                                <span className="rounded-full bg-[#DCFCE7] px-2 py-0.5 text-[10px] font-extrabold text-[#15803D]">
+                                                    Diskon {lic.discount_percent}%
+                                                </span>
+                                            </div>
+                                            <div className="mt-1 text-[11px] font-semibold text-[#7C6350]">
+                                                {lic.max_cashiers > 0
+                                                    ? `1 Pemilik + ${lic.max_cashiers} Kasir`
+                                                    : 'Khusus 1 Pemilik'}
+                                            </div>
+                                            <div className="mt-1.5 flex items-baseline gap-1.5 tabular-nums">
+                                                <span className="text-[11px] text-[#9A8472] line-through">
+                                                    {formatRupiah(lic.normal_price)}
+                                                </span>
+                                                <span className="text-[14px] font-extrabold text-[#8B5A2B]">
+                                                    {formatRupiah(lic.promo_price)}
+                                                </span>
+                                            </div>
+                                            <div className="text-[10.5px] font-semibold text-[#7C6350]">
+                                                {lic.period_label}
+                                            </div>
+                                        </button>
+                                    );
+                                })}
+                            </div>
+                            {errors.license_type && (
+                                <p className="mt-1 text-[12px] font-semibold text-[#DC2626]">{errors.license_type}</p>
+                            )}
+                        </div>
+
+                        {/* ID Perangkat Otomatis */}
+                        <div className="rounded-xl border border-[#E5D6C5] bg-[#FCF7EF] px-3.5 py-2.5">
+                            <div className="flex items-center justify-between gap-2">
+                                <div className="flex items-center gap-2">
+                                    <Smartphone className="h-4 w-4 text-[#8B5A2B]" aria-hidden="true" />
+                                    <div>
+                                        <div className="text-[10.5px] font-extrabold tracking-wider text-[#7C6350] uppercase">
+                                            ID Perangkat Anda
+                                        </div>
+                                        <div className="font-mono text-[13px] font-extrabold text-[#26170F] tabular-nums">
+                                            {data.device_id || 'Memuat...'}
+                                        </div>
+                                    </div>
+                                </div>
+                                <button
+                                    type="button"
+                                    onClick={handleCopyDeviceId}
+                                    className="compact-control inline-flex h-[32px] items-center gap-1 rounded-lg border border-[#D9C8B6] bg-white px-2.5 text-[11.5px] font-bold text-[#4A3222] hover:border-[#8B5A2B]"
+                                >
+                                    <Copy className="h-3 w-3" aria-hidden="true" />
+                                    <span>Salin</span>
+                                </button>
+                            </div>
+                        </div>
+
                         <div>
                             <label htmlFor="owner_name" className="mb-1 block text-[12.5px] font-bold text-[#3B2417]">
-                                Nama Owner
+                                Nama Pemilik (Owner)
                             </label>
                             <input
                                 id="owner_name"
@@ -160,7 +266,9 @@ export default function Register() {
                                 placeholder="Contoh: Andi Pratama"
                                 className="h-[44px] w-full rounded-xl border border-[#D9C8B6] bg-white px-3.5 text-[14px] text-[#26170F] outline-none focus:border-[#8B5A2B] focus:ring-2 focus:ring-[#8B5A2B]/15"
                             />
-                            {errors.owner_name && <p className="mt-1 text-[12px] font-semibold text-[#DC2626]">{errors.owner_name}</p>}
+                            {errors.owner_name && (
+                                <p className="mt-1 text-[12px] font-semibold text-[#DC2626]">{errors.owner_name}</p>
+                            )}
                         </div>
 
                         <div>
@@ -181,17 +289,19 @@ export default function Register() {
                         <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
                             <div>
                                 <label htmlFor="outlet_name" className="mb-1 block text-[12.5px] font-bold text-[#3B2417]">
-                                    Nama Outlet / Kafe
+                                    Nama Outlet
                                 </label>
                                 <input
                                     id="outlet_name"
                                     type="text"
                                     value={data.outlet_name}
                                     onChange={(e) => setData('outlet_name', e.target.value)}
-                                    placeholder="Contoh: Kafe Putak"
+                                    placeholder="Contoh: Outlet Putak"
                                     className="h-[44px] w-full rounded-xl border border-[#D9C8B6] bg-white px-3.5 text-[14px] text-[#26170F] outline-none focus:border-[#8B5A2B] focus:ring-2 focus:ring-[#8B5A2B]/15"
                                 />
-                                {errors.outlet_name && <p className="mt-1 text-[12px] font-semibold text-[#DC2626]">{errors.outlet_name}</p>}
+                                {errors.outlet_name && (
+                                    <p className="mt-1 text-[12px] font-semibold text-[#DC2626]">{errors.outlet_name}</p>
+                                )}
                             </div>
 
                             <div>

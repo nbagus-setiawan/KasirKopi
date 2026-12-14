@@ -31,8 +31,8 @@ class HelpCenterService
             [
                 'id' => 'struk-logo-footer',
                 'topic' => 'Kasir & Struk',
-                'question' => 'Bagaimana cara memasang logo kedai dan catatan bawah pada struk?',
-                'answer' => 'Buka menu Pengaturan Outlet pada bagian Profil & Tampilan Struk. Unggah logo berformat PNG (maksimal 5 MB) yang otomatis dikonversi menjadi pratinjau hitam-putih agar tajam di printer thermal 58 mm, lalu isi teks footer seperti kata sandi Wi-Fi atau akun media sosial kedai.',
+                'question' => 'Bagaimana cara memasang logo outlet dan catatan bawah pada struk?',
+                'answer' => 'Buka menu Pengaturan Outlet pada bagian Profil & Tampilan Struk. Unggah logo berformat PNG (maksimal 5 MB) yang otomatis dikonversi menjadi pratinjau hitam-putih agar tajam di printer thermal 58 mm, lalu isi teks footer seperti kata sandi Wi-Fi atau akun media sosial outlet.',
             ],
             [
                 'id' => 'kasbon-pelunasan',

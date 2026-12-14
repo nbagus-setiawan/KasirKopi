@@ -16,7 +16,7 @@ class CashierShiftTest extends TestCase
 {
     use RefreshDatabase;
 
-    private function createOutletWithUsers(string $plan = 'starter', string $slug = 'kopi-shift'): array
+    private function createOutletWithUsers(string $plan = 'starter', string $slug = 'kopi-shift', string $status = Outlet::STATUS_ACTIVE): array
     {
         $outlet = Outlet::query()->create([
             'name' => 'Kopi '.strtoupper($slug),
@@ -24,6 +24,10 @@ class CashierShiftTest extends TestCase
             'address' => 'Jl. Barista No. 10',
             'timezone' => 'Asia/Jakarta',
             'subscription_plan' => $plan,
+            'license_type' => $plan === 'pemula' ? Outlet::LICENSE_OFFLINE_LIFETIME : Outlet::LICENSE_ONLINE_SUBSCRIPTION,
+            'license_status' => $status,
+            'max_cashiers' => $plan === 'pemula' ? 0 : 10,
+            'activated_at' => $status === Outlet::STATUS_ACTIVE ? now() : null,
         ]);
 
         $owner = User::query()->create([
@@ -75,15 +79,11 @@ class CashierShiftTest extends TestCase
 
     public function test_paket_pemula_tidak_bisa_mengakses_shift_kasir(): void
     {
-        $data = $this->createOutletWithUsers('pemula', 'outlet-pemula');
+        $data = $this->createOutletWithUsers('pemula', 'outlet-pending', Outlet::STATUS_PENDING);
 
         $this->actingAs($data['owner'])
             ->get('/shift')
-            ->assertRedirect(route('subscription.manage'));
-
-        $this->actingAs($data['kasir1'])
-            ->get('/shift')
-            ->assertRedirect(route('pos.index'));
+            ->assertRedirect(route('license.activation.show'));
 
         $this->actingAs($data['owner'])
             ->postJson('/shift/buka', ['opening_cash' => 150000])

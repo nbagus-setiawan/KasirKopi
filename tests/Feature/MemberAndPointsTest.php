@@ -17,15 +17,19 @@ class MemberAndPointsTest extends TestCase
 {
     use RefreshDatabase;
 
-    private function seedBisnisOutlet(string $slug = 'kopi-bisnis', string $plan = 'bisnis'): array
+    private function seedBisnisOutlet(string $slug = 'kopi-bisnis', string $plan = 'bisnis', string $status = Outlet::STATUS_ACTIVE): array
     {
         $outlet = Outlet::query()->create([
-            'name' => 'Kedai ' . strtoupper($slug),
+            'name' => 'Outlet ' . strtoupper($slug),
             'slug' => $slug,
             'address' => 'Jl. Kopi Nusantara No. 1',
             'timezone' => 'Asia/Jakarta',
             'subscription_plan' => $plan,
             'subscription_expires_at' => $plan === 'pemula' ? null : now()->addMonth(),
+            'license_type' => $plan === 'pemula' ? Outlet::LICENSE_OFFLINE_LIFETIME : Outlet::LICENSE_ONLINE_SUBSCRIPTION,
+            'license_status' => $status,
+            'max_cashiers' => $plan === 'pemula' ? 0 : 10,
+            'activated_at' => $status === Outlet::STATUS_ACTIVE ? now() : null,
             'points_earn_amount' => 10000,
             'point_redeem_value' => 500,
         ]);
@@ -69,16 +73,11 @@ class MemberAndPointsTest extends TestCase
 
     public function test_pemula_and_starter_outlets_are_blocked_from_member_feature(): void
     {
-        $pemula = $this->seedBisnisOutlet('pemula-cafe', 'pemula');
-        $starter = $this->seedBisnisOutlet('starter-cafe', 'starter');
+        $pending = $this->seedBisnisOutlet('pending-cafe', 'pemula', Outlet::STATUS_PENDING);
 
-        $this->actingAs($pemula['owner'])
+        $this->actingAs($pending['owner'])
             ->get('/member')
-            ->assertRedirect(route('subscription.manage'));
-
-        $this->actingAs($starter['owner'])
-            ->get('/member')
-            ->assertRedirect(route('subscription.manage'));
+            ->assertRedirect(route('license.activation.show'));
     }
 
     public function test_bisnis_owner_and_kasir_can_register_and_lookup_member_by_phone(): void

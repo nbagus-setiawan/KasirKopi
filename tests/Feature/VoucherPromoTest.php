@@ -16,15 +16,19 @@ class VoucherPromoTest extends TestCase
 {
     use RefreshDatabase;
 
-    private function seedOutlet(string $slug = 'kopi-promo', string $plan = 'bisnis'): array
+    private function seedOutlet(string $slug = 'kopi-promo', string $plan = 'bisnis', string $status = Outlet::STATUS_ACTIVE): array
     {
         $outlet = Outlet::query()->create([
-            'name' => 'Kedai ' . strtoupper($slug),
+            'name' => 'Outlet ' . strtoupper($slug),
             'slug' => $slug,
             'address' => 'Jl. Promo Kopi No. 3',
             'timezone' => 'Asia/Jakarta',
             'subscription_plan' => $plan,
             'subscription_expires_at' => $plan === 'pemula' ? null : now()->addMonth(),
+            'license_type' => $plan === 'pemula' ? Outlet::LICENSE_OFFLINE_LIFETIME : Outlet::LICENSE_ONLINE_SUBSCRIPTION,
+            'license_status' => $status,
+            'max_cashiers' => $plan === 'pemula' ? 0 : 10,
+            'activated_at' => $status === Outlet::STATUS_ACTIVE ? now() : null,
         ]);
 
         $owner = User::query()->create([
@@ -66,12 +70,12 @@ class VoucherPromoTest extends TestCase
 
     public function test_non_bisnis_blocked_and_kasir_cannot_manage_vouchers(): void
     {
-        $starter = $this->seedOutlet('starter-v', 'starter');
+        $pending = $this->seedOutlet('pending-v', 'starter', Outlet::STATUS_PENDING);
         $bisnis = $this->seedOutlet('bisnis-v', 'bisnis');
 
-        $this->actingAs($starter['owner'])
+        $this->actingAs($pending['owner'])
             ->get('/voucher')
-            ->assertRedirect(route('subscription.manage'));
+            ->assertRedirect(route('license.activation.show'));
 
         $this->actingAs($bisnis['kasir'])
             ->getJson('/voucher')

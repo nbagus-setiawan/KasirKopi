@@ -21,39 +21,41 @@ use Throwable;
 
 class SubscriptionService
 {
-    public function __construct(
-        private readonly TelegramSubscriptionService $telegramService,
-    ) {}
-
     /**
-     * Ambil konfigurasi harga paket & periode berbayar (Starter / Bisnis).
+     * Ambil konfigurasi harga lisensi (Bayar Sekali / Langganan 2 Bulan).
      *
      * @return array{plan: string, plan_name: string, cycle: string, cycle_label: string, months: int, normal_price: int, promo_price: int, discount_label: string}
      */
-    public function resolvePricing(string $plan, string $cycle): array
+    public function resolvePricing(string $plan, string $cycle = '2_months'): array
     {
-        $packages = config('kasirkopi.packages', []);
+        $licenses = config('kasirkopi.licenses', []);
 
-        if (! in_array($plan, ['starter', 'bisnis'], true) || ! isset($packages[$plan])) {
-            $plan = 'starter';
+        if ($plan === 'offline_lifetime') {
+            $meta = $licenses['offline_lifetime'];
+
+            return [
+                'plan' => 'offline_lifetime',
+                'plan_name' => $meta['name'],
+                'cycle' => 'lifetime',
+                'cycle_label' => $meta['period_label'],
+                'months' => 0,
+                'normal_price' => (int) $meta['normal_price'],
+                'promo_price' => (int) $meta['promo_price'],
+                'discount_label' => (string) $meta['discount_label'],
+            ];
         }
 
-        $cycles = $packages[$plan]['cycles'] ?? [];
-        if (! isset($cycles[$cycle])) {
-            $cycle = 'monthly';
-        }
-
-        $meta = $cycles[$cycle];
+        $meta = $licenses['online_subscription'];
 
         return [
-            'plan' => $plan,
-            'plan_name' => $packages[$plan]['name'],
-            'cycle' => $cycle,
-            'cycle_label' => $meta['label'],
-            'months' => (int) ($meta['months'] ?? 1),
+            'plan' => 'online_subscription',
+            'plan_name' => $meta['name'],
+            'cycle' => '2_months',
+            'cycle_label' => $meta['period_label'],
+            'months' => (int) ($meta['duration_months'] ?? 2),
             'normal_price' => (int) $meta['normal_price'],
             'promo_price' => (int) $meta['promo_price'],
-            'discount_label' => (string) ($meta['discount_label'] ?? ''),
+            'discount_label' => (string) $meta['discount_label'],
         ];
     }
 
@@ -193,21 +195,19 @@ class SubscriptionService
             'cycle' => $pricing['cycle_label'],
             'channel' => $channels[$channelKey]['label'],
             'total_amount' => Money::format($invoice->total_amount),
-            'next_email_notice' => 'Setelah dikonfirmasi admin, email aktivasi berisi tautan "Silakan login di sini" ('.url('/masuk').') akan dikirim ke '.$invoice->email,
+            'next_email_notice' => 'Setelah dikonfirmasi admin, aktivasi lisensi akan dikirim ke '.$invoice->email,
         ]);
-
-        $this->telegramService->notifyNewInvoice($invoice);
 
         return $invoice->fresh();
     }
 
     /**
-     * Konfirmasi pembayaran oleh Admin (dipakai webhook Telegram & aplikasi Admin Android Tahap 3).
+     * Konfirmasi pembayaran oleh Admin.
      * Dilindungi lockForUpdate agar tekan ganda tidak mengaktifkan paket dua kali.
      */
     public function confirmInvoice(
         SubscriptionInvoice $invoice,
-        ?string $reviewerTelegramId = null,
+        ?string $reviewerId = null,
         ?string $reviewerName = null,
         ?bool &$alreadyProcessed = null,
     ): SubscriptionInvoice {
@@ -215,7 +215,7 @@ class SubscriptionService
         $expiresAtLabel = null;
         $pricing = $this->resolvePricing($invoice->plan, $invoice->billing_cycle);
 
-        $updated = DB::transaction(function () use ($invoice, $reviewerTelegramId, $reviewerName, $pricing, &$alreadyProcessed, &$expiresAtLabel) {
+        $updated = DB::transaction(function () use ($invoice, $reviewerName, $pricing, &$alreadyProcessed, &$expiresAtLabel) {
             /** @var SubscriptionInvoice $locked */
             $locked = SubscriptionInvoice::query()
                 ->with('outlet')
@@ -251,19 +251,23 @@ class SubscriptionService
                 'status' => SubscriptionInvoice::STATUS_CONFIRMED,
                 'pending_unique_key' => null,
                 'confirmed_at' => now(),
-                'reviewed_by_telegram_id' => $reviewerTelegramId,
                 'reviewed_by_name' => $reviewerName,
             ]);
 
             if ($targetOutlet) {
-                $baseDate = ($targetOutlet->subscription_expires_at && $targetOutlet->subscription_expires_at->isFuture())
-                    ? $targetOutlet->subscription_expires_at->copy()
+                $baseDate = ($targetOutlet->license_expires_at && $targetOutlet->license_expires_at->isFuture())
+                    ? $targetOutlet->license_expires_at->copy()
                     : now();
-                $newExpiry = $baseDate->addMonths($pricing['months']);
+                $newExpiry = $baseDate->addMonths(max(2, $pricing['months']));
 
                 $targetOutlet->update([
-                    'subscription_plan' => $locked->plan,
+                    'subscription_plan' => 'bisnis',
                     'subscription_expires_at' => $newExpiry,
+                    'license_type' => Outlet::LICENSE_ONLINE_SUBSCRIPTION,
+                    'license_status' => Outlet::STATUS_ACTIVE,
+                    'max_cashiers' => 10,
+                    'activated_at' => $targetOutlet->activated_at ?? now('UTC'),
+                    'license_expires_at' => $newExpiry,
                 ]);
 
                 $tz = $targetOutlet->timezone ?: config('kasirkopi.default_timezone', 'Asia/Jakarta');
@@ -414,13 +418,13 @@ class SubscriptionService
     }
 
     /**
-     * Penolakan pembayaran oleh Admin beserta alasan (dipakai webhook Telegram & aplikasi Admin Android).
+     * Penolakan pembayaran oleh Admin beserta alasan.
      * Dilindungi lockForUpdate agar tidak diproses dua kali.
      */
     public function rejectInvoice(
         SubscriptionInvoice $invoice,
         string $reason,
-        ?string $reviewerTelegramId = null,
+        ?string $reviewerId = null,
         ?string $reviewerName = null,
         ?bool &$alreadyProcessed = null,
     ): SubscriptionInvoice {
@@ -428,7 +432,7 @@ class SubscriptionService
         $cleanReason = trim($reason) !== '' ? trim($reason) : 'Bukti transfer belum sesuai mutasi rekening.';
         $pricing = $this->resolvePricing($invoice->plan, $invoice->billing_cycle);
 
-        $updated = DB::transaction(function () use ($invoice, $cleanReason, $reviewerTelegramId, $reviewerName, &$alreadyProcessed) {
+        $updated = DB::transaction(function () use ($invoice, $cleanReason, $reviewerName, &$alreadyProcessed) {
             /** @var SubscriptionInvoice $locked */
             $locked = SubscriptionInvoice::query()
                 ->with('outlet')
@@ -446,7 +450,6 @@ class SubscriptionService
                 'status' => SubscriptionInvoice::STATUS_REJECTED,
                 'pending_unique_key' => null,
                 'rejection_reason' => $cleanReason,
-                'reviewed_by_telegram_id' => $reviewerTelegramId,
                 'reviewed_by_name' => $reviewerName,
                 'rejected_at' => now(),
             ]);

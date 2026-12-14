@@ -18,14 +18,18 @@ class ExportDataTest extends TestCase
 {
     use RefreshDatabase;
 
-    private function seedOutletWithData(string $plan, string $slug, string $menuName, string $invoiceNumber): array
+    private function seedOutletWithData(string $plan, string $slug, string $menuName, string $invoiceNumber, string $status = Outlet::STATUS_ACTIVE): array
     {
         $outlet = Outlet::query()->create([
-            'name' => 'Kedai '.strtoupper($slug),
+            'name' => 'Outlet '.strtoupper($slug),
             'slug' => $slug,
             'address' => 'Jl. Kopi '.$slug,
             'timezone' => 'Asia/Jakarta',
             'subscription_plan' => $plan,
+            'license_type' => $plan === 'pemula' ? Outlet::LICENSE_OFFLINE_LIFETIME : Outlet::LICENSE_ONLINE_SUBSCRIPTION,
+            'license_status' => $status,
+            'max_cashiers' => $plan === 'pemula' ? 0 : 10,
+            'activated_at' => $status === Outlet::STATUS_ACTIVE ? now() : null,
         ]);
 
         $owner = User::query()->create([
@@ -119,15 +123,15 @@ class ExportDataTest extends TestCase
 
     public function test_pemula_dan_kasir_tidak_bisa_mengakses_ekspor_data(): void
     {
-        $pemula = $this->seedOutletWithData('pemula', 'exp-pemula', 'Latte Pemula', 'INV-PML-001');
+        $pending = $this->seedOutletWithData('pemula', 'exp-pending', 'Latte Pending', 'INV-PML-001', Outlet::STATUS_PENDING);
         $starter = $this->seedOutletWithData('starter', 'exp-starter-role', 'Latte Starter', 'INV-STR-001');
 
-        // Owner Pemula diarahkan ke paket langganan
-        $this->actingAs($pemula['owner'])
+        // Owner belum aktivasi diarahkan ke aktivasi lisensi
+        $this->actingAs($pending['owner'])
             ->get('/ekspor')
-            ->assertRedirect(route('subscription.manage'));
+            ->assertRedirect(route('license.activation.show'));
 
-        $this->actingAs($pemula['owner'])
+        $this->actingAs($pending['owner'])
             ->getJson('/ekspor/unduh?dataset=transactions&format=csv')
             ->assertForbidden();
 

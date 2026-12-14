@@ -16,7 +16,7 @@ class MenuImportTest extends TestCase
 {
     use RefreshDatabase;
 
-    private function createOutletAndUsers(string $plan, string $slug): array
+    private function createOutletAndUsers(string $plan, string $slug, string $status = Outlet::STATUS_ACTIVE): array
     {
         $outlet = Outlet::query()->create([
             'name' => 'Kafe '.strtoupper($slug),
@@ -24,6 +24,10 @@ class MenuImportTest extends TestCase
             'address' => 'Jl. Espresso '.$slug,
             'timezone' => 'Asia/Jakarta',
             'subscription_plan' => $plan,
+            'license_type' => $plan === 'pemula' ? Outlet::LICENSE_OFFLINE_LIFETIME : Outlet::LICENSE_ONLINE_SUBSCRIPTION,
+            'license_status' => $status,
+            'max_cashiers' => $plan === 'pemula' ? 0 : 10,
+            'activated_at' => $status === Outlet::STATUS_ACTIVE ? now() : null,
         ]);
 
         $owner = User::query()->create([
@@ -51,14 +55,14 @@ class MenuImportTest extends TestCase
 
     public function test_pemula_dan_kasir_tidak_bisa_mengakses_impor_menu(): void
     {
-        $pemula = $this->createOutletAndUsers('pemula', 'imp-pemula');
+        $pending = $this->createOutletAndUsers('pemula', 'imp-pending', Outlet::STATUS_PENDING);
         $starter = $this->createOutletAndUsers('starter', 'imp-starter-role');
 
-        $this->actingAs($pemula['owner'])
+        $this->actingAs($pending['owner'])
             ->get('/menu/impor')
-            ->assertRedirect(route('subscription.manage'));
+            ->assertRedirect(route('license.activation.show'));
 
-        $this->actingAs($pemula['owner'])
+        $this->actingAs($pending['owner'])
             ->getJson('/menu/impor/template/xlsx')
             ->assertForbidden();
 

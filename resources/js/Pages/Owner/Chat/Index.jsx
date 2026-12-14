@@ -314,8 +314,8 @@ export default function OwnerChatIndex({ threads: initialThreads = [], activeDet
                                     Pilih atau Buat Percakapan Baru
                                 </h3>
                                 <p className="mt-1 max-w-[360px] text-[13px] leading-relaxed text-[#7A6250]">
-                                    Tim Admin KasirKopi siap membantu pertanyaan seputar langganan, printer struk, atau
-                                    operasional kedai Anda.
+                                    Tim Admin KasirKopi siap membantu pertanyaan seputar lisensi, printer struk, atau
+                                    operasional outlet Anda.
                                 </p>
                             </div>
                         ) : (

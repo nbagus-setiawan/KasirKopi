@@ -2,6 +2,7 @@
 
 namespace Tests\Feature;
 
+use App\Models\Outlet;
 use App\Models\SubscriptionInvoice;
 use App\Models\User;
 use App\Services\SubscriptionService;
@@ -17,27 +18,27 @@ class SubscriptionPaymentTest extends TestCase
 
     public function test_pemula_checkout_redirects_to_login_for_guest(): void
     {
-        $response = $this->get('/paket/bayar?paket=pemula');
+        $response = $this->get('/paket/bayar?paket=offline_lifetime');
 
-        $response->assertRedirect('/masuk');
+        $response->assertOk();
     }
 
     public function test_guest_can_submit_starter_checkout_with_buyer_identity_only(): void
     {
         Storage::fake('public');
 
-        $this->get('/paket/bayar?paket=starter&periode=semiannual')
+        $this->get('/paket/bayar?paket=offline_lifetime&periode=lifetime')
             ->assertOk();
 
         $response = $this->post('/paket/bayar', [
-            'plan' => 'starter',
-            'billing_cycle' => 'semiannual',
+            'plan' => Outlet::LICENSE_OFFLINE_LIFETIME,
+            'billing_cycle' => 'lifetime',
             'payment_channel' => 'seabank',
             'unique_code' => 234,
             'owner_name' => 'Budi Santoso',
             'email' => 'budi@kopisenja.id',
             'buyer_phone' => '081234567890',
-            'outlet_name' => 'Kopi Senja',
+            'outlet_name' => 'Outlet Senja',
             'proof_image' => UploadedFile::fake()->image('bukti.jpg', 600, 800),
         ]);
 
@@ -47,11 +48,11 @@ class SubscriptionPaymentTest extends TestCase
 
         $response->assertRedirect("/paket/status/{$invoice->id}");
         $this->assertGuest();
-        $this->assertSame('starter', $invoice->plan);
-        $this->assertSame('semiannual', $invoice->billing_cycle);
+        $this->assertSame(Outlet::LICENSE_OFFLINE_LIFETIME, $invoice->plan);
+        $this->assertSame('lifetime', $invoice->billing_cycle);
         $this->assertSame('081234567890', $invoice->buyer_phone);
-        $this->assertSame(810000, $invoice->base_amount);
-        $this->assertSame(810234, $invoice->total_amount);
+        $this->assertSame(249000, $invoice->base_amount);
+        $this->assertSame(249234, $invoice->total_amount);
         $this->assertSame(SubscriptionInvoice::STATUS_WAITING, $invoice->status);
         $this->assertNotNull($invoice->pending_unique_key);
         Storage::disk('public')->assertExists($invoice->proof_image_path);
@@ -67,8 +68,8 @@ class SubscriptionPaymentTest extends TestCase
         $owner = User::where('email', 'owner@kafeputak.com')->firstOrFail();
 
         $response = $this->actingAs($owner)->post('/paket/bayar', [
-            'plan' => 'bisnis',
-            'billing_cycle' => 'monthly',
+            'plan' => Outlet::LICENSE_ONLINE_SUBSCRIPTION,
+            'billing_cycle' => '2_months',
             'payment_channel' => 'dana',
             'unique_code' => 512,
             'owner_name' => $owner->name,
@@ -82,7 +83,7 @@ class SubscriptionPaymentTest extends TestCase
 
         $invoice = SubscriptionInvoice::where('user_id', $owner->id)->firstOrFail();
         $response->assertRedirect("/paket/status/{$invoice->id}");
-        $this->assertSame(212500 + 512, $invoice->total_amount);
+        $this->assertSame(499000 + 512, $invoice->total_amount);
 
         app(SubscriptionService::class)->confirmInvoice($invoice);
 
@@ -90,7 +91,9 @@ class SubscriptionPaymentTest extends TestCase
         $owner->outlet->refresh();
         $this->assertSame(SubscriptionInvoice::STATUS_CONFIRMED, $invoice->status);
         $this->assertNull($invoice->pending_unique_key);
-        $this->assertSame('bisnis', $owner->outlet->subscription_plan);
+        $this->assertSame(Outlet::LICENSE_ONLINE_SUBSCRIPTION, $owner->outlet->license_type);
+        $this->assertSame(Outlet::STATUS_ACTIVE, $owner->outlet->license_status);
+        $this->assertSame(10, $owner->outlet->max_cashiers);
     }
 
     public function test_kasir_cannot_access_subscription_checkout(): void
@@ -99,7 +102,7 @@ class SubscriptionPaymentTest extends TestCase
         $kasir = User::where('email', 'kasir@kafeputak.com')->firstOrFail();
 
         $this->actingAs($kasir)
-            ->get('/paket/bayar?paket=starter')
+            ->get('/paket/bayar?paket=online_subscription')
             ->assertRedirect('/kasir');
     }
 
@@ -115,8 +118,8 @@ class SubscriptionPaymentTest extends TestCase
             ->assertInertia(fn ($page) => $page
                 ->component('Owner/Subscription/Index', false)
                 ->has('currentSubscription')
-                ->has('paidPackages.starter')
-                ->has('paidPackages.bisnis')
+                ->has('licenses.offline_lifetime')
+                ->has('licenses.online_subscription')
                 ->has('invoices')
             );
 

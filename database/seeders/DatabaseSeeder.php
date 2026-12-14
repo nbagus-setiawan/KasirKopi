@@ -19,11 +19,17 @@ class DatabaseSeeder extends Seeder
         $outlet = Outlet::query()->firstOrCreate(
             ['slug' => 'kafe-putak'],
             [
-                'name' => 'Kafe Putak',
+                'name' => 'Outlet Putak',
                 'address' => 'Jl. Raya Putak No. 18, Bengkalis',
                 'timezone' => 'Asia/Jakarta',
-                'receipt_footer' => 'Terima kasih sudah berkunjung ke Kafe Putak!',
-                'subscription_plan' => 'pemula',
+                'receipt_footer' => 'Terima kasih sudah berkunjung ke Outlet Putak!',
+                'subscription_plan' => 'bisnis',
+                'license_type' => Outlet::LICENSE_ONLINE_SUBSCRIPTION,
+                'license_status' => Outlet::STATUS_ACTIVE,
+                'licensed_device_id' => 'SEED-OUTLET-PUTAK-01',
+                'max_cashiers' => 10,
+                'activated_at' => now('UTC'),
+                'license_expires_at' => now('UTC')->addMonths(2),
             ]
         );
 
