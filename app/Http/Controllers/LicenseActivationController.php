@@ -44,23 +44,37 @@ class LicenseActivationController extends Controller
         $channels = array_values(config('kasirkopi.payment_channels', []));
 
         return Inertia::render('Auth/LicenseActivation', [
-            'outletInfo' => [
-                'name' => $outlet->name,
-                'owner_name' => $user->name,
-                'email' => $user->email,
-                'license_type' => $outlet->license_type,
-                'license_status' => $outlet->license_status,
-                'licensed_device_id' => $outlet->licensed_device_id,
-                'activation_requested_at_label' => $outlet->activation_requested_at
-                    ? OutletTime::toOutlet($outlet->activation_requested_at, $outlet->timezone)->translatedFormat('d M Y, H:i')
-                    : null,
-                'activation_request_note' => $outlet->activation_request_note,
-                'license_expires_at_label' => $outlet->license_expires_at
-                    ? OutletTime::toOutlet($outlet->license_expires_at, $outlet->timezone)->translatedFormat('d M Y')
-                    : null,
-            ],
+            'outletInfo' => $this->buildOutletPayload($user, $outlet),
             'licenseInfo' => $licenseInfo,
             'paymentChannels' => $channels,
+        ]);
+    }
+
+    public function showVerify(Request $request): Response|RedirectResponse
+    {
+        $user = $request->user();
+        $outlet = $user?->outlet;
+
+        if (! $user || ! $outlet) {
+            return redirect()->route('login');
+        }
+
+        if ($user->isKasir()) {
+            return $outlet->hasActiveLicense()
+                ? redirect()->route('pos.index')
+                : redirect()->route('login')->with('warning', 'Lisensi outlet sedang menunggu aktivasi oleh pemilik.');
+        }
+
+        if ($outlet->hasActiveLicense()) {
+            return redirect()->route('dashboard');
+        }
+
+        $licenses = config('kasirkopi.licenses', []);
+        $licenseInfo = $licenses[$outlet->license_type] ?? $licenses[Outlet::LICENSE_OFFLINE_LIFETIME];
+
+        return Inertia::render('Auth/LicenseVerification', [
+            'outletInfo' => $this->buildOutletPayload($user, $outlet),
+            'licenseInfo' => $licenseInfo,
         ]);
     }
 
@@ -84,7 +98,31 @@ class LicenseActivationController extends Controller
                 : null,
         ]);
 
-        return back()->with('success', 'Permintaan aktivasi berhasil dikirim. Silakan tunggu verifikasi.');
+        return redirect()
+            ->route('license.activation.verify-page')
+            ->with('success', 'Permintaan aktivasi berhasil dikirim. Silakan masukkan kode verifikasi.');
+    }
+
+    /**
+     * @return array<string, mixed>
+     */
+    private function buildOutletPayload($user, Outlet $outlet): array
+    {
+        return [
+            'name' => $outlet->name,
+            'owner_name' => $user->name,
+            'email' => $user->email,
+            'license_type' => $outlet->license_type,
+            'license_status' => $outlet->license_status,
+            'licensed_device_id' => $outlet->licensed_device_id,
+            'activation_requested_at_label' => $outlet->activation_requested_at
+                ? OutletTime::toOutlet($outlet->activation_requested_at, $outlet->timezone)->translatedFormat('d M Y, H:i')
+                : null,
+            'activation_request_note' => $outlet->activation_request_note,
+            'license_expires_at_label' => $outlet->license_expires_at
+                ? OutletTime::toOutlet($outlet->license_expires_at, $outlet->timezone)->translatedFormat('d M Y')
+                : null,
+        ];
     }
 
     public function verifyCode(Request $request): RedirectResponse

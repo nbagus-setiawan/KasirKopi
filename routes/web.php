@@ -64,8 +64,9 @@ Route::middleware('guest')->group(function () {
 Route::middleware('auth')->group(function () {
     Route::post('/keluar', [LoginController::class, 'destroy'])->name('logout');
 
-    // Halaman Menunggu Aktivasi & Verifikasi Kode
+    // Halaman Menunggu Aktivasi & Verifikasi Kode (2 Halaman Terpisah)
     Route::get('/aktivasi-lisensi', [LicenseActivationController::class, 'show'])->name('license.activation.show');
+    Route::get('/aktivasi-lisensi/verifikasi', [LicenseActivationController::class, 'showVerify'])->name('license.activation.verify-page');
     Route::post('/aktivasi-lisensi/kirim-permintaan', [LicenseActivationController::class, 'sendRequest'])->name('license.activation.send-request');
     Route::post('/aktivasi-lisensi/verifikasi-kode', [LicenseActivationController::class, 'verifyCode'])->name('license.activation.verify-code');
 

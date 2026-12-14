@@ -177,10 +177,12 @@ class DeviceLicenseActivationTest extends TestCase
         $owner = User::query()->where('email', 'bagus@outletbaru.id')->firstOrFail();
         $outlet = $owner->outlet;
 
-        // Owner mengirim permintaan aktivasi internal
+        // Owner mengirim permintaan aktivasi internal -> diarahkan ke halaman verifikasi terpisah
         $this->actingAs($owner)->post('/aktivasi-lisensi/kirim-permintaan', [
             'note' => 'Sudah transfer via DANA',
-        ])->assertRedirect();
+        ])->assertRedirect(route('license.activation.verify-page'));
+
+        $this->actingAs($owner)->get('/aktivasi-lisensi/verifikasi')->assertOk();
 
         $outlet->refresh();
         $this->assertNotNull($outlet->activation_requested_at);
