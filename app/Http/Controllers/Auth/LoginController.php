@@ -88,7 +88,9 @@ class LoginController extends Controller
             return back()->with('warning', 'Lisensi outlet sedang menunggu aktivasi atau perpanjangan oleh pemilik.');
         }
 
-        $targetRoute = $user->isOwner() ? 'dashboard' : 'pos.index';
+        $targetRoute = $user->isAdmin()
+            ? 'admin.licenses.index'
+            : ($user->isOwner() ? 'dashboard' : 'pos.index');
 
         return redirect()->intended(route($targetRoute));
     }

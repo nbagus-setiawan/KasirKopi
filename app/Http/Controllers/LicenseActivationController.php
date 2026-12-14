@@ -51,14 +51,40 @@ class LicenseActivationController extends Controller
                 'license_type' => $outlet->license_type,
                 'license_status' => $outlet->license_status,
                 'licensed_device_id' => $outlet->licensed_device_id,
+                'activation_requested_at_label' => $outlet->activation_requested_at
+                    ? OutletTime::toOutlet($outlet->activation_requested_at, $outlet->timezone)->translatedFormat('d M Y, H:i')
+                    : null,
+                'activation_request_note' => $outlet->activation_request_note,
                 'license_expires_at_label' => $outlet->license_expires_at
                     ? OutletTime::toOutlet($outlet->license_expires_at, $outlet->timezone)->translatedFormat('d M Y')
                     : null,
             ],
             'licenseInfo' => $licenseInfo,
             'paymentChannels' => $channels,
-            'adminWhatsapp' => (string) config('kasirkopi.support.admin_whatsapp', '6281234567890'),
         ]);
+    }
+
+    public function sendRequest(Request $request): RedirectResponse
+    {
+        $user = $request->user();
+        $outlet = $user?->outlet;
+
+        if (! $user || ! $outlet || ! $user->isOwner()) {
+            return redirect()->route('login');
+        }
+
+        $validated = $request->validate([
+            'note' => ['nullable', 'string', 'max:255'],
+        ]);
+
+        $outlet->update([
+            'activation_requested_at' => now('UTC'),
+            'activation_request_note' => isset($validated['note']) && trim($validated['note']) !== ''
+                ? trim($validated['note'])
+                : null,
+        ]);
+
+        return back()->with('success', 'Permintaan aktivasi berhasil dikirim. Silakan tunggu verifikasi.');
     }
 
     public function verifyCode(Request $request): RedirectResponse

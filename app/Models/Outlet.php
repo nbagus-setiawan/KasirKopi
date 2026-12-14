@@ -41,6 +41,8 @@ class Outlet extends Model
         'activation_code_expires_at',
         'activation_token',
         'activated_at',
+        'activation_requested_at',
+        'activation_request_note',
         'license_expires_at',
         'max_cashiers',
     ];
@@ -55,6 +57,7 @@ class Outlet extends Model
             'subscription_expires_at' => 'datetime',
             'activation_code_expires_at' => 'datetime',
             'activated_at' => 'datetime',
+            'activation_requested_at' => 'datetime',
             'license_expires_at' => 'datetime',
             'max_cashiers' => 'integer',
         ];

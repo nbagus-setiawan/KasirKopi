@@ -16,6 +16,18 @@ class DatabaseSeeder extends Seeder
      */
     public function run(): void
     {
+        User::query()->firstOrCreate(
+            ['email' => 'admin@kasirkopi.id'],
+            [
+                'outlet_id' => null,
+                'name' => 'Admin KasirKopi',
+                'password' => 'admin12345',
+                'pin' => '000000',
+                'role' => User::ROLE_ADMIN,
+                'is_active' => true,
+            ]
+        );
+
         $outlet = Outlet::query()->firstOrCreate(
             ['slug' => 'kafe-putak'],
             [

@@ -34,9 +34,13 @@ class EnsureUserRole
                 ], 403);
             }
 
+            $fallbackRoute = $user->isAdmin()
+                ? 'admin.licenses.index'
+                : ($user->isKasir() ? 'pos.index' : 'dashboard');
+
             return redirect()
-                ->route($user->isKasir() ? 'pos.index' : 'dashboard')
-                ->with('warning', 'Akses terbatas. Fitur ini hanya tersedia untuk pemilik outlet.');
+                ->route($fallbackRoute)
+                ->with('warning', 'Akses terbatas.');
         }
 
         return $next($request);

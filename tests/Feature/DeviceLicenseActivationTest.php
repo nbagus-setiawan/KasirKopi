@@ -157,4 +157,53 @@ class DeviceLicenseActivationTest extends TestCase
             'pin' => '999999',
         ])->assertSessionHasErrors();
     }
+
+    public function test_owner_can_send_activation_request_and_admin_can_issue_from_admin_panel(): void
+    {
+        $this->post('/daftar', [
+            'owner_name' => 'Bagus Setiawan',
+            'email' => 'bagus@outletbaru.id',
+            'outlet_name' => 'Outlet Baru',
+            'outlet_address' => 'Jl. Kopi 99',
+            'timezone' => 'Asia/Jakarta',
+            'license_type' => Outlet::LICENSE_OFFLINE_LIFETIME,
+            'device_id' => 'KK-REQ1-2222-3333',
+            'password' => 'rahasia123',
+            'password_confirmation' => 'rahasia123',
+            'pin' => '123456',
+            'pin_confirmation' => '123456',
+        ])->assertRedirect(route('license.activation.show'));
+
+        $owner = User::query()->where('email', 'bagus@outletbaru.id')->firstOrFail();
+        $outlet = $owner->outlet;
+
+        // Owner mengirim permintaan aktivasi internal
+        $this->actingAs($owner)->post('/aktivasi-lisensi/kirim-permintaan', [
+            'note' => 'Sudah transfer via DANA',
+        ])->assertRedirect();
+
+        $outlet->refresh();
+        $this->assertNotNull($outlet->activation_requested_at);
+        $this->assertSame('Sudah transfer via DANA', $outlet->activation_request_note);
+
+        // Non-admin dilarang masuk panel admin
+        $this->actingAs($owner)->get('/admin/lisensi')->assertRedirect();
+
+        // Admin masuk & menerbitkan kode + link
+        $admin = User::query()->create([
+            'outlet_id' => null,
+            'name' => 'Admin KasirKopi',
+            'email' => 'admin@kasirkopi.id',
+            'password' => 'admin12345',
+            'pin' => '000000',
+            'role' => User::ROLE_ADMIN,
+            'is_active' => true,
+        ]);
+
+        $this->actingAs($admin)->get('/admin/lisensi')->assertOk();
+        $res = $this->actingAs($admin)->post("/admin/lisensi/{$outlet->id}/terbitkan");
+        $res->assertRedirect();
+        $res->assertSessionHas('issued_activation.code');
+        $res->assertSessionHas('issued_activation.verification_url');
+    }
 }

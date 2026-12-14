@@ -1,5 +1,6 @@
 <?php
 
+use App\Http\Controllers\Admin\AdminLicenseController;
 use App\Http\Controllers\AdminChatController;
 use App\Http\Controllers\AdvancedReportController;
 use App\Http\Controllers\Auth\LoginController;
@@ -63,9 +64,16 @@ Route::middleware('guest')->group(function () {
 Route::middleware('auth')->group(function () {
     Route::post('/keluar', [LoginController::class, 'destroy'])->name('logout');
 
-    // Halaman Menunggu Aktivasi & Verifikasi Kode dari Admin
+    // Halaman Menunggu Aktivasi & Verifikasi Kode
     Route::get('/aktivasi-lisensi', [LicenseActivationController::class, 'show'])->name('license.activation.show');
+    Route::post('/aktivasi-lisensi/kirim-permintaan', [LicenseActivationController::class, 'sendRequest'])->name('license.activation.send-request');
     Route::post('/aktivasi-lisensi/verifikasi-kode', [LicenseActivationController::class, 'verifyCode'])->name('license.activation.verify-code');
+
+    // Panel Admin: Verifikasi & Penerbitan Kode Aktivasi Lisensi
+    Route::middleware('role:admin')->prefix('admin')->name('admin.')->group(function () {
+        Route::get('/lisensi', [AdminLicenseController::class, 'index'])->name('licenses.index');
+        Route::post('/lisensi/{outlet}/terbitkan', [AdminLicenseController::class, 'issue'])->name('licenses.issue');
+    });
 
     // Akses bersama Owner & Kasir (wajib lisensi aktif)
     Route::middleware(['role:owner,kasir', 'plan:active'])->group(function () {
