@@ -83,7 +83,7 @@ export default function LicenseVerification({ outletInfo, licenseInfo }) {
                         Masukkan Kode Verifikasi
                     </h1>
                     <p className="mt-1 text-[13px] text-[#7C6350]">
-                        Masukkan kode verifikasi atau buka tautan aktivasi untuk mengaktifkan lisensi outlet Anda.
+                        Setelah bukti transfer selesai dicek secara manual, kode verifikasi dan tautan aktivasi akan dikirim ke email Anda.
                     </p>
 
                     {/* Ringkasan Singkat Outlet & Perangkat */}
@@ -111,15 +111,27 @@ export default function LicenseVerification({ outletInfo, licenseInfo }) {
                             ) : (
                                 <Clock className="mt-0.5 h-4 w-4 shrink-0 text-[#B45309]" aria-hidden="true" />
                             )}
-                            <div className="text-[12.5px]">
+                            <div className="text-[12.5px] leading-relaxed">
                                 <div className={`font-extrabold ${hasRequested ? 'text-[#15803D]' : 'text-[#854D0E]'}`}>
-                                    {hasRequested ? 'Permintaan Aktivasi Terkirim' : 'Permintaan Belum Dikirim'}
-                                </div>
-                                <p className={`mt-0.5 ${hasRequested ? 'text-[#166534]' : 'text-[#92400E]'}`}>
                                     {hasRequested
-                                        ? `Terkirim pada ${outletInfo.activation_requested_at_label}. Silakan masukkan kode verifikasi di bawah.`
-                                        : 'Jika belum mengirim data pembayaran, silakan kembali ke halaman sebelumnya.'}
-                                </p>
+                                        ? 'Bukti Pembayaran Diterima · Menunggu Pengecekan Manual'
+                                        : 'Data & Bukti Pembayaran Belum Dikirim'}
+                                </div>
+                                {hasRequested ? (
+                                    <div className="mt-1 space-y-1 text-[#166534]">
+                                        <p>
+                                            Dikirim pada <strong>{outletInfo.activation_requested_at_label}</strong>. Pengecekan bukti transfer dilakukan secara manual (estimasi <strong>15–60 menit</strong> pada jam 08.00–21.00 WIB, maksimal <strong>1×24 jam</strong>).
+                                        </p>
+                                        <p>
+                                            Kode verifikasi dan tautan aktivasi akan dikirim ke email{' '}
+                                            <strong className="underline">{outletInfo?.email}</strong>. Anda boleh menutup halaman ini dan masuk kembali setelah menerima email.
+                                        </p>
+                                    </div>
+                                ) : (
+                                    <p className="mt-0.5 text-[#92400E]">
+                                        Silakan kembali ke halaman sebelumnya untuk memilih metode pembayaran dan mengunggah bukti transfer terlebih dahulu.
+                                    </p>
+                                )}
                             </div>
                         </div>
                     </div>

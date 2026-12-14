@@ -124,7 +124,7 @@ class LicenseActivationController extends Controller
 
         return redirect()
             ->route('license.activation.verify-page')
-            ->with('success', 'Permintaan aktivasi berhasil dikirim. Silakan masukkan kode verifikasi.');
+            ->with('success', 'Data & bukti transfer berhasil dikirim. Pengecekan dilakukan manual dan kode aktivasi akan dikirim ke email Anda.');
     }
 
     /**
