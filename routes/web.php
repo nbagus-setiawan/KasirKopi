@@ -9,6 +9,7 @@ use App\Http\Controllers\CostPriceController;
 use App\Http\Controllers\DashboardController;
 use App\Http\Controllers\ExportController;
 use App\Http\Controllers\HelpCenterController;
+use App\Http\Controllers\KdsController;
 use App\Http\Controllers\MemberController;
 use App\Http\Controllers\MenuImportController;
 use App\Http\Controllers\MenuManagementController;
@@ -76,7 +77,7 @@ Route::middleware('auth')->group(function () {
             Route::post('/shift/{shift}/tutup', [ShiftController::class, 'close'])->name('shifts.close');
         });
 
-        // Fitur Paket Bisnis untuk Owner & Kasir: Member/Poin & Cek Voucher POS
+        // Fitur Paket Bisnis untuk Owner & Kasir: Member/Poin, Cek Voucher POS, Kitchen Display (KDS)
         Route::middleware('plan:bisnis')->group(function () {
             Route::get('/member', [MemberController::class, 'index'])->name('members.index');
             Route::get('/member/cari', [MemberController::class, 'lookup'])->name('members.lookup');
@@ -84,6 +85,10 @@ Route::middleware('auth')->group(function () {
             Route::get('/member/{member}/riwayat', [MemberController::class, 'history'])->name('members.history');
 
             Route::post('/voucher/cek', [VoucherController::class, 'check'])->name('vouchers.check');
+
+            Route::get('/kds', [KdsController::class, 'index'])->name('kds.index');
+            Route::get('/kds/antrean', [KdsController::class, 'queue'])->name('kds.queue');
+            Route::post('/kds/{transaction}/status', [KdsController::class, 'updateStatus'])->name('kds.status');
         });
     });
 

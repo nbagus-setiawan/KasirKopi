@@ -27,6 +27,11 @@ class Transaction extends Model
     public const STATUS_UNPAID = 'unpaid';
     public const STATUS_VOID = 'void';
 
+    public const KITCHEN_QUEUED = 'queued';
+    public const KITCHEN_PREPARING = 'preparing';
+    public const KITCHEN_READY = 'ready';
+    public const KITCHEN_SERVED = 'served';
+
     protected $fillable = [
         'outlet_id',
         'cashier_id',
@@ -60,6 +65,10 @@ class Transaction extends Model
         'debt_settled_by',
         'debt_settled_method',
         'status',
+        'kitchen_status',
+        'kitchen_started_at',
+        'kitchen_ready_at',
+        'kitchen_served_at',
         'voided_at',
         'voided_by',
     ];
@@ -68,6 +77,9 @@ class Transaction extends Model
     {
         return [
             'transacted_at' => 'datetime',
+            'kitchen_started_at' => 'datetime',
+            'kitchen_ready_at' => 'datetime',
+            'kitchen_served_at' => 'datetime',
             'voided_at' => 'datetime',
             'debt_due_date' => 'date',
             'debt_settled_at' => 'datetime',
