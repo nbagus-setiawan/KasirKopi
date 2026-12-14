@@ -531,7 +531,7 @@ export default function AppLayout({
                                     className="compact-control inline-flex items-center gap-1 rounded-md bg-white px-2 py-0.5 text-[11px] font-extrabold text-[#8B5A2B] ring-1 ring-[#DECBB6] transition hover:bg-[#8B5A2B] hover:text-white hover:ring-[#8B5A2B]"
                                 >
                                     <Sparkles className="h-3 w-3" aria-hidden="true" />
-                                    <span>{currentPlanKey === 'pemula' ? 'Upgrade' : 'Kelola'}</span>
+                                    <span>{currentLicenseType === 'offline_lifetime' ? 'Upgrade' : 'Kelola'}</span>
                                 </Link>
                             )}
                         </div>
@@ -654,7 +654,7 @@ export default function AppLayout({
                                             const active = isActiveHref(item.href);
                                             const locked = isLockedByPlan(item);
                                             const comingSoon = isComingSoon(item);
-                                            const planLabel = PLAN_LABELS[item.requiredPlan];
+                                            const planLabel = LICENSE_LABELS[item.requiredLicense || item.requiredPlan] || 'Langganan';
 
                                             if (item.href && !locked) {
                                                 return (

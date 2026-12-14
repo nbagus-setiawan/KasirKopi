@@ -186,8 +186,10 @@ class LicenseActivationController extends Controller
         $this->licenseService->activateByToken($token, is_string($deviceId) ? $deviceId : null);
 
         if ($request->user()) {
+            $targetRoute = $request->user()->isAdmin() ? 'admin.licenses.index' : 'dashboard';
+
             return redirect()
-                ->route('dashboard')
+                ->route($targetRoute)
                 ->with('success', 'Lisensi outlet berhasil diaktivasi melalui link verifikasi.');
         }
 
