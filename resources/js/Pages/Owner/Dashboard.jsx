@@ -21,9 +21,8 @@ import { HourlySalesBarChart, PaymentDonutChart, SalesAreaChart } from '../../Co
 import { formatOrderType, formatPaymentMethod, formatRupiah } from '../../utils/format';
 
 const PLAN_LABELS = {
-    pemula: 'Pemula',
-    starter: 'Starter',
-    bisnis: 'Bisnis',
+    offline_lifetime: 'Bayar Sekali',
+    online_subscription: 'Langganan',
 };
 
 function DeltaBadge({ pct }) {
@@ -95,8 +94,8 @@ export default function Dashboard({
     const [chartTab, setChartTab] = useState('7days');
 
     const totalRevenue = summary?.total_revenue || 0;
-    const planKey = String(outlet?.subscription_plan || 'pemula').toLowerCase();
-    const planLabel = PLAN_LABELS[planKey] || 'Pemula';
+    const planKey = String(outlet?.license_type || 'offline_lifetime').toLowerCase();
+    const planLabel = PLAN_LABELS[planKey] || 'Bayar Sekali';
     const firstName = (user?.name || 'Owner').split(' ')[0];
 
     const maxTopQty = Math.max(...topMenus.map((m) => m.total_qty || 0), 1);

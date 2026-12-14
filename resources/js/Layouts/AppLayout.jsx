@@ -25,8 +25,8 @@ import { kasirSwal, kasirToast, showLockedFeatureAlert, showPackagesInfoAlert } 
 const SIDEBAR_COLLAPSE_KEY = 'kasirkopi_sidebar_collapsed';
 
 const LICENSE_LABELS = {
-    offline_lifetime: 'Bayar Sekali (1 Pemilik)',
-    online_subscription: 'Langganan (10 Kasir)',
+    offline_lifetime: 'Bayar Sekali',
+    online_subscription: 'Langganan',
 };
 
 function readInitialCollapsed() {
@@ -521,8 +521,8 @@ export default function AppLayout({
                         </div>
 
                         <div className="mt-2.5 flex items-center justify-between gap-2 border-t border-[#E8DACA] pt-2.5">
-                            <span className="text-[11px] font-bold tracking-wide text-[#7A6250] uppercase">
-                                Paket {currentPlanLabel}
+                            <span className="truncate text-[11px] font-bold tracking-wide text-[#7A6250] uppercase">
+                                Lisensi {currentPlanLabel}
                             </span>
                             {isOwner && (
                                 <Link
@@ -861,7 +861,7 @@ export default function AppLayout({
                                 <span className="h-2 w-2 rounded-full bg-[#16A34A]" aria-hidden="true" />
                                 <span>{outlet.timezone_short || 'WIB'}</span>
                                 <span className="text-[#C7B39E]">·</span>
-                                <span className="text-[#7C4D25]">Paket {currentPlanLabel}</span>
+                                <span className="text-[#7C4D25]">Lisensi {currentPlanLabel}</span>
                             </div>
                         )}
 
@@ -920,7 +920,7 @@ export default function AppLayout({
                                                 {user.name}
                                             </div>
                                             <div className="truncate text-[11.5px] font-medium text-[#7A6250]">
-                                                {outlet?.name} · Paket {currentPlanLabel}
+                                                {outlet?.name} · Lisensi {currentPlanLabel}
                                             </div>
                                         </div>
 
