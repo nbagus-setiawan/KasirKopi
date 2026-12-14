@@ -23,15 +23,15 @@ export default function AuthSplitLayout({ children }) {
             />
 
             {/* Papan Putih Utama */}
-            <div className="relative z-10 flex w-full max-w-[1160px] flex-col items-center justify-between gap-8 rounded-2xl bg-white p-5 shadow-[0_24px_64px_rgba(61,35,14,0.22)] sm:p-8 lg:flex-row lg:gap-10 lg:px-14 lg:py-11">
+            <div className="relative z-10 flex w-full max-w-[1140px] flex-col items-center justify-between gap-6 rounded-2xl bg-white p-4 shadow-[0_24px_64px_rgba(61,35,14,0.22)] sm:p-6 lg:flex-row lg:gap-10 lg:px-10 lg:py-8">
                 {/* Kartu Form Mengambang di Sisi Kiri */}
-                <div className="w-full max-w-[460px] shrink-0 rounded-2xl border border-[#F2E8DD] bg-white p-5 shadow-[0_12px_40px_rgba(92,58,28,0.1)] sm:p-8">
+                <div className="w-full max-w-[500px] shrink-0 rounded-2xl border border-[#F2E8DD] bg-white p-5 shadow-[0_12px_40px_rgba(92,58,28,0.1)] sm:p-6">
                     {children}
                 </div>
 
                 {/* Ilustrasi Vektor Kasir Kafe di Sisi Kanan (tampil rapi di layar lebar) */}
                 <div className="hidden flex-1 items-center justify-center lg:flex">
-                    <AuthIllustration className="h-auto w-full max-w-[540px]" />
+                    <AuthIllustration className="h-auto w-full max-w-[480px]" />
                 </div>
             </div>
         </div>

@@ -136,20 +136,20 @@ export default function Register({ initialLicenseType = 'offline_lifetime', lice
                 </span>
             </div>
 
-            <h1 className="text-[24px] leading-tight font-extrabold text-[#26170F]">Daftar Akun Outlet</h1>
-            <p className="mt-1 mb-4 text-[13px] text-[#7C6350]">
-                Lengkapi 3 langkah singkat lalu aktivasi lisensi menggunakan ID Perangkat Anda.
+            <h1 className="text-[22px] leading-tight font-extrabold text-[#26170F]">Daftar Akun Outlet</h1>
+            <p className="mt-0.5 mb-3 text-[12.5px] text-[#7C6350]">
+                Lengkapi 3 langkah singkat untuk mengaktifkan lisensi outlet Anda.
             </p>
 
             {/* Indikator 3 Langkah */}
-            <div className="mb-5 grid grid-cols-3 gap-2">
+            <div className="mb-3.5 grid grid-cols-3 gap-1.5">
                 {STEPS.map((item) => {
                     const isCurrent = step === item.number;
                     const isDone = step > item.number;
                     return (
                         <div
                             key={item.number}
-                            className={`flex items-center justify-center gap-1.5 rounded-xl px-2 py-2 text-[11.5px] font-bold transition ${
+                            className={`flex items-center justify-center gap-1 rounded-lg px-2 py-1.5 text-[11px] font-bold transition ${
                                 isCurrent
                                     ? 'bg-[#8B5A2B] text-white shadow-sm'
                                     : isDone
@@ -169,17 +169,17 @@ export default function Register({ initialLicenseType = 'offline_lifetime', lice
             </div>
 
             {stepError && (
-                <div className="mb-4 rounded-xl border border-[#FECACA] bg-[#FEF2F2] px-3.5 py-2.5 text-[12.5px] font-semibold text-[#B91C1C]">
+                <div className="mb-3 rounded-xl border border-[#FECACA] bg-[#FEF2F2] px-3 py-2 text-[12px] font-semibold text-[#B91C1C]">
                     {stepError}
                 </div>
             )}
 
-            <form onSubmit={handleSubmit} className="space-y-3.5">
+            <form onSubmit={handleSubmit} className="space-y-2.5">
                 {step === 1 && (
                     <>
                         {/* Pilihan Lisensi Outlet */}
                         <div>
-                            <label className="mb-1.5 block text-[12.5px] font-bold text-[#3B2417]">
+                            <label className="mb-1 block text-[12px] font-bold text-[#3B2417]">
                                 Pilih Jenis Lisensi Outlet
                             </label>
                             <div className="grid grid-cols-1 gap-2 sm:grid-cols-2">
@@ -190,7 +190,7 @@ export default function Register({ initialLicenseType = 'offline_lifetime', lice
                                             key={lic.key}
                                             type="button"
                                             onClick={() => setData('license_type', lic.key)}
-                                            className={`rounded-xl border p-3 text-left transition ${
+                                            className={`rounded-xl border p-2.5 text-left transition ${
                                                 active
                                                     ? 'border-[#8B5A2B] bg-[#FAF1E6] ring-2 ring-[#8B5A2B]/15'
                                                     : 'border-[#D9C8B6] bg-white hover:border-[#B5926E]'
@@ -200,24 +200,24 @@ export default function Register({ initialLicenseType = 'offline_lifetime', lice
                                                 <span className="text-[12px] font-extrabold text-[#26170F]">
                                                     {lic.short_label}
                                                 </span>
-                                                <span className="rounded-full bg-[#DCFCE7] px-2 py-0.5 text-[10px] font-extrabold text-[#15803D]">
-                                                    Diskon {lic.discount_percent}%
+                                                <span className="shrink-0 rounded-full bg-[#DCFCE7] px-1.5 py-0.5 text-[10px] font-extrabold text-[#15803D]">
+                                                    -{lic.discount_percent}%
                                                 </span>
                                             </div>
-                                            <div className="mt-1 text-[11px] font-semibold text-[#7C6350]">
+                                            <div className="mt-0.5 text-[11px] font-semibold text-[#7C6350]">
                                                 {lic.max_cashiers > 0
                                                     ? `1 Pemilik + ${lic.max_cashiers} Kasir`
                                                     : 'Khusus 1 Pemilik'}
                                             </div>
-                                            <div className="mt-1.5 flex items-baseline gap-1.5 tabular-nums">
-                                                <span className="text-[11px] text-[#9A8472] line-through">
-                                                    {formatRupiah(lic.normal_price)}
-                                                </span>
-                                                <span className="text-[14px] font-extrabold text-[#8B5A2B]">
+                                            <div className="mt-1.5 flex flex-wrap items-baseline gap-x-1.5 tabular-nums">
+                                                <span className="text-[15px] font-extrabold text-[#8B5A2B]">
                                                     {formatRupiah(lic.promo_price)}
                                                 </span>
+                                                <span className="text-[10.5px] text-[#9A8472] line-through">
+                                                    {formatRupiah(lic.normal_price)}
+                                                </span>
                                             </div>
-                                            <div className="text-[10.5px] font-semibold text-[#7C6350]">
+                                            <div className="text-[10.5px] font-medium text-[#7C6350]">
                                                 {lic.period_label}
                                             </div>
                                         </button>
@@ -225,70 +225,68 @@ export default function Register({ initialLicenseType = 'offline_lifetime', lice
                                 })}
                             </div>
                             {errors.license_type && (
-                                <p className="mt-1 text-[12px] font-semibold text-[#DC2626]">{errors.license_type}</p>
+                                <p className="mt-1 text-[11.5px] font-semibold text-[#DC2626]">{errors.license_type}</p>
                             )}
                         </div>
 
-                        {/* ID Perangkat Otomatis */}
-                        <div className="rounded-xl border border-[#E5D6C5] bg-[#FCF7EF] px-3.5 py-2.5">
-                            <div className="flex items-center justify-between gap-2">
-                                <div className="flex items-center gap-2">
-                                    <Smartphone className="h-4 w-4 text-[#8B5A2B]" aria-hidden="true" />
-                                    <div>
-                                        <div className="text-[10.5px] font-extrabold tracking-wider text-[#7C6350] uppercase">
-                                            ID Perangkat Anda
-                                        </div>
-                                        <div className="font-mono text-[13px] font-extrabold text-[#26170F] tabular-nums">
-                                            {data.device_id || 'Memuat...'}
-                                        </div>
-                                    </div>
-                                </div>
-                                <button
-                                    type="button"
-                                    onClick={handleCopyDeviceId}
-                                    className="compact-control inline-flex h-[32px] items-center gap-1 rounded-lg border border-[#D9C8B6] bg-white px-2.5 text-[11.5px] font-bold text-[#4A3222] hover:border-[#8B5A2B]"
-                                >
-                                    <Copy className="h-3 w-3" aria-hidden="true" />
-                                    <span>Salin</span>
-                                </button>
+                        {/* ID Perangkat Otomatis (1 Baris Ringkas) */}
+                        <div className="flex items-center justify-between gap-2 rounded-xl border border-[#E5D6C5] bg-[#FCF7EF] px-3 py-2">
+                            <div className="flex min-w-0 items-center gap-2">
+                                <Smartphone className="h-3.5 w-3.5 shrink-0 text-[#8B5A2B]" aria-hidden="true" />
+                                <span className="text-[11px] font-bold text-[#7C6350]">ID Perangkat:</span>
+                                <span className="truncate font-mono text-[12px] font-extrabold text-[#26170F] tabular-nums">
+                                    {data.device_id || 'Memuat...'}
+                                </span>
+                            </div>
+                            <button
+                                type="button"
+                                onClick={handleCopyDeviceId}
+                                className="compact-control inline-flex h-[28px] shrink-0 items-center gap-1 rounded-lg border border-[#D9C8B6] bg-white px-2 text-[11px] font-bold text-[#4A3222] hover:border-[#8B5A2B]"
+                            >
+                                <Copy className="h-3 w-3" aria-hidden="true" />
+                                <span>Salin</span>
+                            </button>
+                        </div>
+
+                        <div className="grid grid-cols-1 gap-2.5 sm:grid-cols-2">
+                            <div>
+                                <label htmlFor="owner_name" className="mb-1 block text-[12px] font-bold text-[#3B2417]">
+                                    Nama Pemilik
+                                </label>
+                                <input
+                                    id="owner_name"
+                                    type="text"
+                                    value={data.owner_name}
+                                    onChange={(e) => setData('owner_name', e.target.value)}
+                                    placeholder="Andi Pratama"
+                                    className="h-[42px] w-full rounded-xl border border-[#D9C8B6] bg-white px-3 text-[13.5px] text-[#26170F] outline-none focus:border-[#8B5A2B] focus:ring-2 focus:ring-[#8B5A2B]/15"
+                                />
+                                {errors.owner_name && (
+                                    <p className="mt-1 text-[11.5px] font-semibold text-[#DC2626]">{errors.owner_name}</p>
+                                )}
+                            </div>
+
+                            <div>
+                                <label htmlFor="reg_email" className="mb-1 block text-[12px] font-bold text-[#3B2417]">
+                                    Alamat Email
+                                </label>
+                                <input
+                                    id="reg_email"
+                                    type="email"
+                                    value={data.email}
+                                    onChange={(e) => setData('email', e.target.value)}
+                                    placeholder="nama@gmail.com"
+                                    className="h-[42px] w-full rounded-xl border border-[#D9C8B6] bg-white px-3 text-[13.5px] text-[#26170F] outline-none focus:border-[#8B5A2B] focus:ring-2 focus:ring-[#8B5A2B]/15"
+                                />
+                                {errors.email && (
+                                    <p className="mt-1 text-[11.5px] font-semibold text-[#DC2626]">{errors.email}</p>
+                                )}
                             </div>
                         </div>
 
-                        <div>
-                            <label htmlFor="owner_name" className="mb-1 block text-[12.5px] font-bold text-[#3B2417]">
-                                Nama Pemilik (Owner)
-                            </label>
-                            <input
-                                id="owner_name"
-                                type="text"
-                                value={data.owner_name}
-                                onChange={(e) => setData('owner_name', e.target.value)}
-                                placeholder="Contoh: Andi Pratama"
-                                className="h-[44px] w-full rounded-xl border border-[#D9C8B6] bg-white px-3.5 text-[14px] text-[#26170F] outline-none focus:border-[#8B5A2B] focus:ring-2 focus:ring-[#8B5A2B]/15"
-                            />
-                            {errors.owner_name && (
-                                <p className="mt-1 text-[12px] font-semibold text-[#DC2626]">{errors.owner_name}</p>
-                            )}
-                        </div>
-
-                        <div>
-                            <label htmlFor="reg_email" className="mb-1 block text-[12.5px] font-bold text-[#3B2417]">
-                                Alamat Email
-                            </label>
-                            <input
-                                id="reg_email"
-                                type="email"
-                                value={data.email}
-                                onChange={(e) => setData('email', e.target.value)}
-                                placeholder="nama@gmail.com"
-                                className="h-[44px] w-full rounded-xl border border-[#D9C8B6] bg-white px-3.5 text-[14px] text-[#26170F] outline-none focus:border-[#8B5A2B] focus:ring-2 focus:ring-[#8B5A2B]/15"
-                            />
-                            {errors.email && <p className="mt-1 text-[12px] font-semibold text-[#DC2626]">{errors.email}</p>}
-                        </div>
-
-                        <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
+                        <div className="grid grid-cols-1 gap-2.5 sm:grid-cols-2">
                             <div>
-                                <label htmlFor="outlet_name" className="mb-1 block text-[12.5px] font-bold text-[#3B2417]">
+                                <label htmlFor="outlet_name" className="mb-1 block text-[12px] font-bold text-[#3B2417]">
                                     Nama Outlet
                                 </label>
                                 <input
@@ -296,23 +294,23 @@ export default function Register({ initialLicenseType = 'offline_lifetime', lice
                                     type="text"
                                     value={data.outlet_name}
                                     onChange={(e) => setData('outlet_name', e.target.value)}
-                                    placeholder="Contoh: Outlet Putak"
-                                    className="h-[44px] w-full rounded-xl border border-[#D9C8B6] bg-white px-3.5 text-[14px] text-[#26170F] outline-none focus:border-[#8B5A2B] focus:ring-2 focus:ring-[#8B5A2B]/15"
+                                    placeholder="Outlet Putak"
+                                    className="h-[42px] w-full rounded-xl border border-[#D9C8B6] bg-white px-3 text-[13.5px] text-[#26170F] outline-none focus:border-[#8B5A2B] focus:ring-2 focus:ring-[#8B5A2B]/15"
                                 />
                                 {errors.outlet_name && (
-                                    <p className="mt-1 text-[12px] font-semibold text-[#DC2626]">{errors.outlet_name}</p>
+                                    <p className="mt-1 text-[11.5px] font-semibold text-[#DC2626]">{errors.outlet_name}</p>
                                 )}
                             </div>
 
                             <div>
-                                <label htmlFor="timezone" className="mb-1 block text-[12.5px] font-bold text-[#3B2417]">
-                                    Zona Waktu Outlet
+                                <label htmlFor="timezone" className="mb-1 block text-[12px] font-bold text-[#3B2417]">
+                                    Zona Waktu
                                 </label>
                                 <select
                                     id="timezone"
                                     value={data.timezone}
                                     onChange={(e) => setData('timezone', e.target.value)}
-                                    className="h-[44px] w-full rounded-xl border border-[#D9C8B6] bg-white px-3 text-[13.5px] font-medium text-[#26170F] outline-none focus:border-[#8B5A2B] focus:ring-2 focus:ring-[#8B5A2B]/15"
+                                    className="h-[42px] w-full rounded-xl border border-[#D9C8B6] bg-white px-2.5 text-[13px] font-medium text-[#26170F] outline-none focus:border-[#8B5A2B] focus:ring-2 focus:ring-[#8B5A2B]/15"
                                 >
                                     {Object.entries(timezones || {}).map(([tzKey, tzMeta]) => (
                                         <option key={tzKey} value={tzKey}>
@@ -324,26 +322,26 @@ export default function Register({ initialLicenseType = 'offline_lifetime', lice
                         </div>
 
                         <div>
-                            <label htmlFor="outlet_address" className="mb-1 block text-[12.5px] font-bold text-[#3B2417]">
+                            <label htmlFor="outlet_address" className="mb-1 block text-[12px] font-bold text-[#3B2417]">
                                 Alamat Outlet
                             </label>
-                            <textarea
+                            <input
                                 id="outlet_address"
-                                rows={2}
+                                type="text"
                                 value={data.outlet_address}
                                 onChange={(e) => setData('outlet_address', e.target.value)}
                                 placeholder="Jl. Raya Putak No. 18, Bengkalis"
-                                className="w-full rounded-xl border border-[#D9C8B6] bg-white px-3.5 py-2.5 text-[14px] text-[#26170F] outline-none focus:border-[#8B5A2B] focus:ring-2 focus:ring-[#8B5A2B]/15"
+                                className="h-[42px] w-full rounded-xl border border-[#D9C8B6] bg-white px-3 text-[13.5px] text-[#26170F] outline-none focus:border-[#8B5A2B] focus:ring-2 focus:ring-[#8B5A2B]/15"
                             />
                             {errors.outlet_address && (
-                                <p className="mt-1 text-[12px] font-semibold text-[#DC2626]">{errors.outlet_address}</p>
+                                <p className="mt-1 text-[11.5px] font-semibold text-[#DC2626]">{errors.outlet_address}</p>
                             )}
                         </div>
 
                         <button
                             type="button"
                             onClick={handleNextStep}
-                            className="mt-2 flex h-[48px] w-full items-center justify-center gap-2 rounded-xl bg-gradient-to-b from-[#986333] to-[#7D4F25] text-[14px] font-extrabold text-white shadow-sm transition hover:from-[#8B5A2B] hover:to-[#6F451E]"
+                            className="mt-1 flex h-[46px] w-full items-center justify-center gap-2 rounded-xl bg-gradient-to-b from-[#986333] to-[#7D4F25] text-[14px] font-extrabold text-white shadow-sm transition hover:from-[#8B5A2B] hover:to-[#6F451E]"
                         >
                             <span>Lanjut ke Buat Password</span>
                             <ArrowRight className="h-4 w-4" aria-hidden="true" />
