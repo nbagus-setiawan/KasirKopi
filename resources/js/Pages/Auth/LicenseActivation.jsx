@@ -59,10 +59,14 @@ export default function LicenseActivation({ outletInfo, licenseInfo, paymentChan
     };
 
     return (
-        <div className="min-h-dvh w-full bg-gradient-to-br from-[#F7EFE6] via-[#FBF7F2] to-[#EFE1D1] px-4 py-6 sm:px-6 lg:py-8">
+        <div className="relative flex min-h-dvh w-full items-center justify-center overflow-x-clip bg-gradient-to-br from-[#C89666] to-[#B07D4F] px-4 py-6 sm:px-6 lg:py-8">
+            <div
+                aria-hidden="true"
+                className="pointer-events-none fixed -top-28 -right-24 hidden h-[125vh] w-[66vw] -rotate-12 rounded-l-[380px] bg-gradient-to-b from-[#EAD7C3] to-[#DFC3A5] md:block"
+            />
             <Head title="Aktivasi Lisensi Outlet" />
 
-            <div className="mx-auto max-w-[580px]">
+            <div className="relative z-10 mx-auto w-full max-w-[580px]">
                 {/* Top Bar */}
                 <div className="mb-5 flex items-center justify-between gap-3">
                     <div className="inline-flex items-center rounded-full border border-[#EADBC9] bg-white px-3.5 py-1.5 shadow-xs">
@@ -172,10 +176,10 @@ export default function LicenseActivation({ outletInfo, licenseInfo, paymentChan
                                     </div>
                                     <button
                                         type="button"
-                                        onClick={() => handleCopy(ch.account_number, `Nomor ${ch.label}`)}
+                                        onClick={() => handleCopy(ch.number, `Nomor ${ch.label}`)}
                                         className="compact-control inline-flex items-center gap-1.5 font-mono font-bold text-[#8B5A2B] tabular-nums hover:underline"
                                     >
-                                        <span>{ch.account_number}</span>
+                                        <span>{ch.number}</span>
                                         <Copy className="h-3 w-3" aria-hidden="true" />
                                     </button>
                                 </div>

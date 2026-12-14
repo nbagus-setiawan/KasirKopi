@@ -49,10 +49,14 @@ export default function LicenseVerification({ outletInfo, licenseInfo }) {
     const hasRequested = Boolean(outletInfo?.activation_requested_at_label);
 
     return (
-        <div className="min-h-dvh w-full bg-gradient-to-br from-[#F7EFE6] via-[#FBF7F2] to-[#EFE1D1] px-4 py-6 sm:px-6 lg:py-8">
+        <div className="relative flex min-h-dvh w-full items-center justify-center overflow-x-clip bg-gradient-to-br from-[#C89666] to-[#B07D4F] px-4 py-6 sm:px-6 lg:py-8">
+            <div
+                aria-hidden="true"
+                className="pointer-events-none fixed -top-28 -right-24 hidden h-[125vh] w-[66vw] -rotate-12 rounded-l-[380px] bg-gradient-to-b from-[#EAD7C3] to-[#DFC3A5] md:block"
+            />
             <Head title="Verifikasi Kode Lisensi" />
 
-            <div className="mx-auto max-w-[520px]">
+            <div className="relative z-10 mx-auto w-full max-w-[520px]">
                 {/* Top Bar */}
                 <div className="mb-5 flex items-center justify-between gap-3">
                     <div className="inline-flex items-center rounded-full border border-[#EADBC9] bg-white px-3.5 py-1.5 shadow-xs">
