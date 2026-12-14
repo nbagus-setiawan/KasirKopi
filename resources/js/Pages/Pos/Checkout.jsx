@@ -77,13 +77,13 @@ const PAYMENT_TABS = [
     { key: 'debt', label: 'Kasbon', icon: BookOpen },
 ];
 
-export default function PosCheckout({ paymentAccounts = [] }) {
+export default function PosCheckout({ paymentAccounts = [], members = [] }) {
     const { auth } = usePage().props;
     const outlet = auth?.outlet;
     const user = auth?.user;
     const isKasir = user?.role === 'kasir';
     const currentPlan = String(outlet?.subscription_plan || 'pemula').toLowerCase();
-    const isBisnisPlan = currentPlan === 'bisnis';
+    const isBisnisPlan = Boolean(outlet?.has_active_license ?? (currentPlan === 'bisnis'));
     const allowDiscount = outlet?.allow_discount ?? true;
     const maxDiscountPercent = outlet?.max_discount_percent ?? 100;
     const pointsEarnAmount = Number(outlet?.points_earn_amount || 10000);
@@ -188,11 +188,42 @@ export default function PosCheckout({ paymentAccounts = [] }) {
     }, [isBisnisPlan, selectedMember, paymentMethod, totalAmount, pointsEarnAmount]);
 
     // State khusus metode Kasbon / Hutang Pelanggan
+    const [debtCustomerMode, setDebtCustomerMode] = useState('manual');
+    const [debtMemberQuery, setDebtMemberQuery] = useState('');
     const [customerName, setCustomerName] = useState('');
     const [customerPhone, setCustomerPhone] = useState('');
     const [debtPaidRaw, setDebtPaidRaw] = useState('');
     const [debtDueDate, setDebtDueDate] = useState('');
     const [debtNotes, setDebtNotes] = useState('');
+
+    const filteredDebtMembers = useMemo(() => {
+        const q = debtMemberQuery.trim().toLowerCase();
+        if (!q) {
+            return members.slice(0, 8);
+        }
+        return members
+            .filter(
+                (m) =>
+                    String(m.name || '').toLowerCase().includes(q) ||
+                    String(m.phone || '').toLowerCase().includes(q),
+            )
+            .slice(0, 8);
+    }, [members, debtMemberQuery]);
+
+    // Sinkronkan data pelanggan Kasbon secara otomatis jika Member sudah dipilih
+    useEffect(() => {
+        if (selectedMember) {
+            setCustomerName(selectedMember.name || '');
+            setCustomerPhone(selectedMember.phone || '');
+        }
+    }, [selectedMember]);
+
+    const handlePickDebtMember = (member) => {
+        setSelectedMember(member);
+        setCustomerName(member.name || '');
+        setCustomerPhone(member.phone || '');
+        setDebtCustomerMode('member');
+    };
 
     const [submitting, setSubmitting] = useState(false);
     const [checkoutError, setCheckoutError] = useState('');
@@ -1533,6 +1564,86 @@ export default function PosCheckout({ paymentAccounts = [] }) {
                             {/* TAB 4: KASBON / HUTANG PELANGGAN */}
                             {paymentMethod === 'debt' && (
                                 <div className="animate-pos-item space-y-4">
+                                    {/* Pilihan Sumber Data Pelanggan: Manual atau Ambil dari Member */}
+                                    <div className="rounded-xl border border-[#EADBC9] bg-[#FCF9F5] p-3">
+                                        <div className="flex flex-wrap items-center justify-between gap-2">
+                                            <span className="text-[12px] font-bold text-[#3B2417]">
+                                                Sumber Data Pelanggan
+                                            </span>
+                                            <div className="inline-flex rounded-lg border border-[#DECBB6] bg-white p-0.5">
+                                                <button
+                                                    type="button"
+                                                    onClick={() => setDebtCustomerMode('manual')}
+                                                    className={`compact-control rounded-md px-3 py-1 text-[11.5px] font-bold transition ${
+                                                        debtCustomerMode === 'manual'
+                                                            ? 'bg-[#8B5A2B] text-white'
+                                                            : 'text-[#6D5643] hover:text-[#2B1C14]'
+                                                    }`}
+                                                >
+                                                    Input Manual
+                                                </button>
+                                                <button
+                                                    type="button"
+                                                    onClick={() => setDebtCustomerMode('member')}
+                                                    className={`compact-control rounded-md px-3 py-1 text-[11.5px] font-bold transition ${
+                                                        debtCustomerMode === 'member'
+                                                            ? 'bg-[#8B5A2B] text-white'
+                                                            : 'text-[#6D5643] hover:text-[#2B1C14]'
+                                                    }`}
+                                                >
+                                                    Ambil dari Member ({members.length})
+                                                </button>
+                                            </div>
+                                        </div>
+
+                                        {debtCustomerMode === 'member' && (
+                                            <div className="mt-2.5 space-y-2">
+                                                <input
+                                                    type="text"
+                                                    value={debtMemberQuery}
+                                                    onChange={(e) => setDebtMemberQuery(e.target.value)}
+                                                    placeholder="Cari nama atau nomor HP member..."
+                                                    className="h-[38px] w-full rounded-lg border border-[#D9C8B6] bg-white px-3 text-[12.5px] text-[#1A110B] outline-none focus:border-[#8B5A2B]"
+                                                />
+                                                {filteredDebtMembers.length > 0 ? (
+                                                    <div className="grid max-h-[150px] grid-cols-1 gap-1.5 overflow-y-auto sm:grid-cols-2">
+                                                        {filteredDebtMembers.map((member) => {
+                                                            const isPicked = selectedMember?.id === member.id;
+                                                            return (
+                                                                <button
+                                                                    key={member.id}
+                                                                    type="button"
+                                                                    onClick={() => handlePickDebtMember(member)}
+                                                                    className={`compact-control flex items-center justify-between gap-2 rounded-lg border px-2.5 py-2 text-left transition ${
+                                                                        isPicked
+                                                                            ? 'border-[#8B5A2B] bg-[#FAF1E6] ring-1 ring-[#8B5A2B]'
+                                                                            : 'border-[#E6D7C6] bg-white hover:border-[#B5926E]'
+                                                                    }`}
+                                                                >
+                                                                    <div className="min-w-0">
+                                                                        <div className="truncate text-[12.5px] font-extrabold text-[#1A110B]">
+                                                                            {member.name}
+                                                                        </div>
+                                                                        <div className="truncate font-mono text-[11px] text-[#7A6250] tabular-nums">
+                                                                            {member.phone}
+                                                                        </div>
+                                                                    </div>
+                                                                    <span className="shrink-0 rounded-full bg-[#F3EAE0] px-2 py-0.5 text-[10.5px] font-bold text-[#6E4420]">
+                                                                        {member.points_balance} poin
+                                                                    </span>
+                                                                </button>
+                                                            );
+                                                        })}
+                                                    </div>
+                                                ) : (
+                                                    <p className="text-[12px] text-[#7A6250]">
+                                                        Member tidak ditemukan. Anda tetap bisa memilih Input Manual.
+                                                    </p>
+                                                )}
+                                            </div>
+                                        )}
+                                    </div>
+
                                     <div className="grid grid-cols-1 gap-3.5 sm:grid-cols-2">
                                         <div>
                                             <label

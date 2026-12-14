@@ -134,3 +134,13 @@ Dokumen ini membagi seluruh tugas pengembangan berdasarkan 3 peran pengguna (**O
 - [ ] `[Tahap 3 · Dukungan & Chat]`
   - [ ] Balas chat dari Owner paket Starter dan Bisnis lewat aplikasi Android (dengan penanda prioritas untuk paket Bisnis)
   - [ ] Terima masukan dari formulir Pusat Bantuan yang diteruskan otomatis ke email Admin
+
+---
+
+## Catatan Aturan Platform Lisensi (Wajib Diterapkan di Fase 2 / Android)
+
+- [ ] **Pembatasan Akses Platform per Jenis Lisensi:**
+  - **Bayar Sekali (1 Pemilik · `offline_lifetime`):** Hanya dapat digunakan di **Aplikasi Android** (1 perangkat terdaftar). Akses Web diblokir setelah aplikasi Android Fase 2 siap.
+  - **Langganan (1 Pemilik + 10 Kasir · `online_subscription`):** Dapat digunakan di **keduanya (Web & Aplikasi Android)**.
+  - *(Catatan sementara Fase 1: Selama aplikasi Android Fase 2 belum dibangun, akses Web untuk lisensi Bayar Sekali sengaja tetap dibuka agar fitur tetap dapat diuji dan digunakan.)*
+

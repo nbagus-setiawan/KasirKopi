@@ -44,8 +44,13 @@ class PosController extends Controller
             ->orderBy('provider_name')
             ->get(['id', 'provider_name', 'account_number', 'account_holder']);
 
+        $members = $outlet->members()
+            ->orderBy('name')
+            ->get(['id', 'name', 'phone', 'points_balance']);
+
         return Inertia::render('Pos/Checkout', [
             'paymentAccounts' => $paymentAccounts,
+            'members' => $members,
         ]);
     }
 
