@@ -969,40 +969,53 @@ export default function PosCheckout({ paymentAccounts = [], members = [] }) {
                                                     </div>
 
                                                     {maxRedeemablePoints > 0 ? (
-                                                        <div className="mt-2.5 space-y-1.5 border-t border-[#F2E8DD] pt-2.5">
-                                                            <div className="flex items-center justify-between text-[11px] font-bold text-[#6E5644]">
-                                                                <span>Tukar Poin (1 poin = {formatRupiah(pointRedeemValue)})</span>
+                                                        <div className="mt-2.5 border-t border-[#F2E8DD] pt-2.5">
+                                                            <div className="flex items-center justify-between gap-3">
+                                                                <div className="min-w-0">
+                                                                    <div className="text-[12px] font-extrabold text-[#2B1C14]">
+                                                                        Gunakan Poin
+                                                                    </div>
+                                                                    <div className="text-[11px] font-semibold text-[#7A6250] tabular-nums">
+                                                                        {pointsRedeemedNumber > 0 ? (
+                                                                            <span className="font-bold text-[#15803D]">
+                                                                                Pakai {pointsRedeemedNumber} poin · Hemat{' '}
+                                                                                {formatRupiah(pointsDiscountAmount)}
+                                                                            </span>
+                                                                        ) : (
+                                                                            <span>
+                                                                                Tukar {maxRedeemablePoints} poin (1 poin ={' '}
+                                                                                {formatRupiah(pointRedeemValue)})
+                                                                            </span>
+                                                                        )}
+                                                                    </div>
+                                                                </div>
+
                                                                 <button
                                                                     type="button"
+                                                                    role="switch"
+                                                                    aria-checked={pointsRedeemedNumber > 0}
+                                                                    aria-label="Gunakan poin member"
                                                                     onClick={() =>
-                                                                        setPointsToRedeemRaw(String(maxRedeemablePoints))
-                                                                    }
-                                                                    className="compact-control font-extrabold text-[#8B5A2B] hover:underline"
-                                                                >
-                                                                    Pakai Maks ({maxRedeemablePoints})
-                                                                </button>
-                                                            </div>
-                                                            <div className="flex items-center gap-2">
-                                                                <input
-                                                                    type="text"
-                                                                    inputMode="numeric"
-                                                                    value={pointsToRedeemRaw}
-                                                                    onChange={(e) => {
-                                                                        const digits = e.target.value.replace(/\D/g, '');
-                                                                        const clamped = Math.min(
-                                                                            maxRedeemablePoints,
-                                                                            Number(digits || 0),
-                                                                        );
                                                                         setPointsToRedeemRaw(
-                                                                            digits === '' ? '' : String(clamped),
-                                                                        );
-                                                                    }}
-                                                                    placeholder="0 poin"
-                                                                    className="h-[34px] flex-1 rounded-lg border border-[#D9C8B6] bg-[#FCF9F5] px-2.5 text-[12.5px] font-bold tabular-nums text-[#1A110B] outline-none focus:border-[#8B5A2B] focus:bg-white"
-                                                                />
-                                                                <span className="shrink-0 text-[12px] font-extrabold tabular-nums text-[#15803D]">
-                                                                    -{formatRupiah(pointsDiscountAmount)}
-                                                                </span>
+                                                                            pointsRedeemedNumber > 0
+                                                                                ? ''
+                                                                                : String(maxRedeemablePoints),
+                                                                        )
+                                                                    }
+                                                                    className={`compact-control relative inline-flex h-6 w-11 shrink-0 cursor-pointer items-center rounded-full transition-colors duration-200 focus:outline-none focus:ring-2 focus:ring-[#8B5A2B]/30 ${
+                                                                        pointsRedeemedNumber > 0
+                                                                            ? 'bg-[#15803D]'
+                                                                            : 'bg-[#D6C5B3]'
+                                                                    }`}
+                                                                >
+                                                                    <span
+                                                                        className={`inline-block h-4 w-4 transform rounded-full bg-white shadow-xs transition-transform duration-200 ${
+                                                                            pointsRedeemedNumber > 0
+                                                                                ? 'translate-x-6'
+                                                                                : 'translate-x-1'
+                                                                        }`}
+                                                                    />
+                                                                </button>
                                                             </div>
                                                         </div>
                                                     ) : (
