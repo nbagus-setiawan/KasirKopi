@@ -6,6 +6,8 @@ import {
     CheckCircle2,
     CreditCard,
     Download,
+    Eye,
+    FileText,
     Phone,
     Plus,
     Printer,
@@ -53,6 +55,8 @@ export default function Receipt({ receipt }) {
     const [downloadingImage, setDownloadingImage] = useState(false);
     const [downloaded, setDownloaded] = useState(false);
     const [waPhoneInput, setWaPhoneInput] = useState(receipt.customer_phone || receipt.member_phone || '');
+    const [showDetails, setShowDetails] = useState(true);
+    const [showSharePanel, setShowSharePanel] = useState(false);
 
     const isVoid = receipt.status === 'void';
     const isUnpaid = receipt.status === 'unpaid';
@@ -253,10 +257,10 @@ export default function Receipt({ receipt }) {
                     </div>
                 </div>
 
-                {/* Tata Letak 2 Kolom Lebar Penuh (4 : 8) */}
+                {/* Tata Letak 2 Kolom Lebar Penuh (8 : 4) */}
                 <div className="grid grid-cols-1 gap-6 lg:grid-cols-12 lg:items-start">
-                    {/* Kolom Kiri (4 col di xl): Panggung Kertas Struk Thermal 58 mm */}
-                    <section className="flex flex-col items-center rounded-2xl border border-[#E5D9CA] bg-[#EDE6DC] px-4 py-6 sm:px-6 lg:col-span-5 xl:col-span-4 print:border-0 print:bg-white print:p-0">
+                    {/* Kolom Kanan (4 col di xl): Pratinjau Kertas Struk Thermal 58 mm */}
+                    <section className="order-2 flex flex-col items-center rounded-2xl border border-[#E5D9CA] bg-[#EDE6DC] px-4 py-6 sm:px-6 lg:order-2 lg:col-span-5 xl:col-span-4 print:border-0 print:bg-white print:p-0">
                         <div className="no-print mb-3 flex items-center gap-2 text-[11px] font-extrabold tracking-wider text-[#6E5644] uppercase">
                             <Printer className="h-3.5 w-3.5 text-[#8B5A2B]" aria-hidden="true" />
                             <span>Pratinjau Kertas Thermal 58 mm</span>
@@ -480,42 +484,50 @@ export default function Receipt({ receipt }) {
                         </div>
                     </section>
 
-                    {/* Kolom Kanan (8 col di xl): Ringkasan Lengkap, Rincian Item & Aksi Cetak/WhatsApp */}
-                    <div className="no-print space-y-5 lg:col-span-7 xl:col-span-8">
+                    {/* Kolom Utama (8 col di xl): Status Transaksi Berhasil, Aksi Cetak/Detail/Bagikan & Rincian */}
+                    <div className="no-print order-1 space-y-5 lg:order-1 lg:col-span-7 xl:col-span-8">
                         {/* Kartu Ringkasan Status + 3 Metrik */}
                         <section className="animate-pos-modal overflow-hidden rounded-2xl border border-[#E5D9CA] bg-white shadow-2xs">
-                            <div className="flex flex-wrap items-center justify-between gap-3 border-b border-[#EFE6DC] bg-[#FCF9F5] px-5 py-4 sm:px-6">
-                                <div>
-                                    {isVoid ? (
-                                        <span className="inline-flex items-center gap-1.5 rounded-full bg-[#FEE2E2] px-3 py-1 text-[11.5px] font-extrabold text-[#B91C1C]">
-                                            <AlertTriangle className="h-3.5 w-3.5" aria-hidden="true" />
-                                            <span>Transaksi Dibatalkan ({receipt.voided_by_name || 'Pemilik'})</span>
-                                        </span>
-                                    ) : isUnpaid ? (
-                                        <span className="inline-flex items-center gap-1.5 rounded-full bg-[#FEF3C7] px-3 py-1 text-[11.5px] font-extrabold text-[#B45309]">
-                                            <AlertTriangle className="h-3.5 w-3.5" aria-hidden="true" />
-                                            <span>Kasbon Tercatat · Belum Lunas</span>
-                                        </span>
-                                    ) : (
-                                        <span className="inline-flex items-center gap-1.5 rounded-full bg-[#DCFCE7] px-3 py-1 text-[11.5px] font-extrabold text-[#15803D]">
-                                            <CheckCircle2 className="h-3.5 w-3.5" aria-hidden="true" />
-                                            <span>Pembayaran Berhasil Dicatat</span>
-                                        </span>
-                                    )}
-                                    <h2 className="mt-2 text-[20px] font-extrabold tracking-tight text-[#1A110B]">
-                                        {isVoid
-                                            ? 'Struk Transaksi Dibatalkan'
-                                            : isUnpaid
-                                              ? 'Nota Kasbon Siap Dibagikan'
-                                              : 'Struk Siap Dicetak & Dibagikan'}
-                                    </h2>
+                            <div className="flex flex-wrap items-center justify-between gap-4 border-b border-[#EFE6DC] bg-gradient-to-r from-[#FCF9F5] to-[#FAF3EB] px-5 py-5 sm:px-6">
+                                <div className="flex items-center gap-3.5">
+                                    <div
+                                        className={`flex h-12 w-12 shrink-0 items-center justify-center rounded-2xl ${
+                                            isVoid
+                                                ? 'bg-[#FEE2E2] text-[#DC2626]'
+                                                : isUnpaid
+                                                  ? 'bg-[#FEF3C7] text-[#D97706]'
+                                                  : 'bg-[#DCFCE7] text-[#15803D]'
+                                        }`}
+                                    >
+                                        {isVoid || isUnpaid ? (
+                                            <AlertTriangle className="h-6 w-6" aria-hidden="true" />
+                                        ) : (
+                                            <CheckCircle2 className="h-6 w-6" aria-hidden="true" />
+                                        )}
+                                    </div>
+                                    <div>
+                                        <h2 className="text-[20px] leading-tight font-extrabold tracking-tight text-[#1A110B] sm:text-[22px]">
+                                            {isVoid
+                                                ? 'Transaksi Dibatalkan'
+                                                : isUnpaid
+                                                  ? 'Kasbon Berhasil Dicatat'
+                                                  : 'Transaksi Berhasil'}
+                                        </h2>
+                                        <p className="mt-0.5 text-[13px] font-medium text-[#6E5644]">
+                                            {isVoid
+                                                ? `Dibatalkan oleh ${receipt.voided_by_name || 'Pemilik'} · tidak dihitung dalam omzet.`
+                                                : isUnpaid
+                                                  ? `Tagihan ${formatRupiah(receipt.total_amount)} dicatat sebagai kasbon pelanggan.`
+                                                  : `Pembayaran ${formatRupiah(receipt.total_amount)} via ${formatPaymentMethod(receipt.payment_method)} berhasil dicatat.`}
+                                        </p>
+                                    </div>
                                 </div>
 
                                 <div className="text-left sm:text-right">
                                     <div className="text-[11px] font-extrabold tracking-wider text-[#856D5B] uppercase">
                                         Nomor Invoice
                                     </div>
-                                    <div className="mt-0.5 text-[14px] font-extrabold tabular-nums text-[#1A110B]">
+                                    <div className="mt-0.5 font-mono text-[14px] font-extrabold tabular-nums text-[#1A110B]">
                                         {receipt.invoice_number}
                                     </div>
                                 </div>
@@ -645,7 +657,98 @@ export default function Receipt({ receipt }) {
                                 )}
                             </div>
 
+                            {/* Baris Aksi Utama: Cetak, Detail, Bagikan */}
+                            <div className="grid grid-cols-1 gap-2.5 border-t border-[#EFE6DC] bg-[#FCF9F5] px-5 py-4 sm:grid-cols-3 sm:px-6">
+                                <button
+                                    type="button"
+                                    onClick={handlePrint}
+                                    className="flex h-[46px] items-center justify-center gap-2 rounded-xl bg-gradient-to-b from-[#9A6535] to-[#7D4F25] px-4 text-[13.5px] font-extrabold text-white shadow-[0_6px_18px_rgba(139,90,43,0.18)] transition hover:from-[#8B5A2B] hover:to-[#6F451E] active:scale-[0.99]"
+                                >
+                                    <Printer className="h-4 w-4" aria-hidden="true" />
+                                    <span>Cetak Struk</span>
+                                </button>
+
+                                <button
+                                    type="button"
+                                    onClick={() => setShowDetails((prev) => !prev)}
+                                    className={`flex h-[46px] items-center justify-center gap-2 rounded-xl border px-4 text-[13.5px] font-bold transition active:scale-[0.99] ${
+                                        showDetails
+                                            ? 'border-[#8B5A2B] bg-[#FAF1E6] text-[#6F451E]'
+                                            : 'border-[#DFD1C2] bg-white text-[#3D271A] hover:border-[#C7A27E] hover:bg-[#FAF1E6]'
+                                    }`}
+                                >
+                                    <FileText className="h-4 w-4 text-[#8B5A2B]" aria-hidden="true" />
+                                    <span>{showDetails ? 'Tutup Detail' : 'Detail'}</span>
+                                </button>
+
+                                <button
+                                    type="button"
+                                    onClick={() => setShowSharePanel((prev) => !prev)}
+                                    className={`flex h-[46px] items-center justify-center gap-2 rounded-xl border px-4 text-[13.5px] font-bold transition active:scale-[0.99] ${
+                                        showSharePanel
+                                            ? 'border-[#15803D] bg-[#ECFDF5] text-[#15803D]'
+                                            : 'border-[#BBF7D0] bg-[#F0FDF4] text-[#15803D] hover:bg-[#DCFCE7]'
+                                    }`}
+                                >
+                                    <Share2 className="h-4 w-4" aria-hidden="true" />
+                                    <span>Bagikan</span>
+                                </button>
+                            </div>
+
+                            {/* Panel Bagikan (WhatsApp & Unduh PNG) */}
+                            {showSharePanel && (
+                                <div className="space-y-3 border-t border-[#EFE6DC] bg-[#F9FDFB] px-5 py-4 sm:px-6">
+                                    <div className="flex flex-col gap-2.5 sm:flex-row">
+                                        <div className="relative flex-1">
+                                            <Phone
+                                                className="pointer-events-none absolute top-1/2 left-3.5 h-4 w-4 -translate-y-1/2 text-[#8D735F]"
+                                                aria-hidden="true"
+                                            />
+                                            <input
+                                                type="tel"
+                                                value={waPhoneInput}
+                                                onChange={(e) =>
+                                                    setWaPhoneInput(e.target.value.replace(/[^0-9+ -]/g, '').slice(0, 24))
+                                                }
+                                                placeholder="No. WhatsApp pelanggan (opsional, mis. 0812...)"
+                                                className="h-[44px] w-full rounded-xl border border-[#DFD1C2] bg-white pr-3.5 pl-10 text-[13px] tabular-nums text-[#1A110B] placeholder-[#9A8472] outline-none focus:border-[#16A34A]"
+                                            />
+                                        </div>
+
+                                        <button
+                                            type="button"
+                                            disabled={sharingImage}
+                                            onClick={handleShareWhatsApp}
+                                            className="flex h-[44px] shrink-0 items-center justify-center gap-2 rounded-xl bg-[#16A34A] px-5 text-[13px] font-extrabold text-white shadow-2xs transition hover:bg-[#15803D] disabled:opacity-65"
+                                        >
+                                            <Share2 className="h-4 w-4" aria-hidden="true" />
+                                            <span>{sharingImage ? 'Menyiapkan...' : 'Kirim ke WhatsApp'}</span>
+                                        </button>
+                                    </div>
+
+                                    <button
+                                        type="button"
+                                        disabled={downloadingImage}
+                                        onClick={handleDownloadImage}
+                                        className="flex h-[44px] w-full items-center justify-center gap-2 rounded-xl border border-[#DFD1C2] bg-white px-4 text-[13px] font-bold text-[#3D271A] transition hover:border-[#C7A27E] hover:bg-[#FAF1E6] disabled:opacity-65"
+                                    >
+                                        {downloaded ? (
+                                            <>
+                                                <Check className="h-4 w-4 text-[#15803D]" aria-hidden="true" />
+                                                <span className="text-[#15803D]">Gambar PNG Diunduh</span>
+                                            </>
+                                        ) : (
+                                            <>
+                                                <Download className="h-4 w-4 text-[#8B5A2B]" aria-hidden="true" />
+                                                <span>{downloadingImage ? 'Mengunduh...' : 'Unduh Gambar Struk (PNG)'}</span>
+                                            </>
+                                        )}
+                                    </button>
+                                </div>
+                            )}
+
                             {/* Rincian Pesanan Jelas Terbaca */}
+                            {showDetails && (
                             <div className="border-t border-[#EFE6DC] px-5 py-4 sm:px-6">
                                 <div className="mb-2.5 flex items-center justify-between">
                                     <span className="text-[11.5px] font-extrabold tracking-wider text-[#856D5B] uppercase">
@@ -729,73 +832,7 @@ export default function Receipt({ receipt }) {
                                     </div>
                                 )}
                             </div>
-
-                            {/* Panel Aksi Cetak & Bagikan Gambar PNG (Tanpa Unduh Otomatis) */}
-                            <div className="space-y-3 border-t border-[#EFE6DC] bg-[#FCF9F5] px-5 py-5 sm:px-6">
-                                {/* Baris Kirim Langsung ke WhatsApp Pelanggan */}
-                                <div className="flex flex-col gap-2.5 sm:flex-row">
-                                    <div className="relative flex-1">
-                                        <Phone
-                                            className="pointer-events-none absolute top-1/2 left-3.5 h-4 w-4 -translate-y-1/2 text-[#8D735F]"
-                                            aria-hidden="true"
-                                        />
-                                        <input
-                                            type="tel"
-                                            value={waPhoneInput}
-                                            onChange={(e) =>
-                                                setWaPhoneInput(e.target.value.replace(/[^0-9+ -]/g, '').slice(0, 24))
-                                            }
-                                            placeholder="No. WhatsApp pelanggan (opsional, mis. 0812...)"
-                                            className="h-[46px] w-full rounded-xl border border-[#DFD1C2] bg-white pr-3.5 pl-10 text-[13px] tabular-nums text-[#1A110B] placeholder-[#9A8472] outline-none focus:border-[#16A34A]"
-                                        />
-                                    </div>
-
-                                    <button
-                                        type="button"
-                                        disabled={sharingImage}
-                                        onClick={handleShareWhatsApp}
-                                        className="flex h-[46px] shrink-0 items-center justify-center gap-2 rounded-xl bg-[#16A34A] px-5 text-[13.5px] font-extrabold text-white shadow-2xs transition-all duration-200 hover:bg-[#15803D] active:scale-[0.99] disabled:cursor-wait disabled:opacity-65"
-                                    >
-                                        <Share2 className="h-4 w-4" aria-hidden="true" />
-                                        <span>
-                                            {sharingImage ? 'Menyiapkan Struk...' : 'Bagikan Struk ke WhatsApp'}
-                                        </span>
-                                    </button>
-                                </div>
-
-                                {/* Baris Cetak 58 mm & Unduh PNG Manual */}
-                                <div className="grid grid-cols-1 gap-2.5 sm:grid-cols-2">
-                                    <button
-                                        type="button"
-                                        onClick={handlePrint}
-                                        className="flex h-[48px] items-center justify-center gap-2 rounded-xl bg-gradient-to-b from-[#9A6535] to-[#7D4F25] px-4 text-[14px] font-extrabold text-white shadow-[0_6px_18px_rgba(139,90,43,0.20)] transition-all duration-200 hover:from-[#8B5A2B] hover:to-[#6F451E] active:scale-[0.99]"
-                                    >
-                                        <Printer className="h-4 w-4" aria-hidden="true" />
-                                        <span>Cetak Struk Thermal (58 mm)</span>
-                                    </button>
-
-                                    <button
-                                        type="button"
-                                        disabled={downloadingImage}
-                                        onClick={handleDownloadImage}
-                                        className="flex h-[48px] items-center justify-center gap-2 rounded-xl border border-[#DFD1C2] bg-white px-4 text-[13.5px] font-bold text-[#3D271A] transition hover:border-[#C7A27E] hover:bg-[#FAF1E6] active:scale-[0.99] disabled:cursor-wait disabled:opacity-65"
-                                    >
-                                        {downloaded ? (
-                                            <>
-                                                <Check className="h-4 w-4 text-[#15803D]" aria-hidden="true" />
-                                                <span className="text-[#15803D]">Gambar PNG Diunduh</span>
-                                            </>
-                                        ) : (
-                                            <>
-                                                <Download className="h-4 w-4 text-[#8B5A2B]" aria-hidden="true" />
-                                                <span>
-                                                    {downloadingImage ? 'Mengunduh...' : 'Unduh Gambar Struk (PNG)'}
-                                                </span>
-                                            </>
-                                        )}
-                                    </button>
-                                </div>
-                            </div>
+                            )}
                         </section>
                     </div>
                 </div>
