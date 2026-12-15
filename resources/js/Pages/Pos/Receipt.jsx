@@ -259,8 +259,8 @@ export default function Receipt({ receipt }) {
                     </div>
                 </div>
 
-                {/* Konten Utama Terpusat (1 Kartu Bersih) */}
-                <div className="mx-auto max-w-[560px] print:max-w-none">
+                {/* Konten Utama Terpusat */}
+                <div className="mx-auto max-w-[820px] print:max-w-none">
                     {/* Elemen Cetak Thermal 58 mm (tersembunyi di layar, aktif saat Print) */}
                     <section className="hidden print:block">
                         <div className="no-print mb-3 flex items-center gap-2 text-[11px] font-extrabold tracking-wider text-[#6E5644] uppercase">
@@ -649,8 +649,8 @@ export default function Receipt({ receipt }) {
                                 )}
                             </div>
 
-                            {/* Baris Aksi Utama: Cetak, Detail, Bagikan */}
-                            <div className="grid grid-cols-1 gap-2.5 border-t border-[#EFE6DC] bg-[#FCF9F5] px-5 py-4 sm:grid-cols-3 sm:px-6">
+                            {/* Baris Aksi Utama: Cetak & Bagikan */}
+                            <div className="grid grid-cols-1 gap-2.5 border-t border-[#EFE6DC] bg-[#FCF9F5] px-5 py-4 sm:grid-cols-2 sm:px-6">
                                 <button
                                     type="button"
                                     onClick={handlePrint}
@@ -658,19 +658,6 @@ export default function Receipt({ receipt }) {
                                 >
                                     <Printer className="h-4 w-4" aria-hidden="true" />
                                     <span>Cetak Struk</span>
-                                </button>
-
-                                <button
-                                    type="button"
-                                    onClick={() => setShowDetails((prev) => !prev)}
-                                    className={`flex h-[46px] items-center justify-center gap-2 rounded-xl border px-4 text-[13.5px] font-bold transition active:scale-[0.99] ${
-                                        showDetails
-                                            ? 'border-[#8B5A2B] bg-[#FAF1E6] text-[#6F451E]'
-                                            : 'border-[#DFD1C2] bg-white text-[#3D271A] hover:border-[#C7A27E] hover:bg-[#FAF1E6]'
-                                    }`}
-                                >
-                                    <FileText className="h-4 w-4 text-[#8B5A2B]" aria-hidden="true" />
-                                    <span>{showDetails ? 'Tutup Detail' : 'Detail'}</span>
                                 </button>
 
                                 <button
@@ -740,7 +727,6 @@ export default function Receipt({ receipt }) {
                             )}
 
                             {/* Rincian Pesanan Jelas Terbaca */}
-                            {showDetails && (
                             <div className="border-t border-[#EFE6DC] px-5 py-4 sm:px-6">
                                 <div className="mb-2.5 flex items-center justify-between">
                                     <span className="text-[11.5px] font-extrabold tracking-wider text-[#856D5B] uppercase">
@@ -835,7 +821,6 @@ export default function Receipt({ receipt }) {
                                     </button>
                                 </div>
                             </div>
-                            )}
                         </section>
 
                         <Link
