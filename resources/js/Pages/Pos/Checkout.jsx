@@ -184,8 +184,8 @@ export default function PosCheckout({ paymentAccounts = [], members = [] }) {
         if (!isBisnisPlan || !selectedMember || paymentMethod === 'debt' || pointsEarnAmount <= 0) {
             return 0;
         }
-        return Math.floor(totalAmount / pointsEarnAmount);
-    }, [isBisnisPlan, selectedMember, paymentMethod, totalAmount, pointsEarnAmount]);
+        return Math.floor(afterPromoAmount / pointsEarnAmount);
+    }, [isBisnisPlan, selectedMember, paymentMethod, afterPromoAmount, pointsEarnAmount]);
 
     // State khusus metode Kasbon / Hutang Pelanggan
     const [debtCustomerMode, setDebtCustomerMode] = useState('manual');

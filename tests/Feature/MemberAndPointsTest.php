@@ -152,11 +152,11 @@ class MemberAndPointsTest extends TestCase
         $this->assertSame(6, $transaction->points_redeemed);
         $this->assertSame(3000, $transaction->points_discount_amount);
         $this->assertSame(47000, $transaction->total_amount);
-        $this->assertSame(4, $transaction->points_earned);
+        $this->assertSame(5, $transaction->points_earned);
         $this->assertSame(3000, $transaction->change_amount);
 
         $member->refresh();
-        $this->assertSame(8, $member->points_balance);
+        $this->assertSame(9, $member->points_balance);
         $this->assertSame(47000, $member->total_spent);
         $this->assertSame(1, $member->visits_count);
 
@@ -171,8 +171,8 @@ class MemberAndPointsTest extends TestCase
                 ->where('receipt.member_name', 'Raka Kopi')
                 ->where('receipt.points_redeemed', 6)
                 ->where('receipt.points_discount_amount', 3000)
-                ->where('receipt.points_earned', 4)
-                ->where('receipt.member_points_balance', 8));
+                ->where('receipt.points_earned', 5)
+                ->where('receipt.member_points_balance', 9));
 
         // Void transaksi oleh Owner -> mengembalikan 6 poin terpakai dan menarik 4 poin yg didapat -> saldo kembali 10
         $this->actingAs($owner)
@@ -189,7 +189,7 @@ class MemberAndPointsTest extends TestCase
             'member_id' => $member->id,
             'transaction_id' => $transaction->id,
             'type' => MemberPointLedger::TYPE_VOID_REFUND,
-            'points_change' => 2,
+            'points_change' => 1,
             'points_balance_after' => 10,
         ]);
     }

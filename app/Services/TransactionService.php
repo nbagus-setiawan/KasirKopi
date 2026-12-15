@@ -258,9 +258,9 @@ class TransactionService
                 $status = Transaction::STATUS_UNPAID;
             }
 
-            if ($member && $status === Transaction::STATUS_COMPLETED && $totalAmount > 0) {
+            if ($member && $status === Transaction::STATUS_COMPLETED && $afterPromoAmount > 0) {
                 $earnAmount = max(1000, (int) ($outlet->points_earn_amount ?? 10000));
-                $pointsEarned = intdiv($totalAmount, $earnAmount);
+                $pointsEarned = intdiv($afterPromoAmount, $earnAmount);
             }
 
             $transactedAtUtc = now('UTC');
