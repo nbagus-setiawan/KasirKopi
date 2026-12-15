@@ -51,6 +51,210 @@ function normalizeWaPhone(rawPhone) {
     return digits;
 }
 
+function ThermalReceipt58mm({ receipt, totalQty, isVoid, isUnpaid, isDebt }) {
+    return (
+        <div className="mx-auto w-full max-w-[300px] drop-shadow-[0_12px_24px_rgba(26,17,11,0.14)] print:max-w-none print:drop-shadow-none">
+            <ThermalTearEdge />
+            <div className="receipt-58mm bg-white px-5 py-4 font-mono text-[11.5px] leading-relaxed text-[#111111]">
+                {/* Header Outlet & Logo Hitam Putih */}
+                <div className="text-center">
+                    {receipt.outlet.receipt_logo_url && (
+                        <img
+                            src={receipt.outlet.receipt_logo_url}
+                            alt={`Logo ${receipt.outlet.name}`}
+                            className="mx-auto mb-2.5 max-h-[54px] w-auto object-contain grayscale contrast-[1.45]"
+                        />
+                    )}
+                    <div className="text-[14.5px] font-extrabold tracking-wide text-[#000000] uppercase">
+                        {receipt.outlet.name}
+                    </div>
+                    {receipt.outlet.address && (
+                        <div className="mt-1 text-[10.5px] leading-snug text-[#222222]">{receipt.outlet.address}</div>
+                    )}
+                    {(isVoid || isUnpaid) && (
+                        <div className="mt-2 inline-block border border-[#111111] px-2 py-0.5 text-[10px] font-extrabold tracking-wide uppercase">
+                            {isVoid ? 'TRANSAKSI DIBATALKAN (VOID)' : 'BELUM LUNAS (KASBON)'}
+                        </div>
+                    )}
+                </div>
+
+                <div className="my-3 border-t border-dashed border-[#111111]/60" />
+
+                {/* Metadata Transaksi */}
+                <div className="space-y-0.5 text-[10.5px] tabular-nums">
+                    <div className="flex justify-between gap-2">
+                        <span>No</span>
+                        <span className="font-bold">{receipt.invoice_number}</span>
+                    </div>
+                    <div className="flex justify-between gap-2">
+                        <span>Tgl</span>
+                        <span>{receipt.date_time_label}</span>
+                    </div>
+                    <div className="flex justify-between gap-2">
+                        <span>Kasir</span>
+                        <span>{receipt.cashier_name}</span>
+                    </div>
+                    <div className="flex justify-between gap-2">
+                        <span>Tipe</span>
+                        <span className="font-bold">{formatOrderType(receipt.order_type)}</span>
+                    </div>
+                    {receipt.member_name && (
+                        <div className="flex justify-between gap-2">
+                            <span>Member</span>
+                            <span className="font-bold">{receipt.member_name}</span>
+                        </div>
+                    )}
+                </div>
+
+                <div className="my-3 border-t border-dashed border-[#111111]/60" />
+
+                {/* Daftar Item Pesanan */}
+                <div className="space-y-2 text-[11px] tabular-nums">
+                    {receipt.items.map((item) => (
+                        <div key={item.id}>
+                            <div className="font-bold text-[#000000]">{item.name}</div>
+                            <div className="flex justify-between gap-2">
+                                <span>
+                                    {item.qty} x {formatRupiah(item.price)}
+                                </span>
+                                <span className="font-bold">{formatRupiah(item.subtotal)}</span>
+                            </div>
+                            {item.notes && (
+                                <div className="text-[10px] italic text-[#333333]">* {item.notes}</div>
+                            )}
+                        </div>
+                    ))}
+                </div>
+
+                <div className="my-3 border-t border-dashed border-[#111111]/60" />
+
+                {/* Rincian Total & Pembayaran */}
+                <div className="space-y-1 text-[11px] tabular-nums">
+                    {(receipt.discount_amount > 0 ||
+                        receipt.voucher_discount_amount > 0 ||
+                        receipt.points_discount_amount > 0) && (
+                        <>
+                            <div className="flex justify-between">
+                                <span>Subtotal ({totalQty} item)</span>
+                                <span>{formatRupiah(receipt.subtotal_amount)}</span>
+                            </div>
+                            {receipt.discount_amount > 0 && (
+                                <div className="flex justify-between">
+                                    <span>
+                                        {receipt.discount_type === 'percent'
+                                            ? `Diskon (${receipt.discount_value}%)`
+                                            : 'Diskon'}
+                                    </span>
+                                    <span>-{formatRupiah(receipt.discount_amount)}</span>
+                                </div>
+                            )}
+                            {receipt.voucher_discount_amount > 0 && (
+                                <div className="flex justify-between">
+                                    <span>Voucher ({receipt.voucher_code})</span>
+                                    <span>-{formatRupiah(receipt.voucher_discount_amount)}</span>
+                                </div>
+                            )}
+                            {receipt.points_discount_amount > 0 && (
+                                <div className="flex justify-between">
+                                    <span>Tukar {receipt.points_redeemed} Poin</span>
+                                    <span>-{formatRupiah(receipt.points_discount_amount)}</span>
+                                </div>
+                            )}
+                        </>
+                    )}
+
+                    <div className="mt-1.5 flex justify-between border-t border-[#111111] pt-1.5 text-[13.5px] font-extrabold text-[#000000]">
+                        <span>TOTAL</span>
+                        <span>{formatRupiah(receipt.total_amount)}</span>
+                    </div>
+
+                    <div className="flex justify-between pt-1 text-[10.5px]">
+                        <span>Metode</span>
+                        <span className="font-bold">{formatPaymentMethod(receipt.payment_method)}</span>
+                    </div>
+
+                    {receipt.payment_method === 'cash' && (
+                        <>
+                            <div className="flex justify-between text-[10.5px]">
+                                <span>Tunai</span>
+                                <span>{formatRupiah(receipt.cash_received)}</span>
+                            </div>
+                            <div className="flex justify-between text-[10.5px] font-bold">
+                                <span>Kembalian</span>
+                                <span>{formatRupiah(receipt.change_amount)}</span>
+                            </div>
+                        </>
+                    )}
+
+                    {isDebt && (
+                        <>
+                            {receipt.customer_name && (
+                                <div className="flex justify-between text-[10.5px]">
+                                    <span>Pelanggan</span>
+                                    <span className="font-bold">{receipt.customer_name}</span>
+                                </div>
+                            )}
+                            {receipt.paid_amount > 0 && (
+                                <div className="flex justify-between text-[10.5px]">
+                                    <span>{isUnpaid ? 'DP Dibayar' : 'Dibayar'}</span>
+                                    <span>{formatRupiah(receipt.paid_amount)}</span>
+                                </div>
+                            )}
+                            {isUnpaid ? (
+                                <>
+                                    <div className="flex justify-between text-[10.5px] font-bold">
+                                        <span>Sisa Hutang</span>
+                                        <span>{formatRupiah(receipt.due_amount)}</span>
+                                    </div>
+                                    {receipt.debt_due_date_label && (
+                                        <div className="flex justify-between text-[10.5px]">
+                                            <span>Jatuh Tempo</span>
+                                            <span>{receipt.debt_due_date_label}</span>
+                                        </div>
+                                    )}
+                                </>
+                            ) : (
+                                receipt.debt_settled_at_label && (
+                                    <div className="flex justify-between text-[10.5px] font-bold">
+                                        <span>Pelunasan</span>
+                                        <span>{receipt.debt_settled_at_label}</span>
+                                    </div>
+                                )
+                            )}
+                        </>
+                    )}
+
+                    {receipt.member_name && (receipt.points_earned > 0 || receipt.points_redeemed > 0) && (
+                        <div className="mt-2 space-y-0.5 border-t border-dashed border-[#111111]/40 pt-1.5 text-[10px]">
+                            {receipt.points_earned > 0 && (
+                                <div className="flex justify-between">
+                                    <span>Poin Didapat</span>
+                                    <span className="font-bold">+{receipt.points_earned} poin</span>
+                                </div>
+                            )}
+                            <div className="flex justify-between">
+                                <span>Saldo Poin Member</span>
+                                <span className="font-bold">{receipt.member_points_balance ?? 0} poin</span>
+                            </div>
+                        </div>
+                    )}
+                </div>
+
+                <div className="my-3 border-t border-dashed border-[#111111]/60" />
+
+                {/* Footer Ucapan */}
+                <p className="text-center text-[10.5px] leading-snug whitespace-pre-line text-[#111111]">
+                    {receipt.outlet.receipt_footer || 'Terima kasih sudah berkunjung!'}
+                </p>
+                <div className="mt-2.5 text-center text-[9.5px] tracking-widest text-[#444444] uppercase">
+                    -- KasirKopi --
+                </div>
+            </div>
+            <ThermalTearEdge flip />
+        </div>
+    );
+}
+
 export default function Receipt({ receipt }) {
     const [sharingImage, setSharingImage] = useState(false);
     const [downloadingImage, setDownloadingImage] = useState(false);
@@ -263,227 +467,13 @@ export default function Receipt({ receipt }) {
                 <div className="mx-auto max-w-[820px] print:max-w-none">
                     {/* Elemen Cetak Thermal 58 mm (tersembunyi di layar, aktif saat Print) */}
                     <section className="hidden print:block">
-                        <div className="no-print mb-3 flex items-center gap-2 text-[11px] font-extrabold tracking-wider text-[#6E5644] uppercase">
-                            <Printer className="h-3.5 w-3.5 text-[#8B5A2B]" aria-hidden="true" />
-                            <span>Pratinjau Kertas Thermal 58 mm</span>
-                        </div>
-
-                        <div className="animate-pos-receipt w-full max-w-[300px] drop-shadow-[0_12px_24px_rgba(26,17,11,0.14)] print:max-w-none print:drop-shadow-none">
-                            <ThermalTearEdge />
-                            <div className="receipt-58mm bg-white px-5 py-4 font-mono text-[11.5px] leading-relaxed text-[#111111]">
-                                {/* Header Outlet & Logo Hitam Putih */}
-                                <div className="text-center">
-                                    {receipt.outlet.receipt_logo_url && (
-                                        <img
-                                            src={receipt.outlet.receipt_logo_url}
-                                            alt={`Logo ${receipt.outlet.name}`}
-                                            className="mx-auto mb-2.5 max-h-[54px] w-auto object-contain grayscale contrast-[1.45]"
-                                        />
-                                    )}
-                                    <div className="text-[14.5px] font-extrabold tracking-wide text-[#000000] uppercase">
-                                        {receipt.outlet.name}
-                                    </div>
-                                    {receipt.outlet.address && (
-                                        <div className="mt-1 text-[10.5px] leading-snug text-[#222222]">
-                                            {receipt.outlet.address}
-                                        </div>
-                                    )}
-                                    {(isVoid || isUnpaid) && (
-                                        <div className="mt-2 inline-block border border-[#111111] px-2 py-0.5 text-[10px] font-extrabold tracking-wide uppercase">
-                                            {isVoid ? 'TRANSAKSI DIBATALKAN (VOID)' : 'BELUM LUNAS (KASBON)'}
-                                        </div>
-                                    )}
-                                </div>
-
-                                <div className="my-3 border-t border-dashed border-[#111111]/60" />
-
-                                {/* Metadata Transaksi */}
-                                <div className="space-y-0.5 text-[10.5px] tabular-nums">
-                                    <div className="flex justify-between gap-2">
-                                        <span>No</span>
-                                        <span className="font-bold">{receipt.invoice_number}</span>
-                                    </div>
-                                    <div className="flex justify-between gap-2">
-                                        <span>Tgl</span>
-                                        <span>{receipt.date_time_label}</span>
-                                    </div>
-                                    <div className="flex justify-between gap-2">
-                                        <span>Kasir</span>
-                                        <span>{receipt.cashier_name}</span>
-                                    </div>
-                                    <div className="flex justify-between gap-2">
-                                        <span>Tipe</span>
-                                        <span className="font-bold">{formatOrderType(receipt.order_type)}</span>
-                                    </div>
-                                    {receipt.member_name && (
-                                        <div className="flex justify-between gap-2">
-                                            <span>Member</span>
-                                            <span className="font-bold">{receipt.member_name}</span>
-                                        </div>
-                                    )}
-                                </div>
-
-                                <div className="my-3 border-t border-dashed border-[#111111]/60" />
-
-                                {/* Daftar Item Pesanan */}
-                                <div className="space-y-2 text-[11px] tabular-nums">
-                                    {receipt.items.map((item) => (
-                                        <div key={item.id}>
-                                            <div className="font-bold text-[#000000]">{item.name}</div>
-                                            <div className="flex justify-between gap-2">
-                                                <span>
-                                                    {item.qty} x {formatRupiah(item.price)}
-                                                </span>
-                                                <span className="font-bold">{formatRupiah(item.subtotal)}</span>
-                                            </div>
-                                            {item.notes && (
-                                                <div className="text-[10px] italic text-[#333333]">* {item.notes}</div>
-                                            )}
-                                        </div>
-                                    ))}
-                                </div>
-
-                                <div className="my-3 border-t border-dashed border-[#111111]/60" />
-
-                                {/* Rincian Total & Pembayaran */}
-                                <div className="space-y-1 text-[11px] tabular-nums">
-                                    {(receipt.discount_amount > 0 ||
-                                        receipt.voucher_discount_amount > 0 ||
-                                        receipt.points_discount_amount > 0) && (
-                                        <>
-                                            <div className="flex justify-between">
-                                                <span>Subtotal ({totalQty} item)</span>
-                                                <span>{formatRupiah(receipt.subtotal_amount)}</span>
-                                            </div>
-                                            {receipt.discount_amount > 0 && (
-                                                <div className="flex justify-between">
-                                                    <span>
-                                                        {receipt.discount_type === 'percent'
-                                                            ? `Diskon (${receipt.discount_value}%)`
-                                                            : 'Diskon'}
-                                                    </span>
-                                                    <span>-{formatRupiah(receipt.discount_amount)}</span>
-                                                </div>
-                                            )}
-                                            {receipt.voucher_discount_amount > 0 && (
-                                                <div className="flex justify-between">
-                                                    <span>Voucher ({receipt.voucher_code})</span>
-                                                    <span>-{formatRupiah(receipt.voucher_discount_amount)}</span>
-                                                </div>
-                                            )}
-                                            {receipt.points_discount_amount > 0 && (
-                                                <div className="flex justify-between">
-                                                    <span>Tukar {receipt.points_redeemed} Poin</span>
-                                                    <span>-{formatRupiah(receipt.points_discount_amount)}</span>
-                                                </div>
-                                            )}
-                                        </>
-                                    )}
-
-                                    <div className="mt-1.5 flex justify-between border-t border-[#111111] pt-1.5 text-[13.5px] font-extrabold text-[#000000]">
-                                        <span>TOTAL</span>
-                                        <span>{formatRupiah(receipt.total_amount)}</span>
-                                    </div>
-
-                                    <div className="flex justify-between pt-1 text-[10.5px]">
-                                        <span>Metode</span>
-                                        <span className="font-bold">{formatPaymentMethod(receipt.payment_method)}</span>
-                                    </div>
-
-                                    {receipt.payment_method === 'cash' && (
-                                        <>
-                                            <div className="flex justify-between text-[10.5px]">
-                                                <span>Tunai</span>
-                                                <span>{formatRupiah(receipt.cash_received)}</span>
-                                            </div>
-                                            <div className="flex justify-between text-[10.5px] font-bold">
-                                                <span>Kembalian</span>
-                                                <span>{formatRupiah(receipt.change_amount)}</span>
-                                            </div>
-                                        </>
-                                    )}
-
-                                    {isDebt && (
-                                        <>
-                                            {receipt.customer_name && (
-                                                <div className="flex justify-between text-[10.5px]">
-                                                    <span>Pelanggan</span>
-                                                    <span className="font-bold">{receipt.customer_name}</span>
-                                                </div>
-                                            )}
-                                            {receipt.paid_amount > 0 && (
-                                                <div className="flex justify-between text-[10.5px]">
-                                                    <span>{isUnpaid ? 'DP Dibayar' : 'Dibayar'}</span>
-                                                    <span>{formatRupiah(receipt.paid_amount)}</span>
-                                                </div>
-                                            )}
-                                            {isUnpaid ? (
-                                                <>
-                                                    <div className="flex justify-between text-[10.5px] font-bold">
-                                                        <span>Sisa Hutang</span>
-                                                        <span>{formatRupiah(receipt.due_amount)}</span>
-                                                    </div>
-                                                    {receipt.debt_due_date_label && (
-                                                        <div className="flex justify-between text-[10.5px]">
-                                                            <span>Jatuh Tempo</span>
-                                                            <span>{receipt.debt_due_date_label}</span>
-                                                        </div>
-                                                    )}
-                                                </>
-                                            ) : (
-                                                receipt.debt_settled_at_label && (
-                                                    <div className="flex justify-between text-[10.5px] font-bold">
-                                                        <span>Pelunasan</span>
-                                                        <span>
-                                                            {receipt.debt_settled_method
-                                                                ? formatPaymentMethod(receipt.debt_settled_method)
-                                                                : 'Lunas'}
-                                                        </span>
-                                                    </div>
-                                                )
-                                            )}
-                                        </>
-                                    )}
-
-                                    {(receipt.payment_method === 'transfer' ||
-                                        receipt.debt_settled_method === 'transfer') &&
-                                        receipt.payment_account_info && (
-                                            <div className="pt-1 text-[10px] leading-snug text-[#222222]">
-                                                Tujuan: {receipt.payment_account_info}
-                                            </div>
-                                        )}
-
-                                    {receipt.member_name &&
-                                        (receipt.points_earned > 0 || receipt.points_redeemed > 0) && (
-                                            <div className="mt-2 space-y-0.5 border-t border-dashed border-[#111111]/40 pt-1.5 text-[10px]">
-                                                {receipt.points_earned > 0 && (
-                                                    <div className="flex justify-between">
-                                                        <span>Poin Didapat</span>
-                                                        <span className="font-bold">+{receipt.points_earned} poin</span>
-                                                    </div>
-                                                )}
-                                                <div className="flex justify-between">
-                                                    <span>Saldo Poin Member</span>
-                                                    <span className="font-bold">
-                                                        {receipt.member_points_balance ?? 0} poin
-                                                    </span>
-                                                </div>
-                                            </div>
-                                        )}
-                                </div>
-
-                                <div className="my-3 border-t border-dashed border-[#111111]/60" />
-
-                                {/* Footer Ucapan */}
-                                <p className="text-center text-[10.5px] leading-snug whitespace-pre-line text-[#111111]">
-                                    {receipt.outlet.receipt_footer || 'Terima kasih sudah berkunjung!'}
-                                </p>
-                                <div className="mt-2.5 text-center text-[9.5px] tracking-widest text-[#444444] uppercase">
-                                    -- KasirKopi --
-                                </div>
-                            </div>
-                            <ThermalTearEdge flip />
-                        </div>
+                        <ThermalReceipt58mm
+                            receipt={receipt}
+                            totalQty={totalQty}
+                            isVoid={isVoid}
+                            isUnpaid={isUnpaid}
+                            isDebt={isDebt}
+                        />
                     </section>
 
                     {/* Kartu Utama Terpusat: Transaksi Berhasil + Aksi Cetak/Detail/Bagikan */}
@@ -861,58 +851,13 @@ export default function Receipt({ receipt }) {
                             </button>
                         </div>
 
-                        <div className="mx-auto w-full max-w-[300px] drop-shadow-[0_10px_20px_rgba(26,17,11,0.14)]">
-                            <ThermalTearEdge />
-                            <div className="bg-white px-5 py-4 font-mono text-[11.5px] leading-relaxed text-[#111111]">
-                                <div className="text-center">
-                                    <div className="text-[14.5px] font-extrabold tracking-wide text-[#000000] uppercase">
-                                        {receipt.outlet.name}
-                                    </div>
-                                    {receipt.outlet.address && (
-                                        <div className="mt-1 text-[10.5px] leading-snug text-[#222222]">
-                                            {receipt.outlet.address}
-                                        </div>
-                                    )}
-                                </div>
-                                <div className="my-2.5 border-t border-dashed border-[#111111]/60" />
-                                <div className="space-y-0.5 text-[10.5px] tabular-nums">
-                                    <div className="flex justify-between gap-2">
-                                        <span>No</span>
-                                        <span className="font-bold">{receipt.invoice_number}</span>
-                                    </div>
-                                    <div className="flex justify-between gap-2">
-                                        <span>Tgl</span>
-                                        <span>{receipt.date_time_label}</span>
-                                    </div>
-                                    <div className="flex justify-between gap-2">
-                                        <span>Kasir</span>
-                                        <span>{receipt.cashier_name}</span>
-                                    </div>
-                                </div>
-                                <div className="my-2.5 border-t border-dashed border-[#111111]/60" />
-                                <div className="space-y-1.5 text-[11px] tabular-nums">
-                                    {receipt.items.map((item) => (
-                                        <div key={item.id}>
-                                            <div className="font-bold">{item.name}</div>
-                                            <div className="flex justify-between text-[10.5px]">
-                                                <span>
-                                                    {item.qty} x {formatRupiah(item.price)}
-                                                </span>
-                                                <span className="font-bold">{formatRupiah(item.subtotal)}</span>
-                                            </div>
-                                        </div>
-                                    ))}
-                                </div>
-                                <div className="my-2.5 border-t border-[#111111] pt-1.5 flex justify-between text-[13px] font-extrabold tabular-nums">
-                                    <span>TOTAL</span>
-                                    <span>{formatRupiah(receipt.total_amount)}</span>
-                                </div>
-                                <p className="mt-2 text-center text-[10.5px] text-[#222222]">
-                                    {receipt.outlet.receipt_footer || 'Terima kasih sudah berkunjung!'}
-                                </p>
-                            </div>
-                            <ThermalTearEdge flip />
-                        </div>
+                        <ThermalReceipt58mm
+                            receipt={receipt}
+                            totalQty={totalQty}
+                            isVoid={isVoid}
+                            isUnpaid={isUnpaid}
+                            isDebt={isDebt}
+                        />
                     </div>
                 </div>
             )}
