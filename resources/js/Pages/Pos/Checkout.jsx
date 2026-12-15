@@ -1165,7 +1165,7 @@ export default function PosCheckout({ paymentAccounts = [], members = [] }) {
                                 </div>
                                 {selectedMember && estimatedEarnedPoints > 0 && (
                                     <div className="mt-2 flex items-center justify-between rounded-lg bg-[#FAF1E6] px-2.5 py-1.5 text-[11.5px] font-bold text-[#6F451E]">
-                                        <span>Estimasi poin untuk {selectedMember.name}</span>
+                                        <span>Poin yang didapatkan</span>
                                         <span className="font-extrabold text-[#8B5A2B]">
                                             +{estimatedEarnedPoints} poin
                                         </span>
