@@ -17,6 +17,7 @@ import {
     User,
     UtensilsCrossed,
     Wallet,
+    X,
 } from 'lucide-react';
 import AppLayout from '../../Layouts/AppLayout';
 import { formatOrderType, formatPaymentMethod, formatRupiah } from '../../utils/format';
@@ -55,8 +56,9 @@ export default function Receipt({ receipt }) {
     const [downloadingImage, setDownloadingImage] = useState(false);
     const [downloaded, setDownloaded] = useState(false);
     const [waPhoneInput, setWaPhoneInput] = useState(receipt.customer_phone || receipt.member_phone || '');
-    const [showDetails, setShowDetails] = useState(true);
+    const [showDetails, setShowDetails] = useState(false);
     const [showSharePanel, setShowSharePanel] = useState(false);
+    const [showThermalModal, setShowThermalModal] = useState(false);
 
     const isVoid = receipt.status === 'void';
     const isUnpaid = receipt.status === 'unpaid';
@@ -257,10 +259,10 @@ export default function Receipt({ receipt }) {
                     </div>
                 </div>
 
-                {/* Tata Letak 2 Kolom Lebar Penuh (8 : 4) */}
-                <div className="grid grid-cols-1 gap-6 lg:grid-cols-12 lg:items-start">
-                    {/* Kolom Kanan (4 col di xl): Pratinjau Kertas Struk Thermal 58 mm */}
-                    <section className="order-2 flex flex-col items-center rounded-2xl border border-[#E5D9CA] bg-[#EDE6DC] px-4 py-6 sm:px-6 lg:order-2 lg:col-span-5 xl:col-span-4 print:border-0 print:bg-white print:p-0">
+                {/* Konten Utama Terpusat (1 Kartu Bersih) */}
+                <div className="mx-auto max-w-[560px] print:max-w-none">
+                    {/* Elemen Cetak Thermal 58 mm (tersembunyi di layar, aktif saat Print) */}
+                    <section className="hidden print:block">
                         <div className="no-print mb-3 flex items-center gap-2 text-[11px] font-extrabold tracking-wider text-[#6E5644] uppercase">
                             <Printer className="h-3.5 w-3.5 text-[#8B5A2B]" aria-hidden="true" />
                             <span>Pratinjau Kertas Thermal 58 mm</span>
@@ -484,57 +486,47 @@ export default function Receipt({ receipt }) {
                         </div>
                     </section>
 
-                    {/* Kolom Utama (8 col di xl): Status Transaksi Berhasil, Aksi Cetak/Detail/Bagikan & Rincian */}
-                    <div className="no-print order-1 space-y-5 lg:order-1 lg:col-span-7 xl:col-span-8">
-                        {/* Kartu Ringkasan Status + 3 Metrik */}
-                        <section className="animate-pos-modal overflow-hidden rounded-2xl border border-[#E5D9CA] bg-white shadow-2xs">
-                            <div className="flex flex-wrap items-center justify-between gap-4 border-b border-[#EFE6DC] bg-gradient-to-r from-[#FCF9F5] to-[#FAF3EB] px-5 py-5 sm:px-6">
-                                <div className="flex items-center gap-3.5">
-                                    <div
-                                        className={`flex h-12 w-12 shrink-0 items-center justify-center rounded-2xl ${
-                                            isVoid
-                                                ? 'bg-[#FEE2E2] text-[#DC2626]'
-                                                : isUnpaid
-                                                  ? 'bg-[#FEF3C7] text-[#D97706]'
-                                                  : 'bg-[#DCFCE7] text-[#15803D]'
-                                        }`}
-                                    >
-                                        {isVoid || isUnpaid ? (
-                                            <AlertTriangle className="h-6 w-6" aria-hidden="true" />
-                                        ) : (
-                                            <CheckCircle2 className="h-6 w-6" aria-hidden="true" />
-                                        )}
-                                    </div>
-                                    <div>
-                                        <h2 className="text-[20px] leading-tight font-extrabold tracking-tight text-[#1A110B] sm:text-[22px]">
-                                            {isVoid
-                                                ? 'Transaksi Dibatalkan'
-                                                : isUnpaid
-                                                  ? 'Kasbon Berhasil Dicatat'
-                                                  : 'Transaksi Berhasil'}
-                                        </h2>
-                                        <p className="mt-0.5 text-[13px] font-medium text-[#6E5644]">
-                                            {isVoid
-                                                ? `Dibatalkan oleh ${receipt.voided_by_name || 'Pemilik'} · tidak dihitung dalam omzet.`
-                                                : isUnpaid
-                                                  ? `Tagihan ${formatRupiah(receipt.total_amount)} dicatat sebagai kasbon pelanggan.`
-                                                  : `Pembayaran ${formatRupiah(receipt.total_amount)} via ${formatPaymentMethod(receipt.payment_method)} berhasil dicatat.`}
-                                        </p>
-                                    </div>
+                    {/* Kartu Utama Terpusat: Transaksi Berhasil + Aksi Cetak/Detail/Bagikan */}
+                    <div className="no-print space-y-4">
+                        <section className="animate-pos-modal overflow-hidden rounded-2xl border border-[#E5D9CA] bg-white shadow-[0_12px_36px_rgba(92,58,28,0.08)]">
+                            {/* Hero Sukses Terpusat */}
+                            <div className="border-b border-[#EFE6DC] bg-gradient-to-b from-[#FCF9F5] to-white px-5 py-6 text-center sm:px-6">
+                                <div
+                                    className={`mx-auto flex h-14 w-14 items-center justify-center rounded-full ${
+                                        isVoid
+                                            ? 'bg-[#FEE2E2] text-[#DC2626]'
+                                            : isUnpaid
+                                              ? 'bg-[#FEF3C7] text-[#D97706]'
+                                              : 'bg-[#DCFCE7] text-[#15803D]'
+                                    }`}
+                                >
+                                    {isVoid || isUnpaid ? (
+                                        <AlertTriangle className="h-7 w-7" aria-hidden="true" />
+                                    ) : (
+                                        <CheckCircle2 className="h-7 w-7" aria-hidden="true" />
+                                    )}
                                 </div>
 
-                                <div className="text-left sm:text-right">
-                                    <div className="text-[11px] font-extrabold tracking-wider text-[#856D5B] uppercase">
-                                        Nomor Invoice
-                                    </div>
-                                    <div className="mt-0.5 font-mono text-[14px] font-extrabold tabular-nums text-[#1A110B]">
-                                        {receipt.invoice_number}
-                                    </div>
+                                <h2 className="mt-3 text-[21px] font-extrabold tracking-tight text-[#1A110B] sm:text-[23px]">
+                                    {isVoid
+                                        ? 'Transaksi Dibatalkan'
+                                        : isUnpaid
+                                          ? 'Kasbon Berhasil Dicatat'
+                                          : 'Transaksi Berhasil'}
+                                </h2>
+
+                                <div className="mt-1.5 text-[28px] font-extrabold tracking-tight tabular-nums text-[#1A110B] sm:text-[32px]">
+                                    {formatRupiah(receipt.total_amount)}
                                 </div>
+
+                                <p className="mt-1 text-[12.5px] font-medium text-[#6E5644]">
+                                    {formatPaymentMethod(receipt.payment_method)} · {formatOrderType(receipt.order_type)} ·{' '}
+                                    <span className="font-mono font-bold text-[#3D271A]">{receipt.invoice_number}</span>
+                                </p>
                             </div>
 
                             {/* 3 Kartu Ringkasan Pembayaran */}
-                            <div className="grid grid-cols-1 gap-3 p-5 sm:grid-cols-3 sm:p-6">
+                            <div className="grid grid-cols-1 gap-2.5 p-4 sm:grid-cols-3 sm:p-5">
                                 <div className="rounded-xl border border-[#EFE6DC] bg-[#FCF9F5] p-4">
                                     <div className="flex items-center gap-1.5 text-[11px] font-extrabold tracking-wider text-[#856D5B] uppercase">
                                         <CreditCard className="h-3.5 w-3.5 text-[#8B5A2B]" aria-hidden="true" />
@@ -831,12 +823,114 @@ export default function Receipt({ receipt }) {
                                         </div>
                                     </div>
                                 )}
+
+                                <div className="mt-3 flex justify-end">
+                                    <button
+                                        type="button"
+                                        onClick={() => setShowThermalModal(true)}
+                                        className="compact-control inline-flex items-center gap-1.5 rounded-lg border border-[#DFD1C2] bg-[#FCF9F5] px-3 py-1.5 text-[12px] font-bold text-[#6F451E] hover:border-[#8B5A2B]"
+                                    >
+                                        <Eye className="h-3.5 w-3.5" aria-hidden="true" />
+                                        <span>Lihat Pratinjau Struk 58 mm</span>
+                                    </button>
+                                </div>
                             </div>
                             )}
                         </section>
+
+                        <Link
+                            href="/kasir"
+                            className="flex h-[48px] w-full items-center justify-center gap-2 rounded-xl bg-gradient-to-b from-[#9A6535] to-[#7D4F25] text-[14px] font-extrabold text-white shadow-sm transition hover:from-[#8B5A2B] hover:to-[#6F451E]"
+                        >
+                            <Plus className="h-4 w-4" aria-hidden="true" />
+                            <span>Transaksi Baru</span>
+                        </Link>
                     </div>
                 </div>
             </div>
+
+            {/* Modal Pratinjau Struk 58 mm */}
+            {showThermalModal && (
+                <div
+                    role="dialog"
+                    aria-modal="true"
+                    aria-label="Pratinjau Struk 58 mm"
+                    onClick={() => setShowThermalModal(false)}
+                    className="no-print fixed inset-0 z-50 flex items-center justify-center bg-black/65 p-4"
+                >
+                    <div
+                        onClick={(e) => e.stopPropagation()}
+                        className="max-h-[90vh] w-full max-w-[360px] overflow-y-auto rounded-2xl bg-[#EDE6DC] p-4 shadow-2xl"
+                    >
+                        <div className="mb-3 flex items-center justify-between">
+                            <span className="text-[12px] font-extrabold tracking-wider text-[#5C3D24] uppercase">
+                                Struk Thermal 58 mm
+                            </span>
+                            <button
+                                type="button"
+                                onClick={() => setShowThermalModal(false)}
+                                aria-label="Tutup pratinjau struk"
+                                className="compact-control flex h-8 w-8 items-center justify-center rounded-lg bg-white text-[#5C3D24] hover:bg-[#FAF3EB]"
+                            >
+                                <X className="h-4 w-4" />
+                            </button>
+                        </div>
+
+                        <div className="mx-auto w-full max-w-[300px] drop-shadow-[0_10px_20px_rgba(26,17,11,0.14)]">
+                            <ThermalTearEdge />
+                            <div className="bg-white px-5 py-4 font-mono text-[11.5px] leading-relaxed text-[#111111]">
+                                <div className="text-center">
+                                    <div className="text-[14.5px] font-extrabold tracking-wide text-[#000000] uppercase">
+                                        {receipt.outlet.name}
+                                    </div>
+                                    {receipt.outlet.address && (
+                                        <div className="mt-1 text-[10.5px] leading-snug text-[#222222]">
+                                            {receipt.outlet.address}
+                                        </div>
+                                    )}
+                                </div>
+                                <div className="my-2.5 border-t border-dashed border-[#111111]/60" />
+                                <div className="space-y-0.5 text-[10.5px] tabular-nums">
+                                    <div className="flex justify-between gap-2">
+                                        <span>No</span>
+                                        <span className="font-bold">{receipt.invoice_number}</span>
+                                    </div>
+                                    <div className="flex justify-between gap-2">
+                                        <span>Tgl</span>
+                                        <span>{receipt.date_time_label}</span>
+                                    </div>
+                                    <div className="flex justify-between gap-2">
+                                        <span>Kasir</span>
+                                        <span>{receipt.cashier_name}</span>
+                                    </div>
+                                </div>
+                                <div className="my-2.5 border-t border-dashed border-[#111111]/60" />
+                                <div className="space-y-1.5 text-[11px] tabular-nums">
+                                    {receipt.items.map((item) => (
+                                        <div key={item.id}>
+                                            <div className="font-bold">{item.name}</div>
+                                            <div className="flex justify-between text-[10.5px]">
+                                                <span>
+                                                    {item.qty} x {formatRupiah(item.price)}
+                                                </span>
+                                                <span className="font-bold">{formatRupiah(item.subtotal)}</span>
+                                            </div>
+                                        </div>
+                                    ))}
+                                </div>
+                                <div className="my-2.5 border-t border-[#111111] pt-1.5 flex justify-between text-[13px] font-extrabold tabular-nums">
+                                    <span>TOTAL</span>
+                                    <span>{formatRupiah(receipt.total_amount)}</span>
+                                </div>
+                                <p className="mt-2 text-center text-[10.5px] text-[#222222]">
+                                    {receipt.outlet.receipt_footer || 'Terima kasih sudah berkunjung!'}
+                                </p>
+                            </div>
+                            <ThermalTearEdge flip />
+                        </div>
+                    </div>
+                </div>
+            )}
         </AppLayout>
     );
 }
