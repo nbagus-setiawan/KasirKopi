@@ -129,10 +129,10 @@ class MemberController extends Controller
     {
         $validated = $request->validate([
             'points_earn_amount' => ['required', 'integer', 'min:1000', 'max:1000000'],
-            'point_redeem_value' => ['required', 'integer', 'min:50', 'max:100000'],
+            'point_redeem_value' => ['required', 'integer', 'min:1', 'max:100000'],
         ], [
             'points_earn_amount.min' => 'Minimal nominal belanja per 1 poin adalah Rp1.000.',
-            'point_redeem_value.min' => 'Minimal nilai tukar 1 poin adalah Rp50.',
+            'point_redeem_value.min' => 'Minimal nilai tukar 1 poin adalah Rp1.',
         ]);
 
         $this->memberService->updatePointSettings(

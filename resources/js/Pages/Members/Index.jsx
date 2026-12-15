@@ -576,19 +576,34 @@ export default function MembersIndex({
                         <form onSubmit={handleSaveRules} className="space-y-4 p-5">
                             <div>
                                 <label className="block text-[12.5px] font-bold text-[#3C2B20]">
-                                    Nominal Belanja untuk Mendapat 1 Poin (Rp)
+                                    Nominal Belanja untuk Mendapat 1 Poin
                                 </label>
-                                <input
-                                    type="number"
-                                    min="1000"
-                                    step="500"
-                                    required
-                                    value={rulesForm.data.points_earn_amount}
-                                    onChange={(e) => rulesForm.setData('points_earn_amount', e.target.value)}
-                                    className="mt-1.5 h-[44px] w-full rounded-xl border border-[#DFD1C2] bg-[#FCF9F5] px-3.5 text-[14px] font-bold text-[#1A110B] tabular-nums focus:border-[#8B5A2B] focus:bg-white focus:outline-none"
-                                />
+                                <div className="relative mt-1.5">
+                                    <span className="pointer-events-none absolute top-1/2 left-3.5 -translate-y-1/2 text-[13.5px] font-extrabold text-[#7A6250]">
+                                        Rp
+                                    </span>
+                                    <input
+                                        type="text"
+                                        inputMode="numeric"
+                                        required
+                                        value={
+                                            rulesForm.data.points_earn_amount
+                                                ? Number(
+                                                      String(rulesForm.data.points_earn_amount).replace(/\D/g, '') || 0,
+                                                  ).toLocaleString('id-ID')
+                                                : ''
+                                        }
+                                        onChange={(e) => {
+                                            const digits = e.target.value.replace(/\D/g, '');
+                                            rulesForm.setData('points_earn_amount', digits);
+                                        }}
+                                        placeholder="10.000"
+                                        className="h-[44px] w-full rounded-xl border border-[#DFD1C2] bg-[#FCF9F5] pr-3.5 pl-10 text-[14px] font-bold text-[#1A110B] tabular-nums focus:border-[#8B5A2B] focus:bg-white focus:outline-none"
+                                    />
+                                </div>
                                 <p className="mt-1 text-[11.5px] text-[#7A6250]">
-                                    Contoh: Rp10.000 berarti belanja Rp35.000 otomatis mendapat 3 poin.
+                                    Contoh: {formatRupiah(Number(String(rulesForm.data.points_earn_amount).replace(/\D/g, '') || 10000))} berarti belanja{' '}
+                                    {formatRupiah((Number(String(rulesForm.data.points_earn_amount).replace(/\D/g, '') || 10000)) * 3)} otomatis mendapat 3 poin.
                                 </p>
                                 {rulesForm.errors.points_earn_amount && (
                                     <p className="mt-1 text-[12px] font-semibold text-[#B91C1C]">
@@ -599,20 +614,43 @@ export default function MembersIndex({
 
                             <div>
                                 <label className="block text-[12.5px] font-bold text-[#3C2B20]">
-                                    Nilai Potongan per 1 Poin Saat Ditukar (Rp)
+                                    Nilai Potongan per 1 Poin Saat Ditukar
                                 </label>
-                                <input
-                                    type="number"
-                                    min="50"
-                                    step="50"
-                                    required
-                                    value={rulesForm.data.point_redeem_value}
-                                    onChange={(e) => rulesForm.setData('point_redeem_value', e.target.value)}
-                                    className="mt-1.5 h-[44px] w-full rounded-xl border border-[#DFD1C2] bg-[#FCF9F5] px-3.5 text-[14px] font-bold text-[#1A110B] tabular-nums focus:border-[#8B5A2B] focus:bg-white focus:outline-none"
-                                />
-                                <p className="mt-1 text-[11.5px] text-[#7A6250]">
-                                    Contoh: Rp500 berarti menukar 10 poin memotong tagihan sebesar Rp5.000.
-                                </p>
+                                <div className="relative mt-1.5">
+                                    <span className="pointer-events-none absolute top-1/2 left-3.5 -translate-y-1/2 text-[13.5px] font-extrabold text-[#7A6250]">
+                                        Rp
+                                    </span>
+                                    <input
+                                        type="text"
+                                        inputMode="numeric"
+                                        required
+                                        value={
+                                            rulesForm.data.point_redeem_value
+                                                ? Number(
+                                                      String(rulesForm.data.point_redeem_value).replace(/\D/g, '') || 0,
+                                                  ).toLocaleString('id-ID')
+                                                : ''
+                                        }
+                                        onChange={(e) => {
+                                            const digits = e.target.value.replace(/\D/g, '');
+                                            rulesForm.setData('point_redeem_value', digits);
+                                        }}
+                                        placeholder="1"
+                                        className="h-[44px] w-full rounded-xl border border-[#DFD1C2] bg-[#FCF9F5] pr-3.5 pl-10 text-[14px] font-bold text-[#1A110B] tabular-nums focus:border-[#8B5A2B] focus:bg-white focus:outline-none"
+                                    />
+                                </div>
+                                {(() => {
+                                    const perPoint = Number(
+                                        String(rulesForm.data.point_redeem_value).replace(/\D/g, '') || 0,
+                                    );
+                                    return (
+                                        <p className="mt-1 text-[11.5px] text-[#7A6250] tabular-nums">
+                                            Simulasi: 1 poin = {formatRupiah(perPoint)} · 10 poin ={' '}
+                                            {formatRupiah(perPoint * 10)} · 10.000 poin ={' '}
+                                            {formatRupiah(perPoint * 10000)}
+                                        </p>
+                                    );
+                                })()}
                                 {rulesForm.errors.point_redeem_value && (
                                     <p className="mt-1 text-[12px] font-semibold text-[#B91C1C]">
                                         {rulesForm.errors.point_redeem_value}
